@@ -1,0 +1,92 @@
+using UnityEditor;
+using UnityEditor.SceneManagement;
+using UnityEngine;
+
+namespace DemonCastle.EditorTools
+{
+    // 자동 플레이 테스트 실행기. PlaytestDriver(런타임)가 Game 씬을 끝까지 진행하면 플레이 모드를 끝낸다.
+    // 메뉴: Tools > 자동 플레이 테스트 > ...
+    // 배치: -executeMethod DemonCastle.EditorTools.PlaytestRunner.RunBatch -playtestMode defend|idle   (-quit 없이)
+    [InitializeOnLoad]
+    public static class PlaytestRunner
+    {
+        const string BatchKey = "DC_PlaytestBatch";
+        const string DeadlineKey = "DC_PlaytestDeadline";
+        const string ErrorKey = "DC_PlaytestErrors";
+        const string GameScene = "Assets/_Project/Scenes/Game.unity";
+
+        static PlaytestRunner()
+        {
+            Application.logMessageReceived += OnLog;
+            EditorApplication.update += Watch;
+            EditorApplication.playModeStateChanged += state =>
+            {
+                if (state == PlayModeStateChange.EnteredEditMode && !SessionState.GetBool(BatchKey, false))
+                    SessionState.EraseString(PlaytestDriver.ModeKey);
+            };
+        }
+
+        [MenuItem("Tools/자동 플레이 테스트/막기 (앞의 적에게 피해)")]
+        static void MenuDefend() => Begin("defend", false);
+
+        [MenuItem("Tools/자동 플레이 테스트/구경 (아무것도 안 함)")]
+        static void MenuIdle() => Begin("idle", false);
+
+        [MenuItem("Tools/자동 플레이 테스트/궁수로 막기 (실제 타워)")]
+        static void MenuArchers() => Begin("archers", false);
+
+        public static void RunBatch()
+        {
+            string mode = "defend";
+            string[] args = System.Environment.GetCommandLineArgs();
+            for (int i = 0; i < args.Length - 1; i++)
+            {
+                if (args[i] == "-playtestMode") mode = args[i + 1];
+                if (args[i] == "-playtestShot") SessionState.SetString(PlaytestDriver.ShotKey, args[i + 1]);
+            }
+            Begin(mode, true);
+        }
+
+        static void Begin(string mode, bool batch)
+        {
+            if (!batch && !EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo()) return;
+            SessionState.SetString(PlaytestDriver.ModeKey, mode);
+            SessionState.SetBool(BatchKey, batch);
+            SessionState.SetInt(ErrorKey, 0);
+            SessionState.SetFloat(DeadlineKey, (float)EditorApplication.timeSinceStartup + 300f);
+            EditorSceneManager.OpenScene(GameScene, OpenSceneMode.Single);
+            EditorApplication.EnterPlaymode();
+        }
+
+        static bool Active => !string.IsNullOrEmpty(SessionState.GetString(PlaytestDriver.ModeKey, ""));
+
+        static void OnLog(string message, string stackTrace, LogType type)
+        {
+            if (!Active) return;
+            if (type == LogType.Error || type == LogType.Exception || type == LogType.Assert)
+                SessionState.SetInt(ErrorKey, SessionState.GetInt(ErrorKey, 0) + 1);
+            if (message.StartsWith("[Playtest] done")) EditorApplication.delayCall += () => Finish(0);   // done 줄이 로그에 먼저 남도록 한 프레임 뒤에
+        }
+
+        static void Watch()
+        {
+            if (!Active) return;
+            if (EditorApplication.timeSinceStartup > SessionState.GetFloat(DeadlineKey, float.MaxValue))
+            {
+                Debug.LogWarning("[Playtest] 시간 초과");
+                Finish(2);
+            }
+        }
+
+        static void Finish(int code)
+        {
+            int errors = SessionState.GetInt(ErrorKey, 0);
+            bool batch = SessionState.GetBool(BatchKey, false);
+            SessionState.EraseString(PlaytestDriver.ModeKey);
+            SessionState.EraseBool(BatchKey);
+            Debug.Log("[Playtest] finished code=" + code + " errors=" + errors);
+            if (batch) EditorApplication.Exit(errors > 0 ? 1 : code);
+            else EditorApplication.ExitPlaymode();
+        }
+    }
+}

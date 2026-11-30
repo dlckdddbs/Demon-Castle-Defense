@@ -1,0 +1,30 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 918835daf01c4494ba7b301ba9cf549a, type: 3}
+  m_Name: Tower_SkeletonArcher
+  m_EditorClassIdentifier: Assembly-CSharp::DemonCastle.TowerData
+  id: skeleton_archer
+  displayName: "\uD574\uACE8 \uAD81\uC218"
+  description: "\uC77C\uC815 \uC2DC\uAC04\uB9C8\uB2E4 \uD654\uC0B4\uC744 \uC3DC\uB2E4.
+    Lv3\uC5D0\uC11C \uC5F0\uC0AC\uD615\uACFC \uAD00\uD1B5\uD615 \uC911 \uD558\uB098\uB97C
+    \uACE0\uB978\uB2E4."
+  role: 0
+  prefab: {fileID: 6986485371073536527, guid: 78444b6783db14643b70f561a268b251, type: 3}
+  buildCost: 70
+  upgradeCosts: 3c0000006400000096000000
+  range: 3.5
+  attackInterval: 1.2
+  damage: 8
+  summonInterval: 5
+  maxSummons: 2
+  respawnDelay: 12
+  placeholderColor: {r: 0.9098039, g: 0.8862745, b: 0.8156863, a: 1}
