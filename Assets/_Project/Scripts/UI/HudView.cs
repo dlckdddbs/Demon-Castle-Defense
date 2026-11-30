@@ -23,6 +23,10 @@ namespace DemonCastle
         public TMP_Text nextWaveLabel;
 
         public ResultPanel resultPanel;
+        public RevivePanel revivePanel;
+
+        [Header("보상형 광고: 준비 시간에 골드 +100 (판당 1회)")]
+        public Button goldAdButton;
 
         public Color speedOn = new Color(0.93f, 0.71f, 0.25f);
         public Color speedOff = new Color(0.35f, 0.27f, 0.22f);
@@ -39,9 +43,18 @@ namespace DemonCastle
             speed1Button.onClick.AddListener(() => GameSpeed.SetSpeed(1f));
             speed2Button.onClick.AddListener(() => GameSpeed.SetSpeed(2f));
             nextWaveButton.onClick.AddListener(stage.StartNextWave);
+            if (goldAdButton)
+                goldAdButton.onClick.AddListener(() => AdService.ShowRewarded("gold", earned => { if (earned) stage.GrantAdGold(); }));
 
             Refresh();
             RefreshSpeed();
+        }
+
+        // 광고는 몇 초 뒤에 준비되므로, 골드 광고 버튼은 매 프레임 확인 (광고가 없으면 숨김)
+        void Update()
+        {
+            if (goldAdButton)
+                goldAdButton.gameObject.SetActive(stage.State == StageState.Prep && !stage.GoldAdUsed && AdService.IsRewardedReady);
         }
 
         void OnDestroy()
@@ -62,6 +75,11 @@ namespace DemonCastle
             nextWaveButton.gameObject.SetActive(stage.State == StageState.Prep);
             nextWaveLabel.text = stage.WaveIndex == 0 ? "침공 시작" : "다음 침공 시작";
 
+            if (revivePanel)
+            {
+                if (stage.State == StageState.ReviveOffer) revivePanel.Show(stage);
+                else revivePanel.Hide();
+            }
             if (stage.IsOver) resultPanel.Show(stage.State == StageState.Victory, stage);
         }
 

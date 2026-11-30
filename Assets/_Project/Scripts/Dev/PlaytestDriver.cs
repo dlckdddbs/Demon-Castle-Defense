@@ -23,6 +23,10 @@ namespace DemonCastle
         StageState lastState = (StageState)(-1);
         int lastWave = -1;
         bool menuShotTaken;
+        bool goldAdDone;
+        bool adShotTaken, reviveShotTaken, shopShotTaken, waveShotTaken;
+        bool reviveRequested;
+        float reviveWaitStart = -1f;
         TowerData archer;
         List<BuildSlot> buildOrder = new List<BuildSlot>();
 
@@ -32,6 +36,7 @@ namespace DemonCastle
             string mode = SessionState.GetString(ModeKey, "");
             if (string.IsNullOrEmpty(mode) || StageManager.Instance == null) return;
             SaveService.Suspended = true;
+            DummyAds.AutoCloseForTests = true;
             var driver = new GameObject("PlaytestDriver").AddComponent<PlaytestDriver>();
             driver.mode = mode;
             driver.defend = mode == "defend";
@@ -97,6 +102,72 @@ namespace DemonCastle
                 return;
             }
 
+            // 화면 확인용 사진: 광고 화면, 부활 창, 상점 (-playtestShot 이 있을 때 한 번씩)
+            string shotPath = SessionState.GetString(ShotKey, "");
+            if (shotPath != "")
+            {
+                if (!adShotTaken && GameSpeed.Held && stage.State == StageState.Prep)
+                {
+                    adShotTaken = true;
+                    Capture(shotPath.Replace(".png", "_ad.png"));
+                }
+                if (!reviveShotTaken && stage.State == StageState.ReviveOffer)
+                {
+                    reviveShotTaken = true;
+                    Capture(shotPath.Replace(".png", "_revive.png"));
+                }
+                if (!shopShotTaken && stage.State == StageState.Wave && !GameSpeed.Held)
+                {
+                    shopShotTaken = true;
+                    Capture(shotPath.Replace(".png", "_shop.png"), () => ShopOverlay.Open());
+                    ShopOverlay.CloseIfOpen();
+                }
+            }
+
+            // 광고가 떠 있는 동안은 기다린다
+            if (GameSpeed.Held && stage.State != StageState.ReviveOffer) return;
+
+            // 성 체력 0 → 보상형 광고로 부활 (광고가 없으면 잠시 기다렸다가 포기)
+            if (stage.State == StageState.ReviveOffer)
+            {
+                if (reviveRequested) return;
+                if (reviveWaitStart < 0f) reviveWaitStart = Time.realtimeSinceStartup;
+                if (AdService.IsRewardedReady)
+                {
+                    reviveRequested = true;
+                    Log("revive offer → watch ad");
+                    AdService.ShowRewarded("revive", earned =>
+                    {
+                        Log("revive ad earned=" + earned);
+                        if (earned) stage.Revive("ad"); else stage.GiveUp();
+                    });
+                }
+                else if (Time.realtimeSinceStartup - reviveWaitStart > 8f)
+                {
+                    reviveRequested = true;
+                    Log("revive offer → no ad, give up");
+                    stage.GiveUp();
+                }
+                return;
+            }
+
+            // idle 모드: 시작 전 준비 시간에 "광고 보고 골드 +100"
+            if (mode == "idle" && !goldAdDone && stage.State == StageState.Prep && stage.WaveIndex == 0)
+            {
+                if (AdService.IsRewardedReady)
+                {
+                    goldAdDone = true;
+                    AdService.ShowRewarded("gold", earned =>
+                    {
+                        Log("gold ad earned=" + earned);
+                        if (earned) stage.GrantAdGold();
+                    });
+                    return;
+                }
+                if (Time.realtimeSinceStartup - startRealTime < 6f) return;
+                goldAdDone = true;
+            }
+
             string shot = SessionState.GetString(ShotKey, "");
 
             // 시작 전에 건설 메뉴가 열린 장면 한 장 (슬롯 3 선택 + 첫 버튼에 마우스를 올린 상태)
@@ -118,10 +189,10 @@ namespace DemonCastle
             if (stage.State == StageState.Prep) stage.StartNextWave();
 
             // 웨이브 2에서 적이 여럿 걷고 있을 때 한 장 찍기 (-playtestShot <png 경로>)
-            if (shot != "" && stage.State == StageState.Wave && stage.WaveIndex == 2
+            if (shot != "" && !waveShotTaken && stage.State == StageState.Wave && stage.WaveIndex == 2
                 && stage.Humans.Count >= 5 && stage.Humans.Any(h => h.Progress > 12f))
             {
-                SessionState.EraseString(ShotKey);
+                waveShotTaken = true;
                 Capture(shot);
             }
 
@@ -141,7 +212,7 @@ namespace DemonCastle
         static void Capture(string path, System.Action beforeRender = null)
         {
             Camera cam = Camera.main;
-            var canvases = FindObjectsByType<Canvas>(FindObjectsSortMode.None);
+            var canvases = new List<Canvas>(FindObjectsByType<Canvas>(FindObjectsSortMode.None));
             foreach (Canvas c in canvases) { c.renderMode = RenderMode.ScreenSpaceCamera; c.worldCamera = cam; c.planeDistance = 1f; }
             var rt = new RenderTexture(1280, 720, 24);
             float size = cam.orthographicSize;
@@ -149,6 +220,15 @@ namespace DemonCastle
             cam.targetTexture = rt;
             Canvas.ForceUpdateCanvases();
             beforeRender?.Invoke();
+            // beforeRender에서 새로 생긴 화면(상점 등)도 사진에 들어가게, 가까울수록 위에 그려지도록 정렬 순서대로 거리 배치
+            foreach (Canvas c in FindObjectsByType<Canvas>(FindObjectsSortMode.None))
+            {
+                if (!canvases.Contains(c)) canvases.Add(c);
+                c.renderMode = RenderMode.ScreenSpaceCamera;
+                c.worldCamera = cam;
+                c.planeDistance = 1f - Mathf.Clamp(c.sortingOrder, 0, 1000) * 0.0005f;
+            }
+            Canvas.ForceUpdateCanvases();
             cam.Render();
             cam.orthographicSize = size;
             RenderTexture.active = rt;

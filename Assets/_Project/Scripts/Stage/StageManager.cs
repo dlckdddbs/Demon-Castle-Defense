@@ -9,7 +9,8 @@ using UnityEngine.InputSystem;
 
 namespace DemonCastle
 {
-    public enum StageState { Prep, Wave, Victory, Defeat }
+    // ReviveOffer: 성 체력이 0이 된 순간. 부활(광고/마석)하거나 포기할 때까지 게임이 멈춘다.
+    public enum StageState { Prep, Wave, ReviveOffer, Victory, Defeat }
 
     // 한 판의 흐름: 준비 → 웨이브 → (반복) → 결과 (기획서 2장, 13.2 StageManager)
     public class StageManager : MonoBehaviour
@@ -21,6 +22,11 @@ namespace DemonCastle
         public HumanUnit humanPrefab;
         public FloatingText floatingTextPrefab;
         public Color goldPopupColor = new Color(1f, 0.82f, 0.3f);
+
+        [Header("보상형 광고 · 마석")]
+        public int reviveHp = 10;                // 부활하면 회복되는 성 체력
+        public const int ReviveGemCost = 30;     // 마석으로 부활할 때 비용
+        public const int GoldAdReward = 100;     // 준비 시간에 광고 보고 받는 골드
 
         public StageData Stage { get; private set; }
         public StageMap Map { get; private set; }
@@ -37,6 +43,8 @@ namespace DemonCastle
         public int RemainingSpawns { get; private set; }   // 이번 웨이브에서 아직 나오지 않은 인간 수
         public int Kills { get; private set; }             // 이번 판 처치 수
         public int Leaks { get; private set; }             // 이번 판 성에 도착한 수
+        public bool ReviveUsed { get; private set; }       // 부활은 판당 1회
+        public bool GoldAdUsed { get; private set; }       // 골드 광고도 판당 1회
 
         public event Action Changed;
 
@@ -89,7 +97,8 @@ namespace DemonCastle
             }
             Changed?.Invoke();
 
-            while (spawningGroups > 0 || humans.Count > 0) yield return null;
+            // 부활 여부를 고르는 동안에는 웨이브를 끝내지 않는다
+            while (spawningGroups > 0 || humans.Count > 0 || State == StageState.ReviveOffer) yield return null;
             OnWaveFinished();
         }
 
@@ -164,10 +173,40 @@ namespace DemonCastle
 
         public void DamageCastle(int amount)
         {
-            if (IsOver) return;
+            if (IsOver || State == StageState.ReviveOffer) return;
             CastleHp = Mathf.Max(0, CastleHp - amount);
             Changed?.Invoke();
-            if (CastleHp == 0) EndStage(false);
+            if (CastleHp > 0) return;
+
+            if (ReviveUsed) { EndStage(false); return; }
+            GameSpeed.Hold();                    // 부활 창이 떠 있는 동안 멈춤
+            SetState(StageState.ReviveOffer);
+        }
+
+        // 보상형 광고(끝까지 봄) 또는 마석으로 부활
+        public void Revive(string method)
+        {
+            if (State != StageState.ReviveOffer) return;
+            ReviveUsed = true;
+            CastleHp = reviveHp;
+            GameSpeed.Release();
+            GameEvents.Track(GameEvents.Revive, "method=" + method + " wave=" + WaveIndex);
+            SetState(StageState.Wave);
+        }
+
+        public void GiveUp()
+        {
+            if (State != StageState.ReviveOffer) return;
+            GameSpeed.Release();
+            EndStage(false);
+        }
+
+        // 준비 시간의 "광고 보고 골드 +100"
+        public void GrantAdGold()
+        {
+            if (GoldAdUsed || IsOver) return;
+            GoldAdUsed = true;
+            AddGold(GoldAdReward);
         }
 
         public void AddGold(int amount)
@@ -188,6 +227,7 @@ namespace DemonCastle
         {
             if (IsOver) return;
             StopAllCoroutines();
+            AdService.NotifyRunEnded();
             if (cleared)
             {
                 SaveService.Profile.MarkCleared(Stage.stageNumber);
