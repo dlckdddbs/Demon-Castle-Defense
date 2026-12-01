@@ -24,7 +24,7 @@ namespace DemonCastle
         int lastWave = -1;
         bool menuShotTaken;
         bool goldAdDone;
-        bool adShotTaken, reviveShotTaken, shopShotTaken, waveShotTaken;
+        bool adShotTaken, reviveShotTaken, shopShotTaken, waveShotTaken, arrowShotTaken;
         bool reviveRequested;
         float reviveWaitStart = -1f;
         TowerData archer;
@@ -194,6 +194,14 @@ namespace DemonCastle
             {
                 waveShotTaken = true;
                 Capture(shot);
+            }
+
+            // 화살이 여러 발 날아가는 순간 한 장 (궁수 애니메이션·화살 그림 확인용)
+            if (shot != "" && !arrowShotTaken && stage.State == StageState.Wave && stage.WaveIndex >= 3
+                && FindObjectsByType<Projectile>(FindObjectsSortMode.None).Length >= 3)
+            {
+                arrowShotTaken = true;
+                Capture(shot.Replace(".png", "_arrows.png"));
             }
 
             if (defend && stage.State == StageState.Wave && Time.time >= nextHit)

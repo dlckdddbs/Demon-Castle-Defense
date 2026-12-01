@@ -1,0 +1,30 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 670ae63cdbe7bab4793503b4f8c33a18, type: 3}
+  m_Name: Anim_Archer_Idle
+  m_EditorClassIdentifier: Assembly-CSharp::DemonCastle.SpriteAnimData
+  frames:
+  - {fileID: 21300000, guid: 8f7a5de568dd8214bb60e94acb91e1ee, type: 3}
+  - {fileID: 21300000, guid: a13e704052ad6eb4bae3a85d008c282c, type: 3}
+  - {fileID: 21300000, guid: 066c36cf2e7d6174e82a904996560b33, type: 3}
+  - {fileID: 21300000, guid: e830c811cfabcd54288c708894760ae5, type: 3}
+  - {fileID: 21300000, guid: 031fd0fc222b797418ce0aafe37c7c9c, type: 3}
+  - {fileID: 21300000, guid: c697faa3981fb1549941aa011a72be76, type: 3}
+  - {fileID: 21300000, guid: 14edba92c62673e4f89c4e8213e5df5d, type: 3}
+  - {fileID: 21300000, guid: 62f8c8bfaf969064499dcb502650fcd7, type: 3}
+  - {fileID: 21300000, guid: 78f1d4038c109954084292e107d88f80, type: 3}
+  - {fileID: 21300000, guid: 3714124314635574fb4ca6f9afa768b0, type: 3}
+  - {fileID: 21300000, guid: d61f92320abd7234b9697d5c82034e80, type: 3}
+  - {fileID: 21300000, guid: c2e7729577b2b5743bbe96173dee6906, type: 3}
+  fps: 8
+  loop: 1
+  eventFrame: -1

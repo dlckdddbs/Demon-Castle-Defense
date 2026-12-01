@@ -16,6 +16,8 @@ namespace DemonCastle
             target = t;
             damage = dmg;
             lastTargetPosition = t.transform.position;
+            Vector3 dir = lastTargetPosition - transform.position;   // 첫 프레임부터 대상 쪽을 보게
+            transform.rotation = Quaternion.Euler(0f, 0f, Mathf.Atan2(dir.y, dir.x) * Mathf.Rad2Deg);
         }
 
         void Update()

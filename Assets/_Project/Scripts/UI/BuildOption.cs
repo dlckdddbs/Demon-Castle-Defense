@@ -25,6 +25,11 @@ namespace DemonCastle
             Data = data;
             nameText.text = data.displayName;
             costText.text = data.buildCost.ToString();
+            if (data.icon != null)
+            {
+                icon.sprite = data.icon;
+                icon.preserveAspect = true;
+            }
         }
 
         public void Apply(bool canAfford, Color affordable, Color notEnough, Color lockedTint)
@@ -32,7 +37,8 @@ namespace DemonCastle
             lockBadge.SetActive(Locked);
             costText.gameObject.SetActive(!Locked);
             button.interactable = !Locked;
-            icon.color = Locked ? lockedTint : Data.placeholderColor;
+            Color normal = Data.icon != null ? Color.white : Data.placeholderColor;
+            icon.color = Locked ? lockedTint : normal;
             costText.color = canAfford ? affordable : notEnough;
         }
 

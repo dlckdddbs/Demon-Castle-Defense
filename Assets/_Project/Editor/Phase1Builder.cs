@@ -132,21 +132,9 @@ namespace DemonCastle.EditorTools
             var existing = AssetDatabase.LoadAssetAtPath<ArcherTower>(ArcherPrefabPath);
             if (existing != null) return existing;
 
+            // 망루와 궁수 2명(그림·애니메이션)은 ArtBuilder가 붙인다
             var root = new GameObject("Tower_SkeletonArcher");
             var tower = root.AddComponent<ArcherTower>();
-            SB.AddSprite(root.transform, "Pedestal", SB.square, new Vector2(0f, -0.24f), new Vector2(0.95f, 0.42f), SB.C("#5C5248"), 0);
-            SB.AddSprite(root.transform, "Body", SB.circle, new Vector2(0f, 0.12f), new Vector2(0.6f, 0.6f), SB.C("#E8E2D0"), 1);
-            SB.AddSprite(root.transform, "EyeL", SB.square, new Vector2(-0.1f, 0.18f), new Vector2(0.08f, 0.1f), SB.C("#2A1E1E"), 2);
-            SB.AddSprite(root.transform, "EyeR", SB.square, new Vector2(0.1f, 0.18f), new Vector2(0.08f, 0.1f), SB.C("#2A1E1E"), 2);
-
-            var aim = SB.Child(root.transform, "Aim");
-            aim.localPosition = new Vector2(0f, 0.12f);
-            SB.AddSprite(aim, "Bow", SB.triangle, new Vector2(0.36f, 0f), new Vector2(0.26f, 0.34f), SB.C("#6B4423"), 3);
-            var muzzle = SB.Child(aim, "Muzzle");
-            muzzle.localPosition = new Vector2(0.45f, 0f);
-
-            tower.aim = aim;
-            tower.muzzle = muzzle;
             tower.arrowPrefab = arrow;
             return SavePrefab(root, ArcherPrefabPath).GetComponent<ArcherTower>();
         }

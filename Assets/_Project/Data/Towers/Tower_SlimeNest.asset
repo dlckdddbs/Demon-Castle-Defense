@@ -18,6 +18,7 @@ MonoBehaviour:
     \uC2AC\uB77C\uC784\uC740 \uC778\uAC04\uC5D0\uAC8C \uB2EC\uB824\uAC00 \uC790\uD3ED\uD558\uBA70
     \uB454\uD654\uB97C \uAC74\uB2E4."
   role: 1
+  prefab: {fileID: 0}
   buildCost: 90
   upgradeCosts: 460000006e000000a0000000
   range: 3
@@ -26,4 +27,5 @@ MonoBehaviour:
   summonInterval: 5
   maxSummons: 2
   respawnDelay: 0
+  icon: {fileID: 21300000, guid: 09658f6e48d9af44293c12a09df990d1, type: 3}
   placeholderColor: {r: 0.54509807, g: 0.827451, b: 0.27450982, a: 1}

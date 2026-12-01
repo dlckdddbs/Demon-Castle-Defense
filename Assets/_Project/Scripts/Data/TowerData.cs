@@ -26,7 +26,8 @@ namespace DemonCastle
         [Min(1)] public int maxSummons = 2;
         [Min(0f)] public float respawnDelay = 12f;
 
-        [Header("임시 그림")]
+        [Header("그림")]
+        public Sprite icon;                         // 건설 메뉴 아이콘. 없으면 placeholderColor 원으로
         public Color placeholderColor = Color.white;
     }
 }
