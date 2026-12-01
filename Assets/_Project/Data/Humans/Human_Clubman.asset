@@ -1,0 +1,32 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: f79425c57db42444b8742f123117f619, type: 3}
+  m_Name: Human_Clubman
+  m_EditorClassIdentifier: Assembly-CSharp::DemonCastle.HumanData
+  id: clubman
+  displayName: "\uBABD\uB465\uC774\uBCD1"
+  maxHp: 22
+  armor: 0
+  moveSpeed: 1.15
+  castleDamage: 1
+  goldReward: 4
+  ranged: 0
+  attackDamage: 3
+  attackInterval: 1
+  attackRange: 2.2
+  dropItem: {fileID: 0}
+  dropChance: 0.5
+  walk: {fileID: 11400000, guid: 7fcc1e96c7600924a8ca082a25a202bf, type: 2}
+  attack: {fileID: 11400000, guid: f8e61530f90ab6f42a583b97dceea390, type: 2}
+  idle: {fileID: 11400000, guid: 573721c5394b3db4facb52d52c24e015, type: 2}
+  placeholderColor: {r: 0.55, g: 0.45, b: 0.35, a: 1}
+  placeholderSize: 0.5

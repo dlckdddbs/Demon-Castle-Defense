@@ -1,0 +1,741 @@
+fileFormatVersion: 2
+guid: 782192328afd54c4fbd2e15677e94a87
+TextureImporter:
+  internalIDToNameTable:
+  - first:
+      213: 807162347799345999
+    second: Slime_Burst_26_0
+  - first:
+      213: -6723152226008501939
+    second: Slime_Burst_26_1
+  - first:
+      213: -1130075647566818224
+    second: Slime_Burst_26_2
+  - first:
+      213: -2694474313499466505
+    second: Slime_Burst_26_3
+  - first:
+      213: 8448769933883585302
+    second: Slime_Burst_26_4
+  - first:
+      213: -6030734883622646364
+    second: Slime_Burst_26_5
+  - first:
+      213: -5066460156187662243
+    second: Slime_Burst_26_6
+  - first:
+      213: -1858363572892992655
+    second: Slime_Burst_26_7
+  - first:
+      213: -5118336204758118316
+    second: Slime_Burst_26_8
+  - first:
+      213: -9060827539613750240
+    second: Slime_Burst_26_9
+  - first:
+      213: 7728688636327727041
+    second: Slime_Burst_26_10
+  - first:
+      213: 7253415518440499191
+    second: Slime_Burst_26_11
+  - first:
+      213: 416550256837778886
+    second: Slime_Burst_26_12
+  - first:
+      213: 4099277800688627446
+    second: Slime_Burst_26_13
+  - first:
+      213: -5211362076533540792
+    second: Slime_Burst_26_14
+  - first:
+      213: -2221006470484319627
+    second: Slime_Burst_26_15
+  - first:
+      213: -1941187406698297062
+    second: Slime_Burst_26_16
+  - first:
+      213: -5719315155857601859
+    second: Slime_Burst_26_17
+  - first:
+      213: 3209129630716949157
+    second: Slime_Burst_26_18
+  - first:
+      213: 5384865843181652049
+    second: Slime_Burst_26_19
+  - first:
+      213: -1273226369065636190
+    second: Slime_Burst_26_20
+  - first:
+      213: -2770468819123974355
+    second: Slime_Burst_26_21
+  - first:
+      213: -7694385522535177459
+    second: Slime_Burst_26_22
+  externalObjects: {}
+  serializedVersion: 13
+  mipmaps:
+    mipMapMode: 0
+    enableMipMap: 0
+    sRGBTexture: 1
+    linearTexture: 0
+    fadeOut: 0
+    borderMipMap: 0
+    mipMapsPreserveCoverage: 0
+    alphaTestReferenceValue: 0.5
+    mipMapFadeDistanceStart: 1
+    mipMapFadeDistanceEnd: 3
+  bumpmap:
+    convertToNormalMap: 0
+    externalNormalMap: 0
+    heightScale: 0.25
+    normalMapFilter: 0
+    flipGreenChannel: 0
+  isReadable: 0
+  streamingMipmaps: 0
+  streamingMipmapsPriority: 0
+  vTOnly: 0
+  ignoreMipmapLimit: 0
+  grayScaleToAlpha: 0
+  generateCubemap: 6
+  cubemapConvolution: 0
+  seamlessCubemap: 0
+  textureFormat: 1
+  maxTextureSize: 2048
+  textureSettings:
+    serializedVersion: 2
+    filterMode: 1
+    aniso: 1
+    mipBias: 0
+    wrapU: 1
+    wrapV: 1
+    wrapW: 1
+  nPOTScale: 0
+  lightmap: 0
+  compressionQuality: 50
+  spriteMode: 1
+  spriteExtrude: 1
+  spriteMeshType: 1
+  alignment: 9
+  spritePivot: {x: 0.498, y: 0.273}
+  spritePixelsToUnits: 128
+  spriteBorder: {x: 0, y: 0, z: 0, w: 0}
+  spriteGenerateFallbackPhysicsShape: 1
+  alphaUsage: 1
+  alphaIsTransparency: 1
+  spriteTessellationDetail: -1
+  textureType: 8
+  textureShape: 1
+  singleChannelComponent: 0
+  flipbookRows: 1
+  flipbookColumns: 1
+  maxTextureSizeSet: 0
+  compressionQualitySet: 0
+  textureFormatSet: 0
+  ignorePngGamma: 0
+  applyGammaDecoding: 0
+  swizzle: 50462976
+  cookieLightType: 0
+  platformSettings:
+  - serializedVersion: 4
+    buildTarget: DefaultTexturePlatform
+    maxTextureSize: 256
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 0
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  - serializedVersion: 4
+    buildTarget: Standalone
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  - serializedVersion: 4
+    buildTarget: Android
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  - serializedVersion: 4
+    buildTarget: WebGL
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  spriteSheet:
+    serializedVersion: 2
+    sprites:
+    - serializedVersion: 2
+      name: Slime_Burst_26_0
+      rect:
+        serializedVersion: 2
+        x: 43
+        y: 72
+        width: 6
+        height: 7
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: f4b76a8f0ed933b00800000000000000
+      internalID: 807162347799345999
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Slime_Burst_26_1
+      rect:
+        serializedVersion: 2
+        x: 64
+        y: 65
+        width: 13
+        height: 14
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: d41f2e5dba092b2a0800000000000000
+      internalID: -6723152226008501939
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Slime_Burst_26_2
+      rect:
+        serializedVersion: 2
+        x: 98
+        y: 72
+        width: 15
+        height: 12
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 054d5799f2a2150f0800000000000000
+      internalID: -1130075647566818224
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Slime_Burst_26_3
+      rect:
+        serializedVersion: 2
+        x: 120
+        y: 72
+        width: 8
+        height: 8
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 7f4237743ed4b9ad0800000000000000
+      internalID: -2694474313499466505
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Slime_Burst_26_4
+      rect:
+        serializedVersion: 2
+        x: 142
+        y: 67
+        width: 6
+        height: 6
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 613b12acd7f004570800000000000000
+      internalID: 8448769933883585302
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Slime_Burst_26_5
+      rect:
+        serializedVersion: 2
+        x: 14
+        y: 45
+        width: 13
+        height: 24
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 4ad8d1753968e4ca0800000000000000
+      internalID: -6030734883622646364
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Slime_Burst_26_6
+      rect:
+        serializedVersion: 2
+        x: 82
+        y: 56
+        width: 6
+        height: 6
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: d58a3c9c45150b9b0800000000000000
+      internalID: -5066460156187662243
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Slime_Burst_26_7
+      rect:
+        serializedVersion: 2
+        x: 153
+        y: 36
+        width: 16
+        height: 31
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 17bff2e2d24c536e0800000000000000
+      internalID: -1858363572892992655
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Slime_Burst_26_8
+      rect:
+        serializedVersion: 2
+        x: 31
+        y: 35
+        width: 26
+        height: 14
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 4501f52075408f8b0800000000000000
+      internalID: -5118336204758118316
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Slime_Burst_26_9
+      rect:
+        serializedVersion: 2
+        x: 64
+        y: 28
+        width: 55
+        height: 16
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 02cee3aeb59714280800000000000000
+      internalID: -9060827539613750240
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Slime_Burst_26_10
+      rect:
+        serializedVersion: 2
+        x: 65
+        y: 41
+        width: 15
+        height: 11
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 1cf89ebcd51d14b60800000000000000
+      internalID: 7728688636327727041
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Slime_Burst_26_11
+      rect:
+        serializedVersion: 2
+        x: 111
+        y: 38
+        width: 22
+        height: 15
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 7f7a3f8dbfe49a460800000000000000
+      internalID: 7253415518440499191
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Slime_Burst_26_12
+      rect:
+        serializedVersion: 2
+        x: 139
+        y: 35
+        width: 10
+        height: 8
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 6cdd9e96042e7c500800000000000000
+      internalID: 416550256837778886
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Slime_Burst_26_13
+      rect:
+        serializedVersion: 2
+        x: 6
+        y: 28
+        width: 19
+        height: 8
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 6fea0b9d07f83e830800000000000000
+      internalID: 4099277800688627446
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Slime_Burst_26_14
+      rect:
+        serializedVersion: 2
+        x: 142
+        y: 29
+        width: 19
+        height: 8
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 848b6486dc58da7b0800000000000000
+      internalID: -5211362076533540792
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Slime_Burst_26_15
+      rect:
+        serializedVersion: 2
+        x: 167
+        y: 29
+        width: 11
+        height: 6
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 57220fae1666d21e0800000000000000
+      internalID: -2221006470484319627
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Slime_Burst_26_16
+      rect:
+        serializedVersion: 2
+        x: 8
+        y: 15
+        width: 32
+        height: 10
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: a194945a6548f05e0800000000000000
+      internalID: -1941187406698297062
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Slime_Burst_26_17
+      rect:
+        serializedVersion: 2
+        x: 32
+        y: 11
+        width: 13
+        height: 6
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: dba89900b29e0a0b0800000000000000
+      internalID: -5719315155857601859
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Slime_Burst_26_18
+      rect:
+        serializedVersion: 2
+        x: 40
+        y: 6
+        width: 28
+        height: 13
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 5a2701d756e198c20800000000000000
+      internalID: 3209129630716949157
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Slime_Burst_26_19
+      rect:
+        serializedVersion: 2
+        x: 114
+        y: 5
+        width: 37
+        height: 14
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 1580af144f2eaba40800000000000000
+      internalID: 5384865843181652049
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Slime_Burst_26_20
+      rect:
+        serializedVersion: 2
+        x: 145
+        y: 15
+        width: 31
+        height: 12
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 2aeae29fc57945ee0800000000000000
+      internalID: -1273226369065636190
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Slime_Burst_26_21
+      rect:
+        serializedVersion: 2
+        x: 65
+        y: 0
+        width: 28
+        height: 14
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: d2fc1de99415d89d0800000000000000
+      internalID: -2770468819123974355
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Slime_Burst_26_22
+      rect:
+        serializedVersion: 2
+        x: 90
+        y: 0
+        width: 20
+        height: 9
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: d03e164422d083590800000000000000
+      internalID: -7694385522535177459
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    outline: []
+    customData: 
+    physicsShape: []
+    bones: []
+    spriteID: 5e97eb03825dee720800000000000000
+    internalID: 0
+    vertices: []
+    indices: 
+    edges: []
+    weights: []
+    secondaryTextures: []
+    spriteCustomMetadata:
+      entries: []
+    nameFileIdTable:
+      Slime_Burst_26_0: 807162347799345999
+      Slime_Burst_26_1: -6723152226008501939
+      Slime_Burst_26_10: 7728688636327727041
+      Slime_Burst_26_11: 7253415518440499191
+      Slime_Burst_26_12: 416550256837778886
+      Slime_Burst_26_13: 4099277800688627446
+      Slime_Burst_26_14: -5211362076533540792
+      Slime_Burst_26_15: -2221006470484319627
+      Slime_Burst_26_16: -1941187406698297062
+      Slime_Burst_26_17: -5719315155857601859
+      Slime_Burst_26_18: 3209129630716949157
+      Slime_Burst_26_19: 5384865843181652049
+      Slime_Burst_26_2: -1130075647566818224
+      Slime_Burst_26_20: -1273226369065636190
+      Slime_Burst_26_21: -2770468819123974355
+      Slime_Burst_26_22: -7694385522535177459
+      Slime_Burst_26_3: -2694474313499466505
+      Slime_Burst_26_4: 8448769933883585302
+      Slime_Burst_26_5: -6030734883622646364
+      Slime_Burst_26_6: -5066460156187662243
+      Slime_Burst_26_7: -1858363572892992655
+      Slime_Burst_26_8: -5118336204758118316
+      Slime_Burst_26_9: -9060827539613750240
+  mipmapLimitGroupName: 
+  pSDRemoveMatte: 0
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 

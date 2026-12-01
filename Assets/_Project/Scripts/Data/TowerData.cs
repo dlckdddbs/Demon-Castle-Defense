@@ -25,6 +25,16 @@ namespace DemonCastle
         [Min(0.1f)] public float summonInterval = 5f;
         [Min(1)] public int maxSummons = 2;
         [Min(0f)] public float respawnDelay = 12f;
+        [Min(0.1f)] public float summonMoveSpeed = 1.8f;    // 슬라임이 뛰어가는 속도 (칸/초)
+        [Tooltip("슬라임: 자폭 피해 반경 (칸)")]
+        [Min(0f)] public float aoeRadius = 0.8f;
+        [Range(0f, 0.9f)] public float slowPercent = 0.3f;  // 슬라임 자폭 둔화 (0.3 = 30% 느리게)
+        [Min(0f)] public float slowDuration = 2f;
+        [Tooltip("골렘: 체력")]
+        [Min(1)] public int summonHp = 120;
+        [Tooltip("골렘: 동시에 막는 인간 수")]
+        [Min(1)] public int blockCount = 3;
+        [Min(0.1f)] public float summonAttackInterval = 1f; // 골렘 주먹 간격 (공격력은 damage)
 
         [Header("그림")]
         public Sprite icon;                         // 건설 메뉴 아이콘. 없으면 placeholderColor 원으로

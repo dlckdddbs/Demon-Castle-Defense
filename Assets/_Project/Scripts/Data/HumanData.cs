@@ -13,11 +13,21 @@ namespace DemonCastle
         [Min(0.1f)] public float moveSpeed = 1f;   // 칸/초
         [Min(1)] public int castleDamage = 1;      // 성에 도착하면 깎는 체력 (일반 1, 정예/보스는 더 크게)
         [Min(0)] public int goldReward = 5;
-        public bool ranged;                        // 원거리병: 소환 유닛을 멀리서 공격
+        public bool ranged;                        // 원거리병: 골렘에게 막히지 않고, 앞쪽 골렘을 attackRange 거리에서 화살로 쏜다
+
+        [Header("골렘과 싸울 때 (근접: 막힌 자리에서 / 원거리: 멀리서)")]
+        [Min(0)] public int attackDamage = 4;
+        [Min(0.2f)] public float attackInterval = 1f;
+        [Min(0f)] public float attackRange = 2.2f;   // 원거리병만 (칸)
 
         [Header("약탈")]
         public EquipmentData dropItem;
         [Range(0f, 1f)] public float dropChance = 0.5f;
+
+        [Header("그림 (없으면 아래 임시 원으로)")]
+        public SpriteAnimData walk;
+        public SpriteAnimData attack;     // eventFrame에 골렘에게 피해
+        public SpriteAnimData idle;       // 막혀서 다음 공격을 기다릴 때
 
         [Header("임시 그림")]
         public Color placeholderColor = Color.white;

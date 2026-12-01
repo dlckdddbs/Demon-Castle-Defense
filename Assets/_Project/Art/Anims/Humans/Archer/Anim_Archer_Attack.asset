@@ -1,0 +1,34 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 670ae63cdbe7bab4793503b4f8c33a18, type: 3}
+  m_Name: Anim_Archer_Attack
+  m_EditorClassIdentifier: Assembly-CSharp::DemonCastle.SpriteAnimData
+  frames:
+  - {fileID: 21300000, guid: 703d6d199fa09144ca80bc2ed9e54f73, type: 3}
+  - {fileID: 21300000, guid: 8b4c570d2c20c584690b35ed6e53fc7d, type: 3}
+  - {fileID: 21300000, guid: d3bb6fa201771744387080ee47c81866, type: 3}
+  - {fileID: 21300000, guid: 285ab6b366511684ea09c8a563518ffe, type: 3}
+  - {fileID: 21300000, guid: dd57d9413ff8c8846bd9c4ce3924a658, type: 3}
+  - {fileID: 21300000, guid: 404518e91bb659242a66ec83e9fd4ff5, type: 3}
+  - {fileID: 21300000, guid: 6d4cbb8f3fdc1514dba78800ad8f85b1, type: 3}
+  - {fileID: 21300000, guid: d19dce7ba145f97479e00d4918888eaa, type: 3}
+  - {fileID: 21300000, guid: e5b3ec5b4a6cbd14b82087f1ba75fea5, type: 3}
+  - {fileID: 21300000, guid: 7d8f5ed1f48d79246a88b181745cca49, type: 3}
+  - {fileID: 21300000, guid: 59557cd4b047fe145a0214e414a005da, type: 3}
+  - {fileID: 21300000, guid: f066687611dae634586915ac5d0c757c, type: 3}
+  - {fileID: 21300000, guid: 3f3100b9fcf05934495934b1e11759b4, type: 3}
+  - {fileID: 21300000, guid: b30e89851516edd48bcb3bbe664df59c, type: 3}
+  - {fileID: 21300000, guid: 2d02c8bdccd67ed429afa69b03d16bca, type: 3}
+  - {fileID: 21300000, guid: a33ca5b64712dd540906585151bf5f9e, type: 3}
+  fps: 16
+  loop: 0
+  eventFrame: 10

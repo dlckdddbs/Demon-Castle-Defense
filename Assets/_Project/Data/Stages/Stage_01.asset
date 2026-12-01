@@ -23,13 +23,13 @@ MonoBehaviour:
   - {fileID: 11400000, guid: 86aedd6c05c85fc43b59335a995d2d58, type: 2}
   waves:
   - groups:
-    - human: {fileID: 11400000, guid: eb17281401afadb4088f47993fd401e5, type: 2}
+    - human: {fileID: 11400000, guid: eba1392d969ea8c4ba632ce987d2e398, type: 2}
       count: 6
       interval: 1.2
       startDelay: 0
       route: 0
   - groups:
-    - human: {fileID: 11400000, guid: eb17281401afadb4088f47993fd401e5, type: 2}
+    - human: {fileID: 11400000, guid: eba1392d969ea8c4ba632ce987d2e398, type: 2}
       count: 8
       interval: 1
       startDelay: 0

@@ -24,7 +24,7 @@ namespace DemonCastle
             detailText.text = "스테이지 " + stage.Stage.stageNumber + "\n"
                             + "웨이브 " + stage.WaveIndex + "/" + stage.WaveCount + "\n"
                             + "남은 성 체력 " + stage.CastleHp + "/" + stage.Stage.castleHp + "\n"
-                            + "처치 " + stage.Kills + " · 성 도착 " + stage.Leaks;
+                            + "처치 " + stage.Kills + "  |  성 도착 " + stage.Leaks;   // Jua 글꼴에 "·"가 없어 "|"로
 
             lobbyButton.onClick.AddListener(stage.GoToLobby);
             retryButton.onClick.AddListener(stage.Retry);

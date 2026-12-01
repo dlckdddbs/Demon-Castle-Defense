@@ -32,5 +32,21 @@ namespace DemonCastle
             Tower = tower;
             if (ring) ring.enabled = tower == null;
         }
+
+#if UNITY_EDITOR
+        // 프리팹에서 자리를 옮길 때 보는 표시: 타워가 차지하는 칸(노란 상자)과 번호, 선택하면 궁수 사거리(3.5칸)
+        void OnDrawGizmos()
+        {
+            Gizmos.color = new Color(1f, 0.85f, 0.3f, 0.9f);
+            Gizmos.DrawWireCube(transform.position + new Vector3(0f, 0.255f, 0f), new Vector3(1.06f, 1.23f, 0f));
+            UnityEditor.Handles.Label(transform.position + new Vector3(-0.12f, 0.15f, 0f), name.Replace("Slot", ""));
+        }
+
+        void OnDrawGizmosSelected()
+        {
+            UnityEditor.Handles.color = new Color(1f, 1f, 1f, 0.6f);
+            UnityEditor.Handles.DrawWireDisc(transform.position, Vector3.forward, 3.5f);
+        }
+#endif
     }
 }

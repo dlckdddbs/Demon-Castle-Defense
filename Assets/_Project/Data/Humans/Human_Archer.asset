@@ -13,13 +13,20 @@ MonoBehaviour:
   m_Name: Human_Archer
   m_EditorClassIdentifier: Assembly-CSharp::DemonCastle.HumanData
   id: archer
-  displayName: "\uC6D0\uAC70\uB9AC\uBCD1"
+  displayName: "\uAD81\uC218"
   maxHp: 25
   armor: 0
   moveSpeed: 1
   castleDamage: 1
   goldReward: 7
   ranged: 1
+  attackDamage: 3
+  attackInterval: 1.2
+  attackRange: 2.2
   dropItem: {fileID: 0}
   dropChance: 0.5
+  walk: {fileID: 11400000, guid: 6d4db8b4c736bbd47a0acad5396f026a, type: 2}
+  attack: {fileID: 11400000, guid: b809d40fa98e61e428eb17c27a0fefaa, type: 2}
+  idle: {fileID: 11400000, guid: 525965bb6ccfd4346beac318c6e28b5a, type: 2}
   placeholderColor: {r: 0.24313726, g: 0.5568628, b: 0.30980393, a: 1}
+  placeholderSize: 0.5

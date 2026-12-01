@@ -29,6 +29,24 @@ namespace DemonCastle
         float reviveWaitStart = -1f;
         TowerData archer;
         List<BuildSlot> buildOrder = new List<BuildSlot>();
+        List<TowerData> buildPlan = new List<TowerData>();   // 지을 타워 순서 (반복)
+        int builtCount;
+        // 소환 타워 확인용 기록
+        int maxBlocked, maxSlowed, golemDeaths;
+        readonly HashSet<int> deadGolems = new HashSet<int>();
+        readonly HashSet<int> slimesSeen = new HashSet<int>();
+        bool blockShotTaken, slimeShotTaken, beamShotTaken, leapShotTaken, rangedShotTaken;
+        int slimeBlasts, slimeMisses, slimeHits;
+
+        void OnEnable() => SlimeUnit.Exploded += OnSlimeExploded;
+        void OnDisable() => SlimeUnit.Exploded -= OnSlimeExploded;
+
+        void OnSlimeExploded(int hits)
+        {
+            slimeBlasts++;
+            slimeHits += hits;
+            if (hits == 0) slimeMisses++;
+        }
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
         static void Boot()
@@ -46,16 +64,25 @@ namespace DemonCastle
         {
             GameSpeed.SetSpeed(8f);
             startRealTime = Time.realtimeSinceStartup;
-            if (mode == "archers") PrepareBuildOrder();
+            if (mode == "archers" || mode == "mixed") PrepareBuildOrder();
             Log("start mode=" + mode);
         }
 
         // 슬롯마다 사거리 안에 들어오는 길의 길이를 재서, 많이 덮는 슬롯부터 짓는다
+        //   archers: 해골 궁수만 / mixed: 골렘 제단·슬라임 둥지·해골 궁수를 섞어서
         void PrepareBuildOrder()
         {
             StageManager stage = StageManager.Instance;
-            archer = stage.Stage.towers.FirstOrDefault(t => t != null && t.prefab != null);
+            archer = stage.Stage.towers.FirstOrDefault(t => t != null && t.prefab != null && t.id == "skeleton_archer");
             if (archer == null) { Log("no buildable tower"); return; }
+            buildPlan = new List<TowerData> { archer };
+            if (mode == "mixed")
+            {
+                TowerData slime = stage.Stage.towers.FirstOrDefault(t => t != null && t.prefab != null && t.id == "slime_nest");
+                TowerData golem = stage.Stage.towers.FirstOrDefault(t => t != null && t.prefab != null && t.id == "golem_altar");
+                if (slime == null || golem == null) Log("summon towers are still locked");
+                else buildPlan = new List<TowerData> { golem, archer, slime, archer, golem, slime, archer, archer, slime, archer };
+            }
 
             var samples = new List<Vector2>();
             foreach (PathRoute route in stage.Map.routes)
@@ -73,11 +100,55 @@ namespace DemonCastle
 
         void BuildWhatWeCan(StageManager stage)
         {
-            if (archer == null) return;
+            if (buildPlan.Count == 0) return;
             foreach (BuildSlot slot in buildOrder)
             {
-                if (stage.Gold < archer.buildCost) return;
-                if (slot.IsEmpty) stage.TryBuild(slot, archer);
+                if (!slot.IsEmpty) continue;
+                TowerData next = buildPlan[builtCount % buildPlan.Count];
+                if (stage.Gold < next.buildCost) return;
+                if (stage.TryBuild(slot, next))
+                {
+                    builtCount++;
+                    Log("built " + next.id + " at " + slot.name + " wave=" + stage.WaveIndex);
+                }
+            }
+        }
+
+        // 소환 타워가 실제로 일하는지 숫자로 남긴다 (막은 인간 수, 둔화된 인간 수, 골렘 쓰러짐, 슬라임 수)
+        void WatchSummons(StageManager stage, string shot)
+        {
+            foreach (GolemUnit g in GolemUnit.Active)
+            {
+                maxBlocked = Mathf.Max(maxBlocked, g.BlockedCount);
+                if (!g.IsAlive && deadGolems.Add(g.GetInstanceID())) golemDeaths++;
+                if (shot != "" && !blockShotTaken && g.BlockedCount >= 2)
+                {
+                    blockShotTaken = true;
+                    Capture(shot.Replace(".png", "_block.png"));
+                }
+            }
+            foreach (SlimeUnit s in FindObjectsByType<SlimeUnit>(FindObjectsSortMode.None)) slimesSeen.Add(s.GetInstanceID());
+            if (shot != "" && !leapShotTaken && FindObjectsByType<SlimeUnit>(FindObjectsSortMode.None).Any(sl => sl.IsLeaping))
+            {
+                leapShotTaken = true;
+                Capture(shot.Replace(".png", "_leap.png"));
+            }
+            if (shot != "" && !rangedShotTaken && stage.Humans.Any(h => h != null && h.ShootingGolem))
+            {
+                rangedShotTaken = true;
+                Capture(shot.Replace(".png", "_ranged.png"));
+            }
+            if (shot != "" && !beamShotTaken && GameObject.Find("SummonBeam") != null)
+            {
+                beamShotTaken = true;
+                Capture(shot.Replace(".png", "_beam.png"));
+            }
+            int slowed = stage.Humans.Count(h => h != null && h.IsAlive && h.SlowPercent > 0f);
+            maxSlowed = Mathf.Max(maxSlowed, slowed);
+            if (shot != "" && !slimeShotTaken && slowed >= 2)
+            {
+                slimeShotTaken = true;
+                Capture(shot.Replace(".png", "_slime.png"));
             }
         }
 
@@ -98,6 +169,10 @@ namespace DemonCastle
             {
                 Log("done result=" + stage.State + " wave=" + stage.WaveIndex + "/" + stage.WaveCount + " castle=" + stage.CastleHp
                     + " gold=" + stage.Gold + " gameSec=" + Time.time.ToString("F0") + " realSec=" + (Time.realtimeSinceStartup - startRealTime).ToString("F1"));
+                Log("summons maxBlocked=" + maxBlocked + " maxSlowed=" + maxSlowed + " golemDeaths=" + golemDeaths + " slimes=" + slimesSeen.Count
+                    + " kills=" + stage.Kills + " leaks=" + stage.Leaks);
+                Log("slime blasts=" + slimeBlasts + " misses=" + slimeMisses + " hits=" + slimeHits
+                    + " hitRate=" + (slimeBlasts > 0 ? (1f - slimeMisses / (float)slimeBlasts).ToString("P0") : "-"));
                 enabled = false;
                 return;
             }
@@ -185,7 +260,8 @@ namespace DemonCastle
                 input.Select(null);
             }
 
-            if (mode == "archers") BuildWhatWeCan(stage);
+            if (mode == "archers" || mode == "mixed") BuildWhatWeCan(stage);
+            WatchSummons(stage, shot);
             if (stage.State == StageState.Prep) stage.StartNextWave();
 
             // 웨이브 2에서 적이 여럿 걷고 있을 때 한 장 찍기 (-playtestShot <png 경로>)

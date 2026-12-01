@@ -63,7 +63,7 @@ namespace DemonCastle.EditorTools
                 Import(file.Replace('\\', '/'), SpriteAlignment.Custom, ArcherPivot, 128);
         }
 
-        static void Import(string path, SpriteAlignment alignment, Vector2 pivot, int maxSize)
+        internal static void Import(string path, SpriteAlignment alignment, Vector2 pivot, int maxSize)
         {
             var importer = (TextureImporter)AssetImporter.GetAtPath(path);
             if (importer == null) { AssetDatabase.ImportAsset(path); importer = (TextureImporter)AssetImporter.GetAtPath(path); }
@@ -122,7 +122,6 @@ namespace DemonCastle.EditorTools
         static void AssignIcons()
         {
             SetIcon("Tower_SkeletonArcher", "Tower_ArcherTower");
-            SetIcon("Tower_SlimeNest", "Tower_SlimeNest");
             SetIcon("Tower_GolemAltar", "Tower_GolemAltar");
         }
 

@@ -1,0 +1,35 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 670ae63cdbe7bab4793503b4f8c33a18, type: 3}
+  m_Name: Anim_Slime_Burst
+  m_EditorClassIdentifier: Assembly-CSharp::DemonCastle.SpriteAnimData
+  frames:
+  - {fileID: 21300000, guid: 4b7fefbab22eec84e9a42446e69517bc, type: 3}
+  - {fileID: 21300000, guid: d497c773969b73245ad25719cc998f4d, type: 3}
+  - {fileID: 21300000, guid: 3c19eb48e03fc264aa47469df51718f7, type: 3}
+  - {fileID: 21300000, guid: f19228b7a584e9149bdcb2620e2211a9, type: 3}
+  - {fileID: 21300000, guid: 2d6e25f00564ca5429e9a4cfd2407656, type: 3}
+  - {fileID: 21300000, guid: 507316708c9990240a1301a9f5068462, type: 3}
+  - {fileID: 21300000, guid: f5c70d1f3d18ee54bb9a12ce66388a06, type: 3}
+  - {fileID: 21300000, guid: ce60e4e2c736f6249bf6e07f68581220, type: 3}
+  - {fileID: 21300000, guid: 501944ab5cd99484d923630d8aea1f54, type: 3}
+  - {fileID: 21300000, guid: ae4a2a7f7437b2341a334facc72e461d, type: 3}
+  - {fileID: 21300000, guid: e1df988bf2981d14cbb1be37b5a06a2d, type: 3}
+  - {fileID: 21300000, guid: 782192328afd54c4fbd2e15677e94a87, type: 3}
+  - {fileID: 21300000, guid: 87639a347fe690049a1fadbba0fb28f0, type: 3}
+  - {fileID: 21300000, guid: 0fbd46c8c9c8e32489c79de75d59bd0c, type: 3}
+  - {fileID: 21300000, guid: 1b95f11a701cca2419c07a7385bcc8d2, type: 3}
+  - {fileID: 21300000, guid: 9fff230ace31eff48a6dd39775f90456, type: 3}
+  - {fileID: 21300000, guid: 2bb131529a0dcd048aae2b5491cd0664, type: 3}
+  fps: 16
+  loop: 0
+  eventFrame: 3

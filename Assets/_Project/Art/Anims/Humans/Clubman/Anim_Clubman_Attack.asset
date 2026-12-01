@@ -1,0 +1,34 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 670ae63cdbe7bab4793503b4f8c33a18, type: 3}
+  m_Name: Anim_Clubman_Attack
+  m_EditorClassIdentifier: Assembly-CSharp::DemonCastle.SpriteAnimData
+  frames:
+  - {fileID: 21300000, guid: d048773931b8b064d81d6e7eac99c3dd, type: 3}
+  - {fileID: 21300000, guid: bd82e185e32708d43aff30105ca4adc6, type: 3}
+  - {fileID: 21300000, guid: 5bc3c7255ad5bfb458910d12fcf44990, type: 3}
+  - {fileID: 21300000, guid: cafa8ce63984df64ab60325a5d91c0f2, type: 3}
+  - {fileID: 21300000, guid: b1e1651b9d1257a49acc0a24816026b0, type: 3}
+  - {fileID: 21300000, guid: efbb11567f014284987623fc0d34e1ae, type: 3}
+  - {fileID: 21300000, guid: 9a929002a05c916499a4883f65ed1518, type: 3}
+  - {fileID: 21300000, guid: 112dc423fd22dd2478cc5cd9782f2add, type: 3}
+  - {fileID: 21300000, guid: a34d1a873aa24d0429018af5b7bd397a, type: 3}
+  - {fileID: 21300000, guid: 04d3f894dc53bd24284c9abfb6eef969, type: 3}
+  - {fileID: 21300000, guid: b6eddebdad9c2a446bed15b06047d3d8, type: 3}
+  - {fileID: 21300000, guid: a85f0f51547cea14c8a9f3af0a72d362, type: 3}
+  - {fileID: 21300000, guid: 3196742cf38e7c441ac75eeb64570fd3, type: 3}
+  - {fileID: 21300000, guid: f71c050cf9057a44dbd3c17ce5dba84e, type: 3}
+  - {fileID: 21300000, guid: 0a52c45d9535a4144862c21e6bf589ab, type: 3}
+  - {fileID: 21300000, guid: 1621b7dc3a89fd0489ab851f2940a480, type: 3}
+  fps: 16
+  loop: 0
+  eventFrame: 8

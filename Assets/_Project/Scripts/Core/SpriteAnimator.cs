@@ -9,9 +9,23 @@ namespace DemonCastle
     public class SpriteAnimator : MonoBehaviour
     {
         public SpriteAnimData startAnim;
+        [Tooltip("재생 속도 배율 (둔화된 인간은 느리게 걷는다)")]
+        public float speed = 1f;
 
         public SpriteAnimData Current { get; private set; }
         public SpriteRenderer Renderer { get; private set; }
+        public float PlayTime => time;   // 지금 동작을 시작한 뒤 흐른 시간 (speed 반영)
+
+        // 지금 보이는 프레임 번호 (0 ~ frames.Length-1)
+        public int FrameIndex
+        {
+            get
+            {
+                if (Current == null || Current.frames.Length == 0) return -1;
+                int n = Current.frames.Length, f = Mathf.Max(0, shownFrame);
+                return Current.loop ? f % n : Mathf.Min(f, n - 1);
+            }
+        }
 
         public event Action<SpriteAnimData> EventFrame;   // eventFrame에 도달
         public event Action<SpriteAnimData> Finished;     // 반복하지 않는 동작이 끝남
@@ -46,7 +60,7 @@ namespace DemonCastle
 
         void Update()
         {
-            if (Current != null && !finished) Step(Time.deltaTime);
+            if (Current != null && !finished) Step(Time.deltaTime * speed);
         }
 
         void Step(float dt)

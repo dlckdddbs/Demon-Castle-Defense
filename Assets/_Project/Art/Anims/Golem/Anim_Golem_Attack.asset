@@ -1,0 +1,34 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 670ae63cdbe7bab4793503b4f8c33a18, type: 3}
+  m_Name: Anim_Golem_Attack
+  m_EditorClassIdentifier: Assembly-CSharp::DemonCastle.SpriteAnimData
+  frames:
+  - {fileID: 21300000, guid: 1faf922cb5280864f9b87164e38f639f, type: 3}
+  - {fileID: 21300000, guid: a91941bd41e50c7428eaa6f848eb6a7f, type: 3}
+  - {fileID: 21300000, guid: 7f9506e6741a9fd4786511a4c333b4a3, type: 3}
+  - {fileID: 21300000, guid: 1a4f633456d6f1540bb8a223f7e381b2, type: 3}
+  - {fileID: 21300000, guid: 0e2b0de18b9ddb940a007e8eeb15ac53, type: 3}
+  - {fileID: 21300000, guid: 9c18c9b4075d3864fa0dbae8c80797ac, type: 3}
+  - {fileID: 21300000, guid: 63fe0518c780ccf448defc864ba76e6a, type: 3}
+  - {fileID: 21300000, guid: 41bcea8a63181dc43a59a45afce34397, type: 3}
+  - {fileID: 21300000, guid: d26921a7e8f4c604db1f7d8722a5054b, type: 3}
+  - {fileID: 21300000, guid: 49134649ee4e1494da83a0b4c46c297e, type: 3}
+  - {fileID: 21300000, guid: 47e8d1a563d32c84ebf40f1bc4dbcc81, type: 3}
+  - {fileID: 21300000, guid: f44f20e140eb05141a25d3110d7ac660, type: 3}
+  - {fileID: 21300000, guid: e01f48564f801554d9966d271dde2685, type: 3}
+  - {fileID: 21300000, guid: d63bb8b759c14724ebef5227c463d165, type: 3}
+  - {fileID: 21300000, guid: 5ebf51fe5858e794d9f1aaafb67ab32f, type: 3}
+  - {fileID: 21300000, guid: ebce0a4c8f452d240b16532c83607198, type: 3}
+  fps: 16
+  loop: 0
+  eventFrame: 7

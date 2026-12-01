@@ -1,0 +1,26 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 670ae63cdbe7bab4793503b4f8c33a18, type: 3}
+  m_Name: Anim_Altar_Idle
+  m_EditorClassIdentifier: Assembly-CSharp::DemonCastle.SpriteAnimData
+  frames:
+  - {fileID: 21300000, guid: 0f99f9bc74ccae34f81b5b0d23216b14, type: 3}
+  - {fileID: 21300000, guid: c4f4940c127b42f4e880fdf51b1dc003, type: 3}
+  - {fileID: 21300000, guid: 4df520a62a760184386e6efc873570aa, type: 3}
+  - {fileID: 21300000, guid: d2ce10356ad71574ab0533b938d9d6a7, type: 3}
+  - {fileID: 21300000, guid: 1bcd1abfd0399304a8ebd5e275e2ab8e, type: 3}
+  - {fileID: 21300000, guid: 73e223d40dc765749a542d85037fb80e, type: 3}
+  - {fileID: 21300000, guid: 8989fa008ff0ad64bb46b63b596f7c7f, type: 3}
+  - {fileID: 21300000, guid: 4f2317b8fb6712e47837fb2272ef7819, type: 3}
+  fps: 6
+  loop: 1
+  eventFrame: -1

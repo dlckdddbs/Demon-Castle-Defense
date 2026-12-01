@@ -70,7 +70,7 @@ namespace DemonCastle
             lootText.text = "장비 " + stage.LootCount;
             waveText.text = "웨이브 " + stage.WaveIndex + "/" + stage.WaveCount;
             if (stage.State == StageState.Wave)
-                waveText.text += "  · 남은 적 " + (stage.RemainingSpawns + stage.Humans.Count);
+                waveText.text += "   |   남은 적 " + (stage.RemainingSpawns + stage.Humans.Count);
 
             nextWaveButton.gameObject.SetActive(stage.State == StageState.Prep);
             nextWaveLabel.text = stage.WaveIndex == 0 ? "침공 시작" : "다음 침공 시작";

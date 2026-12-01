@@ -14,18 +14,25 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::DemonCastle.TowerData
   id: golem_altar
   displayName: "\uACE8\uB818 \uC81C\uB2E8"
-  description: "\uACE8\uB818\uC744 \uC18C\uD658\uD574 \uAC00\uC7A5 \uAC00\uAE4C\uC6B4
-    \uAE38\uC744 \uB9C9\uB294\uB2E4. \uC4F0\uB7EC\uC9C0\uBA74 12\uCD08 \uB4A4 \uB2E4\uC2DC
-    \uC18C\uD658\uD55C\uB2E4."
+  description: "\uAC00\uC7A5 \uAC00\uAE4C\uC6B4 \uAE38\uC5D0 \uACE8\uB818\uC744 \uBD88\uB7EC
+    \uC778\uAC04\uC744 3\uBA85\uAE4C\uC9C0 \uB9C9\uB294\uB2E4. \uC4F0\uB7EC\uC9C0\uBA74
+    12\uCD08 \uB4A4 \uB2E4\uC2DC \uC18C\uD658\uD55C\uB2E4."
   role: 1
-  prefab: {fileID: 0}
-  buildCost: 100
+  prefab: {fileID: 1036705797156109015, guid: a01b0bd917ab7764cbc8a293d0a6192f, type: 3}
+  buildCost: 90
   upgradeCosts: 5000000078000000aa000000
   range: 2.5
   attackInterval: 1.2
-  damage: 8
+  damage: 10
   summonInterval: 1
   maxSummons: 1
   respawnDelay: 12
+  summonMoveSpeed: 1.8
+  aoeRadius: 0.8
+  slowPercent: 0.3
+  slowDuration: 2
+  summonHp: 150
+  blockCount: 3
+  summonAttackInterval: 1
   icon: {fileID: 21300000, guid: 85f1354bba52d054e8161772569a4cd1, type: 3}
   placeholderColor: {r: 0.5411765, g: 0.56078434, b: 0.59607846, a: 1}

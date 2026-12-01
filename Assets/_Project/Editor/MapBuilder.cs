@@ -5,77 +5,93 @@ using SB = DemonCastle.EditorTools.SkeletonBuilder;
 
 namespace DemonCastle.EditorTools
 {
-    // 스테이지 1 배경 그림 적용 (임시 버전).
-    //   - Art/Maps/Stage01_Background.png (1664x936, 원본에서 16:9로 가장자리만 자름)를 화면 20x11.25칸에 깐다.
-    //   - 그림 속 돌 원 12개 = 타워 자리, 흙길 2개(위 굴/아래 굴 → 성 앞에서 합쳐짐) = 인간 경로, 성문 = 도착점.
-    //   - 좌표는 배경 그림에서 자동으로 찾은 값 (scratchpad map_analyze.ps1 결과).
-    //   - 웨이브마다 나오는 굴: 1 = 위, 2 = 아래, 3부터 양쪽.
-    // 메뉴: Tools > 배경 맵 적용 (스테이지 1)
-    // 배치: -executeMethod DemonCastle.EditorTools.MapBuilder.Build
+    // 스테이지 1 배경 맵 (배경 v2: 돌 원 없는 풀밭).
+    //   - Art/Maps/Stage01_Background.png (1920x1080, 원본에서 16:9로 자르고 줄임)를 화면 20x11.25칸에 깐다.
+    //   - 흙길 2개(위 굴/아래 굴 → 성 앞에서 합쳐짐) = 인간 경로, 성문 = 도착점 (그림에서 자동으로 찾은 좌표)
+    //   - 타워 자리: 예전 배경에서 오려 낸 돌 원(Art/Maps/Slot_StoneCircle.png)을 임시 표시로 쓴다.
+    //
+    // 타워 자리 옮기기: Stage01_Map 프리팹을 열고 Slots 아래 Slot01~ 을 이동 도구(W)로 끌면 된다.
+    //   복제(Ctrl+D)로 늘리거나 지워도 StageMap이 자식 슬롯을 자동으로 모은다. 선택하면 궁수 사거리 원이 보인다.
+    //   "배경 맵 적용"은 옮긴 자리를 건드리지 않고, "타워 자리 기본 배치로 되돌리기"만 아래 기본 좌표로 되돌린다.
+    // 배치: -executeMethod DemonCastle.EditorTools.MapBuilder.BuildAndResetSlots
     public static class MapBuilder
     {
         const string BackgroundPath = "Assets/_Project/Art/Maps/Stage01_Background.png";
+        const string SlotMarkerPath = "Assets/_Project/Art/Maps/Slot_StoneCircle.png";
         const string MapPrefab = "Assets/_Project/Prefabs/Stage01_Map.prefab";
         const string StagePath = "Assets/_Project/Data/Stages/Stage_01.asset";
-        const float BackgroundPpu = 1664f / 20f;   // 그림 가로 = 화면 20칸
-        const float RouteWidth = 0.85f;            // 흙길 폭 (칸)
+        const float BackgroundPpu = 1920f / 20f;    // 그림 가로 = 화면 20칸
+        const float SlotMarkerPpu = 1672f / 20f;    // 돌 원은 예전 배경(1672px = 20칸) 크기 그대로
+        const float RouteWidth = 0.8f;              // 흙길 폭 (칸)
 
         static readonly Vector2[] TopRoute =
         {
-            new(-8.8f, 2.84f), new(-8.53f, 2.43f), new(-8.56f, 2.17f), new(-7.21f, 1.88f), new(-5.91f, 1.12f), new(-5.34f, 0.95f),
-            new(-4.52f, 1.05f), new(-3.17f, 1.76f), new(-2.26f, 1.93f), new(-1.78f, 1.87f), new(-1.3f, 1.71f), new(0f, 0.83f),
-            new(0.62f, 0.67f), new(1.39f, 0.77f), new(2.4f, 1.28f), new(2.98f, 1.48f), new(3.41f, 1.54f), new(3.99f, 1.48f),
-            new(4.71f, 1.17f), new(6.35f, 0.17f), new(7.07f, -0.38f), new(8.65f, -0.18f), new(8.99f, 0.19f), new(9.11f, 0.48f),
+            new(-8.67f, 3.15f), new(-8.42f, 2.15f), new(-7.17f, 1.85f), new(-6f, 1.13f), new(-5.33f, 0.93f), new(-4.58f, 1.02f),
+            new(-3.12f, 1.79f), new(-2.38f, 1.93f), new(-1.83f, 1.88f), new(-1.33f, 1.73f), new(-1f, 1.55f), new(0.04f, 0.79f),
+            new(0.62f, 0.63f), new(0.96f, 0.63f), new(1.46f, 0.76f), new(2.83f, 1.42f), new(3.25f, 1.51f), new(3.67f, 1.52f),
+            new(4.12f, 1.44f), new(4.62f, 1.24f), new(5.96f, 0.36f), new(6.46f, 0.11f), new(7.08f, -0.37f), new(7.33f, -0.42f),
+            new(8f, -0.28f), new(8.62f, -0.26f), new(9.02f, 0.73f),
         };
 
         static readonly Vector2[] BottomRoute =
         {
-            new(-7.66f, -1.89f), new(-7.43f, -2.36f), new(-7.45f, -2.65f), new(-6.25f, -2.68f), new(-5.29f, -2.53f), new(-4.38f, -2.26f),
-            new(-2.74f, -1.51f), new(-1.83f, -1.38f), new(-0.91f, -1.57f), new(0.53f, -2.32f), new(0.96f, -2.47f), new(1.83f, -2.56f),
-            new(2.84f, -2.49f), new(4.04f, -2.19f), new(4.52f, -1.9f), new(5.48f, -1.13f), new(6.35f, -0.81f), new(7.07f, -0.38f),
-            new(8.65f, -0.18f), new(8.99f, 0.19f), new(9.11f, 0.48f),
+            new(-7.65f, -1.9f), new(-7.46f, -2.69f), new(-6.75f, -2.75f), new(-6.08f, -2.73f), new(-5.12f, -2.53f), new(-4.04f, -2.17f),
+            new(-2.92f, -1.61f), new(-1.92f, -1.43f), new(-0.96f, -1.58f), new(0.46f, -2.34f), new(1.12f, -2.56f), new(1.88f, -2.63f),
+            new(3.12f, -2.5f), new(3.75f, -2.37f), new(4.21f, -2.18f), new(5.67f, -1.08f), new(6.46f, -0.85f), new(7.08f, -0.37f),
+            new(7.33f, -0.42f), new(8f, -0.28f), new(8.62f, -0.26f), new(9.02f, 0.73f),
         };
 
-        // 돌 원 가운데 (그림 위쪽 줄부터)
-        static readonly Vector2[] Slots =
+        // 기본 타워 자리: 두 길의 양쪽에 고르게, 길 중심에서 1.05~1.3칸 (풀밭 위, 서로 겹치지 않게)
+        static readonly Vector2[] DefaultSlots =
         {
-            new(-1.97f, 2.72f), new(-5.44f, 2.07f), new(1.12f, 1.86f), new(5.53f, 2.03f), new(-1.25f, 0.01f), new(-4.63f, -0.7f),
-            new(3.32f, -0.29f), new(1.5f, -1.41f), new(-1.74f, -2.54f), new(6.33f, -2.27f), new(-4.01f, -3.14f), new(2.36f, -3.32f),
+            new(-5.5f, 2.2f), new(0.4f, 1.9f), new(6f, 1.6f),                           // 위 길 바깥쪽
+            new(-7.3f, 0.7f), new(-3.2f, 0.5f), new(3.4f, 0.3f),                        // 위 길 안쪽
+            new(-5.2f, -1.3f), new(1f, -1.4f), new(-0.8f, -0.2f),                       // 아래 길 안쪽, 두 길 사이 가운데
+            new(-1.9f, -2.7f), new(3.5f, -3.5f), new(7.7f, -1.6f),                      // 아래 길 바깥쪽, 합류 지점
         };
 
-        static readonly Vector2 CastleGate = new(9.11f, 0.48f);
+        static readonly Vector2 CastleGate = new(9.02f, 0.73f);
 
         [MenuItem("Tools/배경 맵 적용 (스테이지 1)")]
-        public static void Build()
+        public static void Build() => Apply(false);
+
+        [MenuItem("Tools/타워 자리 기본 배치로 되돌리기")]
+        public static void ResetSlots() => Apply(true);
+
+        public static void BuildAndResetSlots() => Apply(true);
+
+        static void Apply(bool resetSlots)
         {
-            Sprite background = ImportBackground();
-            UpdateMap(background);
+            Sprite background = ImportSprite(BackgroundPath, BackgroundPpu, 2048);
+            Sprite marker = ImportSprite(SlotMarkerPath, SlotMarkerPpu, 256);
+            UpdateMap(background, marker, resetSlots);
             AssignWaveRoutes();
             AssetDatabase.SaveAssets();
-            Debug.Log("[Map] 배경 맵 적용 완료");
+            Debug.Log("[Map] 배경 맵 적용 완료" + (resetSlots ? " (타워 자리 기본 배치)" : ""));
         }
 
-        static Sprite ImportBackground()
+        static Sprite ImportSprite(string path, float ppu, int maxSize)
         {
-            var importer = (TextureImporter)AssetImporter.GetAtPath(BackgroundPath);
-            if (importer == null) { AssetDatabase.ImportAsset(BackgroundPath); importer = (TextureImporter)AssetImporter.GetAtPath(BackgroundPath); }
+            var importer = (TextureImporter)AssetImporter.GetAtPath(path);
+            if (importer == null) { AssetDatabase.ImportAsset(path); importer = (TextureImporter)AssetImporter.GetAtPath(path); }
             importer.textureType = TextureImporterType.Sprite;
             importer.spriteImportMode = SpriteImportMode.Single;
-            importer.spritePixelsPerUnit = BackgroundPpu;
+            importer.spritePixelsPerUnit = ppu;
             importer.filterMode = FilterMode.Bilinear;
             importer.mipmapEnabled = false;
+            importer.alphaIsTransparency = true;
             importer.wrapMode = TextureWrapMode.Clamp;
             importer.textureCompression = TextureImporterCompression.Uncompressed;
-            importer.maxTextureSize = 2048;
+            importer.maxTextureSize = maxSize;
             var settings = new TextureImporterSettings();
             importer.ReadTextureSettings(settings);
             settings.spriteAlignment = (int)SpriteAlignment.Center;
             importer.SetTextureSettings(settings);
             importer.SaveAndReimport();
-            return AssetDatabase.LoadAssetAtPath<Sprite>(BackgroundPath);
+            return AssetDatabase.LoadAssetAtPath<Sprite>(path);
         }
 
-        static void UpdateMap(Sprite background)
+        static void UpdateMap(Sprite background, Sprite marker, bool resetSlots)
         {
             GameObject root = PrefabUtility.LoadPrefabContents(MapPrefab);
             var map = root.GetComponent<StageMap>();
@@ -105,15 +121,27 @@ namespace DemonCastle.EditorTools
                 MakeRoute(root.transform, "Route2_Bottom", BottomRoute),
             };
 
-            // 타워 자리 = 돌 원. 기본 원판은 끄고, 테두리는 마우스를 올렸을 때만 보이게
-            for (int i = 0; i < map.slots.Length && i < Slots.Length; i++)
+            // 타워 자리: 돌 원 표시 + 마우스를 올리면 밝아지는 테두리
+            BuildSlot[] slots = root.GetComponentsInChildren<BuildSlot>(true);
+            for (int i = 0; i < slots.Length; i++)
             {
-                BuildSlot slot = map.slots[i];
-                slot.transform.localPosition = Slots[i];
-                SetActive(slot.transform, "Base", false);
+                BuildSlot slot = slots[i];
+                if (resetSlots && i < DefaultSlots.Length) slot.transform.localPosition = DefaultSlots[i];
+
+                Transform baseT = slot.transform.Find("Base");
+                if (baseT)
+                {
+                    baseT.gameObject.SetActive(true);
+                    var sr = baseT.GetComponent<SpriteRenderer>();
+                    sr.sprite = marker;
+                    sr.color = Color.white;
+                    sr.sortingOrder = -20;
+                    baseT.localScale = Vector3.one;
+                    baseT.localPosition = Vector3.zero;
+                }
                 if (slot.ring)
                 {
-                    slot.ring.transform.localScale = new Vector3(1.08f, 0.62f, 1f);
+                    slot.ring.transform.localScale = new Vector3(1.18f, 0.7f, 1f);
                     slot.idleColor = new Color(1f, 0.85f, 0.4f, 0f);
                     slot.hoverColor = new Color(1f, 0.88f, 0.45f, 0.9f);
                     slot.selectedColor = new Color(1f, 0.95f, 0.6f, 1f);
@@ -121,6 +149,7 @@ namespace DemonCastle.EditorTools
                 }
                 slot.GetComponent<CircleCollider2D>().radius = 0.5f;
             }
+            map.slots = slots;
 
             PrefabUtility.SaveAsPrefabAsset(root, MapPrefab);
             PrefabUtility.UnloadPrefabContents(root);

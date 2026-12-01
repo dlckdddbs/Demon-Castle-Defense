@@ -47,10 +47,13 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::DemonCastle.HumanUnit
   body: {fileID: 5622052062009505974}
+  anim: {fileID: 3698120580272064422}
   hpBar: {fileID: 1196545916684363526}
   hpFill: {fileID: 2776302621476245847}
   hpBarWidth: 0.6
   laneSpread: 0.22
+  arrowPrefab: {fileID: 1392643217260436430, guid: 0bc7bfbfd3c2ac649bcb9fb1bf60de49, type: 3}
+  bowOffset: {x: 0.2, y: 0.28}
 --- !u!1 &1962757623576753282
 GameObject:
   m_ObjectHideFlags: 0
@@ -61,6 +64,7 @@ GameObject:
   m_Component:
   - component: {fileID: 3270266028095307985}
   - component: {fileID: 5622052062009505974}
+  - component: {fileID: 3698120580272064422}
   m_Layer: 0
   m_Name: Body
   m_TagString: Untagged
@@ -142,6 +146,20 @@ SpriteRenderer:
   m_SpriteTileMode: 0
   m_WasSpriteAssigned: 1
   m_SpriteSortPoint: 0
+--- !u!114 &3698120580272064422
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1962757623576753282}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: e152efadc8f6a9945a17bf4b853a6544, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::DemonCastle.SpriteAnimator
+  startAnim: {fileID: 0}
+  speed: 1
 --- !u!1 &3046519192889987893
 GameObject:
   m_ObjectHideFlags: 0
