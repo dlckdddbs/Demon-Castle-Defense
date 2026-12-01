@@ -14,15 +14,32 @@ namespace DemonCastle
         public BuildSlot Selected { get; private set; }
         public event Action<BuildSlot> SelectionChanged;
 
+        BuildSlot hovered;
+
         void Update()
         {
             var mouse = Mouse.current;
-            if (mouse == null || !mouse.leftButton.wasPressedThisFrame) return;
-            if (EventSystem.current != null && EventSystem.current.IsPointerOverGameObject()) return;
+            if (mouse == null) return;
+            bool overUI = EventSystem.current != null && EventSystem.current.IsPointerOverGameObject();
 
-            Vector2 world = cam.ScreenToWorldPoint(mouse.position.ReadValue());
-            Collider2D hit = Physics2D.OverlapPoint(world);
-            Select(hit ? hit.GetComponentInParent<BuildSlot>() : null);
+            BuildSlot slot = null;
+            if (!overUI)
+            {
+                Vector2 world = cam.ScreenToWorldPoint(mouse.position.ReadValue());
+                Collider2D hit = Physics2D.OverlapPoint(world);
+                slot = hit ? hit.GetComponentInParent<BuildSlot>() : null;
+            }
+            SetHovered(slot != null && slot.IsEmpty ? slot : null);
+
+            if (mouse.leftButton.wasPressedThisFrame && !overUI) Select(slot);
+        }
+
+        void SetHovered(BuildSlot slot)
+        {
+            if (hovered == slot) return;
+            if (hovered) hovered.SetHovered(false);
+            hovered = slot;
+            if (hovered) hovered.SetHovered(true);
         }
 
         public void Select(BuildSlot slot)

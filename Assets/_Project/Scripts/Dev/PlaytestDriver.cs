@@ -58,13 +58,13 @@ namespace DemonCastle
             if (archer == null) { Log("no buildable tower"); return; }
 
             var samples = new List<Vector2>();
-            PathRoute route = stage.Map.route;
-            for (int i = 0; i < route.Count - 1; i++)
-            {
-                Vector2 a = route.GetPoint(i), b = route.GetPoint(i + 1);
-                int n = Mathf.CeilToInt(Vector2.Distance(a, b) / 0.5f);
-                for (int k = 0; k < n; k++) samples.Add(Vector2.Lerp(a, b, k / (float)n));
-            }
+            foreach (PathRoute route in stage.Map.routes)
+                for (int i = 0; i < route.Count - 1; i++)
+                {
+                    Vector2 a = route.GetPoint(i), b = route.GetPoint(i + 1);
+                    int n = Mathf.CeilToInt(Vector2.Distance(a, b) / 0.5f);
+                    for (int k = 0; k < n; k++) samples.Add(Vector2.Lerp(a, b, k / (float)n));
+                }
             float r2 = archer.range * archer.range;
             buildOrder = stage.Map.slots
                 .OrderByDescending(s => samples.Count(p => (p - (Vector2)s.transform.position).sqrMagnitude <= r2))

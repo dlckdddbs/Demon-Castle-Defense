@@ -30,8 +30,8 @@ namespace DemonCastle.EditorTools
         static readonly Vector2 ArcherMuzzle = new Vector2(0.387f, 0.322f);
 
         // 망루 그림 기준 배치 (타워 중심 = 슬롯 중심)
-        const float BuildingBottom = -0.48f;     // 망루 바닥
-        const float ArcherFeetY = 0.28f;          // 망루 위 나무 바닥
+        const float BuildingBottom = -0.36f;     // 망루 바닥 (배경의 돌 원 아래쪽 테두리쯤)
+        const float ArcherFeetY = 0.40f;          // 망루 위 나무 바닥 (= 망루 바닥 + 0.76)
         const float ArcherSpacing = 0.23f;        // 가운데에서 좌우로
 
         [MenuItem("Tools/그림 적용 (에테르 AI)")]

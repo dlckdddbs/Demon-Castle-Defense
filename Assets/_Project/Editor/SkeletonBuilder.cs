@@ -289,7 +289,7 @@ namespace DemonCastle.EditorTools
                 p.localPosition = RoutePoints[i];
                 route.points[i] = p;
             }
-            map.route = route;
+            map.routes = new[] { route };
 
             var slots = Child(root.transform, "Slots");
             map.slots = new BuildSlot[SlotPoints.Length];

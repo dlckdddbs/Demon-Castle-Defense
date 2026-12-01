@@ -107,18 +107,19 @@ namespace DemonCastle
             if (group.startDelay > 0f) yield return new WaitForSeconds(group.startDelay);
             for (int i = 0; i < group.count; i++)
             {
-                Spawn(group.human);
+                int route = group.route >= 0 ? group.route : i % Mathf.Max(1, Map.RouteCount);
+                Spawn(group.human, route);
                 if (i < group.count - 1) yield return new WaitForSeconds(group.interval);
             }
             spawningGroups--;
         }
 
-        void Spawn(HumanData data)
+        void Spawn(HumanData data, int route)
         {
             if (humanPrefab == null) { RemainingSpawns--; return; }
             HumanUnit unit = Instantiate(humanPrefab, unitsRoot);
             unit.name = data.id;
-            unit.Init(data, Map.route, this);
+            unit.Init(data, Map.GetRoute(route), this);
             humans.Add(unit);
             RemainingSpawns--;
             Changed?.Invoke();

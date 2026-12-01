@@ -11,6 +11,8 @@ namespace DemonCastle
         [Min(1)] public int count = 5;
         [Min(0.1f)] public float interval = 1f;   // 같은 그룹 안 출현 간격(초)
         [Min(0f)] public float startDelay;        // 웨이브 시작 후 이 그룹이 나오기까지(초)
+        [Tooltip("나오는 길: 0 = 첫 번째 길(위 굴), 1 = 두 번째 길(아래 굴), -1 = 한 명씩 번갈아")]
+        public int route;
     }
 
     // 기획서 13.1 WaveData
