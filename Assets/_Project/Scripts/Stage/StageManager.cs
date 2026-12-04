@@ -108,7 +108,7 @@ namespace DemonCastle
             for (int i = 0; i < group.count; i++)
             {
                 int route = group.route >= 0 ? group.route : i % Mathf.Max(1, Map.RouteCount);
-                Spawn(group.human, route);
+                Spawn(Stage.onlyHuman != null ? Stage.onlyHuman : group.human, route);
                 if (i < group.count - 1) yield return new WaitForSeconds(group.interval);
             }
             spawningGroups--;

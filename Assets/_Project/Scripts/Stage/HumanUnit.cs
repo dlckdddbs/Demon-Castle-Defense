@@ -18,7 +18,11 @@ namespace DemonCastle
         public Vector2 bowOffset = new Vector2(0.2f, 0.28f);   // 오른쪽을 볼 때 화살이 나가는 곳 (발 기준)
         static readonly Color SlowTint = new Color(0.5f, 1f, 0.3f);   // 슬라임 둔화 색 (프리팹 값이 아니라 코드 값을 쓴다)
 
+        // 걷는 방향에 따라 고르는 그림: 가로·대각선 = 옆모습, 거의 세로 = 뒷모습(위로) / 앞모습(아래로)
+        public enum WalkFacing { Side, Up, Down }
+
         public HumanData Data { get; private set; }
+        public WalkFacing Facing { get; private set; }
         public int Hp { get; private set; }
         public bool IsAlive { get; private set; }
         public float Progress { get; private set; }   // 지금까지 걸어온 거리. 클수록 성에 가깝다(타워 조준용)
@@ -79,7 +83,11 @@ namespace DemonCastle
                 float top = data.walk.frames[0].bounds.max.y;
                 hpBar.localPosition = new Vector3(0f, top + 0.08f, 0f);
                 aimHeight = top * 0.5f;
-                anim.Play(data.walk, true, Random.value * data.walk.Duration);
+                Facing = WalkFacing.Side;
+                if (route.Count > 1) UpdateFacing(route.GetPoint(1) - route.GetPoint(0));
+                SpriteAnimData first = WalkClip();
+                anim.Play(first, true, Random.value * first.Duration);
+                if (first != data.walk) body.flipX = false;
             }
             else
             {
@@ -132,11 +140,47 @@ namespace DemonCastle
                 return;
             }
 
-            Play(Data.walk);
-            float x = transform.position.x;
+            Vector3 before = transform.position;
             Walk(Data.moveSpeed * (1f - SlowPercent) * Time.deltaTime);
-            Face(transform.position.x - x);
+            Vector3 moved = transform.position - before;
+            UpdateFacing(moved);
+            SpriteAnimData clip = WalkClip();
+            PlayWalk(clip);
+            if (clip == Data.walk) Face(moved.x);
+            else body.flipX = false;   // 앞·뒷모습은 뒤집지 않는다 (방패는 늘 왼팔)
             if (nextPoint >= route.Count) ReachCastle();
+        }
+
+        // 세로 성분이 가로의 1.4배(약 55도)를 넘으면 앞·뒷모습으로, 1배(45도) 아래로 내려오면 옆모습으로.
+        // 들어가고 나오는 기준을 다르게 해서 굽은 길에서 그림이 깜빡이지 않게 한다.
+        void UpdateFacing(Vector2 dir)
+        {
+            if (dir.sqrMagnitude < 1e-10f) return;
+            float ax = Mathf.Abs(dir.x), ay = Mathf.Abs(dir.y);
+            if (Facing == WalkFacing.Side)
+            {
+                if (ay > ax * 1.4f) Facing = dir.y > 0f ? WalkFacing.Up : WalkFacing.Down;
+            }
+            else if (ay < ax) Facing = WalkFacing.Side;
+            else Facing = dir.y > 0f ? WalkFacing.Up : WalkFacing.Down;
+        }
+
+        SpriteAnimData WalkClip()
+        {
+            if (Facing == WalkFacing.Up && Data.walkUp != null) return Data.walkUp;
+            if (Facing == WalkFacing.Down && Data.walkDown != null) return Data.walkDown;
+            return Data.walk;
+        }
+
+        // 걷기끼리 바뀔 때는 한 바퀴 중 같은 위치(박자)에서 이어서 재생한다
+        void PlayWalk(SpriteAnimData clip)
+        {
+            if (!animated || clip == null) return;
+            SpriteAnimData current = anim.Current;
+            if (current == clip) { anim.Play(clip); return; }
+            bool fromWalk = current != null && (current == Data.walk || current == Data.walkUp || current == Data.walkDown);
+            float phase = fromWalk && current.Duration > 0f ? Mathf.Repeat(anim.PlayTime, current.Duration) / current.Duration : 0f;
+            anim.Play(clip, true, phase * clip.Duration);
         }
 
         void Walk(float step)

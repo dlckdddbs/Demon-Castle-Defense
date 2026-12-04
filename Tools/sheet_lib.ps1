@@ -94,8 +94,115 @@ public static class Cleaner {
 "@
 }
 
+# New cartoon style: after shrinking, the drawn outline is thinner than 1 px, so add a 1 px ink ring around the
+# silhouette (drawn behind the sprite) to match the background's line weight.
+if (-not ('Outliner' -as [type])) {
+Add-Type -ReferencedAssemblies System.Drawing -TypeDefinition @"
+using System;
+using System.Drawing;
+using System.Drawing.Imaging;
+using System.Runtime.InteropServices;
+public static class Outliner {
+    public static Bitmap Add(Bitmap b, Color ink) {
+        int w = b.Width, h = b.Height;
+        var d = b.LockBits(new Rectangle(0, 0, w, h), ImageLockMode.ReadOnly, PixelFormat.Format32bppArgb);
+        int s = d.Stride; var p = new byte[s * h]; Marshal.Copy(d.Scan0, p, 0, p.Length); b.UnlockBits(d);
+        var o = (byte[])p.Clone();
+        for (int y = 0; y < h; y++) for (int x = 0; x < w; x++) {
+            int i = y * s + x * 4, maxA = 0;
+            for (int dy = -1; dy <= 1; dy++) for (int dx = -1; dx <= 1; dx++) {
+                int xx = x + dx, yy = y + dy;
+                if (xx >= 0 && yy >= 0 && xx < w && yy < h) maxA = Math.Max(maxA, p[yy * s + xx * 4 + 3]);
+            }
+            int a0 = p[i + 3]; if (maxA <= a0) continue;
+            double ia = maxA / 255.0, sa = a0 / 255.0, outA = sa + ia * (1 - sa);   // sprite pixel over the ink ring
+            o[i + 2] = (byte)Math.Round((p[i + 2] * sa + ink.R * ia * (1 - sa)) / outA);
+            o[i + 1] = (byte)Math.Round((p[i + 1] * sa + ink.G * ia * (1 - sa)) / outA);
+            o[i]     = (byte)Math.Round((p[i]     * sa + ink.B * ia * (1 - sa)) / outA);
+            o[i + 3] = (byte)Math.Round(outA * 255);
+        }
+        var r = new Bitmap(w, h, PixelFormat.Format32bppArgb);
+        var rd = r.LockBits(new Rectangle(0, 0, w, h), ImageLockMode.WriteOnly, PixelFormat.Format32bppArgb);
+        Marshal.Copy(o, 0, rd.Scan0, o.Length); r.UnlockBits(rd);
+        return r;
+    }
+}
+"@
+}
+
+# Recolour one part of a character (e.g. the orange shield face -> red), keeping its shading.
+#   seeds = pixels with hue in [h0,h1], sat >= seedS, val >= seedV (the solid colour of the part);
+#   area  = seeds grown by `grow` px (to reach the anti-aliased edge);
+#   inside the area every pixel with hue in [b0,b1] and sat >= minS gets hue `to`, sat x sK, val x vK
+#   (edge pixels mixed with the rim/outline get proportionally less change, so no dark fringe).
+if (-not ('Recolor' -as [type])) {
+Add-Type -ReferencedAssemblies System.Drawing -TypeDefinition @"
+using System;
+using System.Drawing;
+using System.Drawing.Imaging;
+using System.Runtime.InteropServices;
+public static class Recolor {
+    static void ToHsv(int r, int g, int b, out double h, out double s, out double v) {
+        int max = Math.Max(r, Math.Max(g, b)), min = Math.Min(r, Math.Min(g, b)); double c = max - min;
+        v = max / 255.0; s = max == 0 ? 0 : c / max;
+        if (c == 0) h = 0;
+        else if (max == r) h = 60 * (((g - b) / c) % 6);
+        else if (max == g) h = 60 * ((b - r) / c + 2);
+        else h = 60 * ((r - g) / c + 4);
+        if (h < 0) h += 360;
+    }
+    static void FromHsv(double h, double s, double v, out int r, out int g, out int b) {
+        double c = v * s, x = c * (1 - Math.Abs((h / 60) % 2 - 1)), m = v - c, rr, gg, bb;
+        if (h < 60) { rr = c; gg = x; bb = 0; } else if (h < 120) { rr = x; gg = c; bb = 0; }
+        else if (h < 180) { rr = 0; gg = c; bb = x; } else if (h < 240) { rr = 0; gg = x; bb = c; }
+        else if (h < 300) { rr = x; gg = 0; bb = c; } else { rr = c; gg = 0; bb = x; }
+        r = (int)Math.Round((rr + m) * 255); g = (int)Math.Round((gg + m) * 255); b = (int)Math.Round((bb + m) * 255);
+    }
+    public static Bitmap HueSwap(Bitmap src, double h0, double h1, double seedS, double seedV, int grow,
+                                 double b0, double b1, double minS, double to, double sK, double vK) {
+        int w = src.Width, hgt = src.Height;
+        var o = src.Clone(new Rectangle(0, 0, w, hgt), PixelFormat.Format32bppArgb);
+        var d = o.LockBits(new Rectangle(0, 0, w, hgt), ImageLockMode.ReadWrite, PixelFormat.Format32bppArgb);
+        int st = d.Stride; var p = new byte[st * hgt]; Marshal.Copy(d.Scan0, p, 0, p.Length);
+        var seed = new bool[w * hgt];
+        for (int y = 0; y < hgt; y++) for (int x = 0; x < w; x++) {
+            int i = y * st + x * 4; if (p[i + 3] <= 128) continue;
+            double h, s, v; ToHsv(p[i + 2], p[i + 1], p[i], out h, out s, out v);
+            seed[y * w + x] = h >= h0 && h <= h1 && s >= seedS && v >= seedV;
+        }
+        // square dilation by `grow` (horizontal pass, then vertical pass)
+        var tmp = new bool[w * hgt]; var area = new bool[w * hgt];
+        for (int y = 0; y < hgt; y++) for (int x = 0; x < w; x++) {
+            bool on = false; for (int dx = -grow; dx <= grow && !on; dx++) { int xx = x + dx; on = xx >= 0 && xx < w && seed[y * w + xx]; }
+            tmp[y * w + x] = on;
+        }
+        for (int y = 0; y < hgt; y++) for (int x = 0; x < w; x++) {
+            bool on = false; for (int dy = -grow; dy <= grow && !on; dy++) { int yy = y + dy; on = yy >= 0 && yy < hgt && tmp[yy * w + x]; }
+            area[y * w + x] = on;
+        }
+        for (int y = 0; y < hgt; y++) for (int x = 0; x < w; x++) {
+            if (!area[y * w + x]) continue;
+            int i = y * st + x * 4; if (p[i + 3] == 0) continue;
+            double h, s, v; ToHsv(p[i + 2], p[i + 1], p[i], out h, out s, out v);
+            if (h < b0 || h > b1 || s < minS) continue;
+            double f = Math.Min(1, s / seedS);
+            double s2 = s * (1 - (1 - sK) * f), v2 = v * (1 - (1 - vK) * f);
+            int r, g, b; FromHsv(to, Math.Min(1, s2), Math.Min(1, v2), out r, out g, out b);
+            p[i + 2] = (byte)r; p[i + 1] = (byte)g; p[i] = (byte)b;
+        }
+        Marshal.Copy(p, 0, d.Scan0, p.Length); o.UnlockBits(d);
+        return o;
+    }
+}
+"@
+}
+
 # $keepMain > 0: drop detached pieces smaller than that share of the biggest piece (e.g. 0.1 removes a flying arrow)
-function Cut-Anim([string]$sheetPath, [int[]]$cells, [double]$scale, [string]$folder, [string]$prefix, [double]$keepMain = 0) {
+# $outline: add the 1 px ink ring (new cartoon style). $pivotX >= 0: pivot x in cell pixels (default = centre of frame 0's box)
+# $prepare: optional { param($cellBitmap) ... return $newBitmap } run on every full-size cell before cutting (e.g. a recolour)
+function Cut-Anim([string]$sheetPath, [int[]]$cells, [double]$scale, [string]$folder, [string]$prefix, [double]$keepMain = 0,
+                  [switch]$outline, [double]$pivotX = -1, [System.Drawing.Color]$ink = [System.Drawing.Color]::FromArgb(52, 24, 33),
+                  [scriptblock]$prepare = $null) {
   $dir = Join-Path $art $folder
   New-Item -ItemType Directory -Force $dir | Out-Null
   Get-ChildItem $dir -Filter "$prefix*.png" -ErrorAction SilentlyContinue | Remove-Item
@@ -105,22 +212,26 @@ function Cut-Anim([string]$sheetPath, [int[]]$cells, [double]$scale, [string]$fo
   foreach ($i in ($cells | Sort-Object -Unique)) {
     $c = [Cutter]::Cell($sheet, $i)
     if ($keepMain -gt 0) { $raw = $c; $c = [Cleaner]::KeepMain($raw, $keepMain); $raw.Dispose() }
+    if ($prepare) { $raw = $c; $c = & $prepare $raw; $raw.Dispose() }
     $bitmaps[$i] = $c
     $b = [Cutter]::Bounds($c)
     if ($b.IsEmpty) { continue }
     if ($union.IsEmpty) { $union = $b } else { $union = [System.Drawing.Rectangle]::Union($union, $b) }
   }
   $union = [System.Drawing.Rectangle]::Union($union, $anchor)
-  $union.Inflate(4, 4)
+  $pad = 4; if ($outline) { $pad = [int][Math]::Ceiling(2 / $scale) }   # room for the 1 px ring after shrinking
+  $union.Inflate($pad, $pad)
   $union.Intersect([System.Drawing.Rectangle]::new(0, 0, $sheet.Width / 6, $sheet.Height / 6))
   $W = [int][Math]::Ceiling($union.Width * $scale); $H = [int][Math]::Ceiling($union.Height * $scale)
   foreach ($i in $bitmaps.Keys) {
     $o = [Cutter]::CropScale($bitmaps[$i], $union, $W, $H)
+    if ($outline) { $plain = $o; $o = [Outliner]::Add($plain, $ink); $plain.Dispose() }
     $o.Save((Join-Path $dir ('{0}{1:00}.png' -f $prefix, $i)), [System.Drawing.Imaging.ImageFormat]::Png)
     $o.Dispose(); $bitmaps[$i].Dispose()
   }
   $sheet.Dispose()
-  $px = (($anchor.X + $anchor.Width / 2.0) - $union.X) / $union.Width
+  $cx = if ($pivotX -ge 0) { $pivotX } else { $anchor.X + $anchor.Width / 2.0 }
+  $px = ($cx - $union.X) / $union.Width
   $py = ($union.Bottom - $anchor.Bottom) / [double]$union.Height
   Write-Host ("{0,-16} {1}x{2}  cells {3}  pivot new Vector2({4:F3}f, {5:F3}f)" -f $prefix, $W, $H, $bitmaps.Count, $px, $py)
   return @{ union = $union; anchor = $anchor }

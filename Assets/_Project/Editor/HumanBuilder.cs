@@ -30,7 +30,25 @@ namespace DemonCastle.EditorTools
             ("Humans/Archer", "Archer_Walk_", new Vector2(0.495f, 0.011f)),
             ("Humans/Archer", "Archer_Attack_", new Vector2(0.317f, 0.008f)),   // 날아가는 화살을 지운 뒤 (게임이 화살을 쏜다)
             ("Golem", "Golem_Attack_", new Vector2(0.523f, 0.044f)),
+            ("Humans/Shieldman", "Shieldman_NewWalk_", new Vector2(0.425f, 0.040f)),   // 새 화풍 (Tools/cut_newstyle.ps1), 엉덩이 아래
+            ("Humans/Shieldman", "Shieldman_FrontWalk_", new Vector2(0.464f, 0.035f)),   // 앞모습 (두 발 가운데)
+            ("Humans/Shieldman", "Shieldman_BackWalk_", new Vector2(0.578f, 0.079f)),    // 뒷모습 (두 발 가운데)
+            ("Humans/Shieldman", "Shieldman_NewAttack_", new Vector2(0.391f, 0.031f)),   // 방패 밀치기 (걷기와 같은 기준점)
         };
+
+        // 새 화풍 방패병 (2026-12-05 새 디자인, 빨간 방패, cut_newstyle.ps1 출력)
+        //   옆 걷기: 3~15번 13프레임이 한 바퀴, 디딘 발이 프레임마다 0.0271칸 뒤로 간다 → fps = 속도 / 0.0271
+        //   앞 걷기 9~24번(16), 뒤 걷기 11~22번(12): 한 바퀴 시간을 옆 걷기와 같게 해서 방향이 바뀌어도 걸음 박자가 같다
+        static readonly int[] NewWalk = Enumerable.Range(3, 13).ToArray();
+        static readonly int[] FrontWalk = Enumerable.Range(9, 16).ToArray();
+        static readonly int[] BackWalk = Enumerable.Range(11, 12).ToArray();
+        const float NewWalkStride = 0.0271f;
+        const int NewWalkStand = 0;   // 서 있는 자세 → 골렘에게 막혀 기다릴 때
+        static readonly int[] NewBash = { 0, 3, 5, 7, 8, 9, 11, 12, 14, 16, 19, 21, 23, 25, 27, 30 };   // 7번째 = 12 (방패가 닿는 순간)
+        const float ShieldSpeed = 0.65f;   // 무겁고 느린 방패병 (0.85 → 0.65: 짧은 보폭이라 빠르면 종종걸음처럼 보였다)
+
+        // 새 그림 확인용: 모든 무리를 방패병으로 (false로 바꾸고 다시 적용하면 웨이브에 적힌 병종으로 돌아간다)
+        const bool ShieldmanOnly = true;
 
         static readonly int[] Walk = { 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11 };          // 6프레임 걸음 2번
         static readonly int[] Swing = { 0, 3, 5, 7, 9, 11, 13, 14, 15, 16, 17, 19, 21, 24, 27, 31 };   // 8번째 = 15 (맞는 순간)
@@ -60,6 +78,21 @@ namespace DemonCastle.EditorTools
             HumanData shield = HumanAsset("Human_Shieldman", null);
             shield.displayName = "방패병";
             SetAnims(shield, "Shieldman", Bash, 8, 5, 1.1f);
+            if (Frame("Humans/Shieldman", "Shieldman_NewWalk_", 0) != null)
+            {
+                // 걷기 fps = 이동 속도 / 프레임당 발 이동 → 발이 땅에서 미끄러지지 않는다 (둔화 때는 HumanUnit이 재생도 같이 늦춘다)
+                shield.moveSpeed = ShieldSpeed;
+                float sideFps = shield.moveSpeed / NewWalkStride;
+                float cyclesPerSec = sideFps / NewWalk.Length;
+                shield.walk = Anim("Humans/Shieldman", "Anim_Shieldman_Walk", "Shieldman_NewWalk_", NewWalk, sideFps, true, -1);
+                shield.idle = Anim("Humans/Shieldman", "Anim_Shieldman_Idle", "Shieldman_NewWalk_", new[] { NewWalkStand }, 1f, true, -1);
+                if (Frame("Humans/Shieldman", "Shieldman_FrontWalk_", FrontWalk[0]) != null)
+                    shield.walkDown = Anim("Humans/Shieldman", "Anim_Shieldman_WalkDown", "Shieldman_FrontWalk_", FrontWalk, cyclesPerSec * FrontWalk.Length, true, -1);
+                if (Frame("Humans/Shieldman", "Shieldman_BackWalk_", BackWalk[0]) != null)
+                    shield.walkUp = Anim("Humans/Shieldman", "Anim_Shieldman_WalkUp", "Shieldman_BackWalk_", BackWalk, cyclesPerSec * BackWalk.Length, true, -1);
+                if (Frame("Humans/Shieldman", "Shieldman_NewAttack_", NewBash[0]) != null)
+                    shield.attack = Anim("Humans/Shieldman", "Anim_Shieldman_Attack", "Shieldman_NewAttack_", NewBash, 16f, false, 7);
+            }
 
             HumanData archer = HumanAsset("Human_Archer", null);
             archer.displayName = "궁수";
@@ -73,6 +106,11 @@ namespace DemonCastle.EditorTools
             {
                 stage.waves[0].groups[0].human = club;
                 stage.waves[1].groups[0].human = club;
+                EditorUtility.SetDirty(stage);
+            }
+            if (stage != null)
+            {
+                stage.onlyHuman = ShieldmanOnly ? shield : null;
                 EditorUtility.SetDirty(stage);
             }
 

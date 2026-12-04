@@ -13,18 +13,19 @@ MonoBehaviour:
   m_Name: Anim_Shieldman_Walk
   m_EditorClassIdentifier: Assembly-CSharp::DemonCastle.SpriteAnimData
   frames:
-  - {fileID: 21300000, guid: 4687e0aead23e624ba1e2197ac7b4830, type: 3}
-  - {fileID: 21300000, guid: 54140578fc2fcbd478e2512195e44bfa, type: 3}
-  - {fileID: 21300000, guid: cd74dcc116f3ebb48b52782d24a60195, type: 3}
-  - {fileID: 21300000, guid: 34dfa2c5adb8ba246ac1cd1251fc801a, type: 3}
-  - {fileID: 21300000, guid: ab6e33cee77dbaa4285b123832d60bce, type: 3}
-  - {fileID: 21300000, guid: 6822e05a4df593443a8ca3af30e969cd, type: 3}
-  - {fileID: 21300000, guid: d38f2ea9ff0f724479ae19efd2d9019a, type: 3}
-  - {fileID: 21300000, guid: 4425ae1a53941774c869c77294c9197f, type: 3}
-  - {fileID: 21300000, guid: 9b1afc9b3fa21db43a41cf0cc9663e4b, type: 3}
-  - {fileID: 21300000, guid: abd140aa51fb3094db59caa61071ff5a, type: 3}
-  - {fileID: 21300000, guid: 2b77435d9cbc445449ed520cfd1d0cf8, type: 3}
-  - {fileID: 21300000, guid: a53e6041144e8da4c867eace29c4eeaf, type: 3}
-  fps: 10
+  - {fileID: 21300000, guid: a7f5c39ffa788d74783802d2b687129e, type: 3}
+  - {fileID: 21300000, guid: ef5ba5c9d53307e4c93d9749e8420650, type: 3}
+  - {fileID: 21300000, guid: 4c4bd9c3ad032094197ed5f24fccd0a4, type: 3}
+  - {fileID: 21300000, guid: 16948d89a3a5b2940a595f182acd5599, type: 3}
+  - {fileID: 21300000, guid: 00793b2190569274f8d9bb52af675bda, type: 3}
+  - {fileID: 21300000, guid: a3c093c1335885e45a0c779127eddabb, type: 3}
+  - {fileID: 21300000, guid: bf21534335da5894783979fa75f5a160, type: 3}
+  - {fileID: 21300000, guid: f655c1b9446d94248ba826066019cc4b, type: 3}
+  - {fileID: 21300000, guid: 77a7771a35934344d851e3ad7bc907e0, type: 3}
+  - {fileID: 21300000, guid: 7237834f769be494db356d1d3cfdbd5d, type: 3}
+  - {fileID: 21300000, guid: 01a4c609e9faf644f858d21e39d2362d, type: 3}
+  - {fileID: 21300000, guid: 52c2402eaea054240b66ff4e6eb61c48, type: 3}
+  - {fileID: 21300000, guid: 2a195e7a5dc30be4f8882cc268cbc78d, type: 3}
+  fps: 23.985239
   loop: 1
   eventFrame: -1

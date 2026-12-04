@@ -13,7 +13,7 @@ MonoBehaviour:
   m_Name: Anim_Shieldman_Idle
   m_EditorClassIdentifier: Assembly-CSharp::DemonCastle.SpriteAnimData
   frames:
-  - {fileID: 21300000, guid: b470691b4c1573f47bc043c12a32b049, type: 3}
+  - {fileID: 21300000, guid: 294bd3ef74edf7e4aa16c45a3bd2d847, type: 3}
   fps: 1
   loop: 1
   eventFrame: -1

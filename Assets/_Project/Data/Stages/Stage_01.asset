@@ -38,7 +38,7 @@ MonoBehaviour:
       count: 2
       interval: 2.5
       startDelay: 4
-      route: 1
+      route: 2
   - groups:
     - human: {fileID: 11400000, guid: eb17281401afadb4088f47993fd401e5, type: 2}
       count: 8
@@ -49,7 +49,7 @@ MonoBehaviour:
       count: 3
       interval: 2
       startDelay: 3
-      route: 0
+      route: 3
   - groups:
     - human: {fileID: 11400000, guid: eb17281401afadb4088f47993fd401e5, type: 2}
       count: 10
@@ -60,12 +60,12 @@ MonoBehaviour:
       count: 4
       interval: 2
       startDelay: 3
-      route: 1
+      route: -1
     - human: {fileID: 11400000, guid: d9532cb5df6e1a44da4bf8ad8edf8b83, type: 2}
       count: 3
       interval: 2
       startDelay: 6
-      route: 0
+      route: -1
   - groups:
     - human: {fileID: 11400000, guid: eb17281401afadb4088f47993fd401e5, type: 2}
       count: 12
@@ -87,3 +87,4 @@ MonoBehaviour:
   extractionLimits:
   - item: {fileID: 11400000, guid: 9491facb85fb28f42b0568abe2448218, type: 2}
     limit: 7
+  onlyHuman: {fileID: 11400000, guid: 47c1547a52a84104b9e1bdc2788ff35a, type: 2}

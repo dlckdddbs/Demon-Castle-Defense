@@ -1,4 +1,5 @@
 #if UNITY_EDITOR
+using System.Collections;
 using System.Collections.Generic;
 using System.Linq;
 using UnityEditor;
@@ -11,6 +12,7 @@ namespace DemonCastle
     //   idle    : 아무것도 안 함 → 적이 성에 도착해 패배하는지
     //   defend  : 가장 앞의 적에게 0.25초마다 피해 → 처치·골드·웨이브 종료·승리 흐름
     //   archers : 골드가 될 때마다 길을 많이 덮는 슬롯부터 해골 궁수를 짓는다 → 실제 타워로 깰 수 있는지(밸런스 확인)
+    //   sizes   : 새 화풍 방패병 정지 그림을 길 위에 세우고 100% / 85% 크기로 1920x1080 사진 두 장 (웨이브는 시작하지 않음)
     public class PlaytestDriver : MonoBehaviour
     {
         public const string ModeKey = "DC_PlaytestMode";
@@ -35,7 +37,8 @@ namespace DemonCastle
         int maxBlocked, maxSlowed, golemDeaths;
         readonly HashSet<int> deadGolems = new HashSet<int>();
         readonly HashSet<int> slimesSeen = new HashSet<int>();
-        bool blockShotTaken, slimeShotTaken, beamShotTaken, leapShotTaken, rangedShotTaken;
+        bool blockShotTaken, slimeShotTaken, beamShotTaken, leapShotTaken, rangedShotTaken, walkBurstTaken;
+        bool upShotTaken, downShotTaken;
         int slimeBlasts, slimeMisses, slimeHits;
 
         void OnEnable() => SlimeUnit.Exploded += OnSlimeExploded;
@@ -66,6 +69,130 @@ namespace DemonCastle
             startRealTime = Time.realtimeSinceStartup;
             if (mode == "archers" || mode == "mixed") PrepareBuildOrder();
             Log("start mode=" + mode);
+            if (mode == "sizes") StartCoroutine(SizeCompare(StageManager.Instance));
+        }
+
+        // ---------- sizes: 새 화풍 크기 비교 ----------
+        const string NewShieldmanPath = "Assets/_Project/Art/Test/Shieldman_NewStyle.png";
+
+        IEnumerator SizeCompare(StageManager stage)
+        {
+            string shot = SessionState.GetString(ShotKey, "");
+            if (shot == "") shot = System.IO.Path.GetFullPath("Temp/sizes.png");
+            var sprite = AssetDatabase.LoadAssetAtPath<Sprite>(NewShieldmanPath);
+            var humanPrefab = AssetDatabase.LoadAssetAtPath<HumanUnit>("Assets/_Project/Prefabs/Human.prefab");
+            if (sprite == null) { Log("done sizes: no sprite at " + NewShieldmanPath); yield break; }
+
+            // 실제 타워 3개: 궁수(U자 안쪽), 골렘 제단(아래 길 위쪽), 슬라임 둥지(아래 길 바깥)
+            BuildNear(stage, "skeleton_archer", new Vector2(-4.84f, 0.47f));
+            BuildNear(stage, "golem_altar", new Vector2(0.94f, -0.86f));
+            BuildNear(stage, "slime_nest", new Vector2(5.63f, -3.13f));
+            yield return new WaitForSeconds(4f);   // 골렘이 길 위 자리에 나타날 때까지 (게임 시간)
+
+            PathRoute route = stage.Map.routes[0];
+            GolemUnit golem = GolemUnit.Active.FirstOrDefault(g => g != null && g.IsAlive);
+            float s0 = golem ? Along(route, golem.transform.position) : RouteLength(route) * 0.6f;
+            Vector2 gp = golem ? (Vector2)golem.transform.position : PointAt(route, s0, out _);
+            PointAt(route, s0, out Vector2 dir);
+            Vector2 side = new Vector2(-dir.y, dir.x);
+            SpriteRenderer look = humanPrefab ? humanPrefab.body : null;
+
+            var placed = new List<Transform>
+            {
+                // 골렘 앞에서 막힌 3명
+                PlaceStatic(sprite, look, gp - dir * 0.62f + side * 0.22f, dir.x < 0f),
+                PlaceStatic(sprite, look, gp - dir * 0.70f - side * 0.24f, dir.x < 0f),
+                PlaceStatic(sprite, look, gp - dir * 1.15f + side * 0.02f, dir.x < 0f),
+            };
+            // 뒤따르는 행렬 5명 (0.75칸 간격, 길 안에서 좌우로 조금씩)
+            float[] lane = { 0.18f, -0.2f, 0.05f, -0.12f, 0.22f };
+            for (int i = 0; i < lane.Length; i++) placed.Add(PlaceOnRoute(sprite, look, route, s0 - 1.9f - i * 0.75f, lane[i]));
+            // 위쪽 길을 내려오는 2명 (왼쪽 아래로 걸으니 왼쪽을 본다)
+            placed.Add(PlaceOnRoute(sprite, look, route, 2.4f, 0.15f));
+            placed.Add(PlaceOnRoute(sprite, look, route, 3.2f, -0.15f));
+
+            foreach (float scale in new[] { 1f, 0.85f })
+            {
+                foreach (Transform t in placed) t.localScale = Vector3.one * scale;
+                yield return null;
+                Capture(shot.Replace(".png", "_" + Mathf.RoundToInt(scale * 100) + ".png"), null, 1920, 1080);
+            }
+            Log("done sizes golem=" + (golem != null) + " placed=" + placed.Count);
+        }
+
+        static void BuildNear(StageManager stage, string towerId, Vector2 near)
+        {
+            TowerData data = stage.Stage.towers.FirstOrDefault(t => t != null && t.prefab != null && t.id == towerId);
+            BuildSlot slot = stage.Map.slots.Where(s => s != null && s.IsEmpty)
+                .OrderBy(s => ((Vector2)s.transform.position - near).sqrMagnitude).FirstOrDefault();
+            if (data == null || slot == null) { Log("sizes: cannot build " + towerId); return; }
+            if (!stage.TryBuild(slot, data)) Log("sizes: build failed " + towerId + " gold=" + stage.Gold);
+        }
+
+        static Transform PlaceOnRoute(Sprite sprite, SpriteRenderer look, PathRoute route, float s, float laneOffset)
+        {
+            Vector2 p = PointAt(route, s, out Vector2 dir);
+            return PlaceStatic(sprite, look, p + new Vector2(-dir.y, dir.x) * laneOffset, dir.x < 0f);
+        }
+
+        // 인간 몸과 같은 정렬(발 기준 y 정렬) + 같은 그림자
+        static Transform PlaceStatic(Sprite sprite, SpriteRenderer look, Vector2 pos, bool faceLeft)
+        {
+            var root = new GameObject("SizeTest_Shieldman").transform;
+            root.position = pos;
+            var body = new GameObject("Body").AddComponent<SpriteRenderer>();
+            body.transform.SetParent(root, false);
+            body.sprite = sprite;
+            body.flipX = faceLeft;
+            if (look)
+            {
+                body.sortingLayerID = look.sortingLayerID;
+                body.sortingOrder = look.sortingOrder;
+                body.sharedMaterial = look.sharedMaterial;
+            }
+            FxSprites.AddShadow(root, new Vector2(0.48f, 0.17f), 0.32f);
+            return root;
+        }
+
+        static float RouteLength(PathRoute r)
+        {
+            float length = 0f;
+            for (int i = 0; i < r.Count - 1; i++) length += Vector2.Distance(r.GetPoint(i), r.GetPoint(i + 1));
+            return length;
+        }
+
+        // 길 위에서 p와 가장 가까운 곳이 출발점에서 몇 칸인지
+        static float Along(PathRoute r, Vector2 p)
+        {
+            float best = float.MaxValue, at = 0f, walked = 0f;
+            for (int i = 0; i < r.Count - 1; i++)
+            {
+                Vector2 a = r.GetPoint(i), ab = (Vector2)r.GetPoint(i + 1) - a;
+                float t = ab.sqrMagnitude > 0f ? Mathf.Clamp01(Vector2.Dot(p - a, ab) / ab.sqrMagnitude) : 0f;
+                float d = Vector2.Distance(p, a + ab * t);
+                if (d < best) { best = d; at = walked + ab.magnitude * t; }
+                walked += ab.magnitude;
+            }
+            return at;
+        }
+
+        // 출발점에서 s칸 간 곳과 그곳의 진행 방향
+        static Vector2 PointAt(PathRoute r, float s, out Vector2 dir)
+        {
+            s = Mathf.Max(0f, s);
+            for (int i = 0; i < r.Count - 1; i++)
+            {
+                Vector2 a = r.GetPoint(i), b = r.GetPoint(i + 1);
+                float length = Vector2.Distance(a, b);
+                if (s <= length || i == r.Count - 2)
+                {
+                    dir = (b - a).normalized;
+                    return a + (b - a) * Mathf.Clamp01(length > 0f ? s / length : 0f);
+                }
+                s -= length;
+            }
+            dir = Vector2.right;
+            return r.Count > 0 ? (Vector2)r.GetPoint(r.Count - 1) : Vector2.zero;
         }
 
         // 슬롯마다 사거리 안에 들어오는 길의 길이를 재서, 많이 덮는 슬롯부터 짓는다
@@ -155,7 +282,7 @@ namespace DemonCastle
         void Update()
         {
             StageManager stage = StageManager.Instance;
-            if (stage == null) return;
+            if (stage == null || mode == "sizes") return;
 
             if (stage.State != lastState || stage.WaveIndex != lastWave)
             {
@@ -262,6 +389,36 @@ namespace DemonCastle
 
             if (mode == "archers" || mode == "mixed") BuildWhatWeCan(stage);
             WatchSummons(stage, shot);
+
+            // 세로 길을 걷는 앞모습·뒷모습이 화면 안에 들어왔을 때 한 장씩 (방향 전환 확인용, 위치는 로그에)
+            if (shot != "" && (!upShotTaken || !downShotTaken))
+            {
+                foreach (HumanUnit h in stage.Humans)
+                {
+                    if (h == null || !h.IsAlive || h.Blocker != null || Mathf.Abs(h.transform.position.y) > 4.6f) continue;
+                    bool up = h.Facing == HumanUnit.WalkFacing.Up && h.Data.walkUp != null && !upShotTaken;
+                    bool down = h.Facing == HumanUnit.WalkFacing.Down && h.Data.walkDown != null && !downShotTaken;
+                    if (!up && !down) continue;
+                    string kind = up ? "up" : "down";
+                    if (up) upShotTaken = true; else downShotTaken = true;
+                    Vector3 p = h.transform.position;
+                    Log("dirshot " + kind + " pos=(" + p.x.ToString("F2") + "," + p.y.ToString("F2") + ") clip=" + h.anim.Current.name + " flip=" + h.body.flipX);
+                    Capture(shot.Replace(".png", "_" + kind + ".png"), null, 1920, 1080);
+                    break;
+                }
+            }
+
+            // 새 화풍 방패병이 아래 길을 걷는 동안 1배속으로 연속 10장 (발이 미끄러지는지 확인용)
+            if (shot != "" && !walkBurstTaken)
+            {
+                HumanUnit walker = stage.Humans.FirstOrDefault(h => h != null && h.IsAlive && h.Data.id == "shieldman"
+                    && h.Blocker == null && !h.ShootingGolem && h.Progress > 12.5f && h.Progress < 16f);
+                if (walker != null)
+                {
+                    walkBurstTaken = true;
+                    StartCoroutine(WalkBurst(walker, shot));
+                }
+            }
             if (stage.State == StageState.Prep) stage.StartNextWave();
 
             // 웨이브 2에서 적이 여럿 걷고 있을 때 한 장 찍기 (-playtestShot <png 경로>)
@@ -290,15 +447,30 @@ namespace DemonCastle
             }
         }
 
+        IEnumerator WalkBurst(HumanUnit h, string shot)
+        {
+            float before = GameSpeed.Speed;
+            GameSpeed.SetSpeed(1f);
+            for (int i = 0; i < 10 && h != null && h.IsAlive; i++)
+            {
+                Vector3 p = h.transform.position;
+                Log("walk" + i + " pos=(" + p.x.ToString("F3") + "," + p.y.ToString("F3") + ") frame=" + h.anim.FrameIndex
+                    + " fps=" + h.Data.walk.fps.ToString("F1") + " flip=" + h.body.flipX);
+                Capture(shot.Replace(".png", "_walk" + i + ".png"), null, 1920, 1080);
+                yield return new WaitForSeconds(1f / 30f);
+            }
+            GameSpeed.SetSpeed(before);
+        }
+
         static void Log(string message) => Debug.Log("[Playtest] " + message);
 
-        // 배치 모드에는 화면이 없으므로 카메라를 1280x720 텍스처에 그려 PNG로 저장한다(HUD 포함).
-        static void Capture(string path, System.Action beforeRender = null)
+        // 배치 모드에는 화면이 없으므로 카메라를 1280x720(기본) 텍스처에 그려 PNG로 저장한다(HUD 포함).
+        static void Capture(string path, System.Action beforeRender = null, int width = 1280, int height = 720)
         {
             Camera cam = Camera.main;
             var canvases = new List<Canvas>(FindObjectsByType<Canvas>(FindObjectsSortMode.None));
             foreach (Canvas c in canvases) { c.renderMode = RenderMode.ScreenSpaceCamera; c.worldCamera = cam; c.planeDistance = 1f; }
-            var rt = new RenderTexture(1280, 720, 24);
+            var rt = new RenderTexture(width, height, 24);
             float size = cam.orthographicSize;
             cam.orthographicSize = 5.625f;   // 배치 모드 화면 비율과 무관하게 실제 16:9 구도로
             cam.targetTexture = rt;
@@ -316,8 +488,8 @@ namespace DemonCastle
             cam.Render();
             cam.orthographicSize = size;
             RenderTexture.active = rt;
-            var tex = new Texture2D(1280, 720, TextureFormat.RGB24, false);
-            tex.ReadPixels(new Rect(0, 0, 1280, 720), 0, 0);
+            var tex = new Texture2D(width, height, TextureFormat.RGB24, false);
+            tex.ReadPixels(new Rect(0, 0, width, height), 0, 0);
             tex.Apply();
             System.IO.File.WriteAllBytes(path, tex.EncodeToPNG());
             RenderTexture.active = null;

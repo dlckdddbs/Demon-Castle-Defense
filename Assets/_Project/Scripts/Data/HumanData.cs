@@ -25,7 +25,9 @@ namespace DemonCastle
         [Range(0f, 1f)] public float dropChance = 0.5f;
 
         [Header("그림 (없으면 아래 임시 원으로)")]
-        public SpriteAnimData walk;
+        public SpriteAnimData walk;       // 옆모습 (오른쪽을 본다, 왼쪽으로 갈 때는 뒤집는다)
+        public SpriteAnimData walkUp;     // 뒷모습: 화면 위로 걸어갈 때 (없으면 walk)
+        public SpriteAnimData walkDown;   // 앞모습: 화면 아래로 걸어올 때 (없으면 walk)
         public SpriteAnimData attack;     // eventFrame에 골렘에게 피해
         public SpriteAnimData idle;       // 막혀서 다음 공격을 기다릴 때
 

@@ -26,6 +26,8 @@ MonoBehaviour:
   dropItem: {fileID: 0}
   dropChance: 0.5
   walk: {fileID: 11400000, guid: 7fcc1e96c7600924a8ca082a25a202bf, type: 2}
+  walkUp: {fileID: 0}
+  walkDown: {fileID: 0}
   attack: {fileID: 11400000, guid: f8e61530f90ab6f42a583b97dceea390, type: 2}
   idle: {fileID: 11400000, guid: 573721c5394b3db4facb52d52c24e015, type: 2}
   placeholderColor: {r: 0.55, g: 0.45, b: 0.35, a: 1}

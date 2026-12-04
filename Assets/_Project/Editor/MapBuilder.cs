@@ -14,9 +14,15 @@ namespace DemonCastle.EditorTools
     //   복제(Ctrl+D)로 늘리거나 지워도 StageMap이 자식 슬롯을 자동으로 모은다. 선택하면 궁수 사거리 원이 보인다.
     //   "배경 맵 적용"은 옮긴 자리를 건드리지 않고, "타워 자리 기본 배치로 되돌리기"만 아래 기본 좌표로 되돌린다.
     // 배치: -executeMethod DemonCastle.EditorTools.MapBuilder.BuildAndResetSlots
+    //
+    // 새 화풍 테스트 배경(넓은 1갈래 U자 길): "배경 맵 적용 (테스트: 넓은 1갈래 길)" / -executeMethod ...MapBuilder.BuildTest
+    // 새 화풍 예시 배경(숲 4갈래): "배경 맵 적용 (새 화풍 예시: 숲 4갈래)" / -executeMethod ...MapBuilder.BuildForest4
+    //   타워 자리는 각 배경 좌표로 옮겨지고 개수도 맞춘다. 원래 배경으로 돌아갈 때는 "타워 자리 기본 배치로 되돌리기"를 쓴다.
     public static class MapBuilder
     {
         const string BackgroundPath = "Assets/_Project/Art/Maps/Stage01_Background.png";
+        const string TestBackgroundPath = "Assets/_Project/Art/Maps/StageTest_Background.png";   // 1672x941 원본을 1920x1080으로 확대
+        const string Forest4BackgroundPath = "Assets/_Project/Art/Maps/StageForest4_Background.png";   // 2752x1536 원본을 1920x1080으로 줄이고 워터마크 제거
         const string SlotMarkerPath = "Assets/_Project/Art/Maps/Slot_StoneCircle.png";
         const string MapPrefab = "Assets/_Project/Prefabs/Stage01_Map.prefab";
         const string StagePath = "Assets/_Project/Data/Stages/Stage_01.asset";
@@ -52,22 +58,110 @@ namespace DemonCastle.EditorTools
 
         static readonly Vector2 CastleGate = new(9.02f, 0.73f);
 
+        // ---------- 테스트 배경: 위쪽 숲에서 내려와 왼쪽에서 U자로 돌아 오른쪽 성문으로 (길 폭 약 1.7칸) ----------
+        static readonly Vector2[] TestRoute =
+        {
+            new(-1.91f, 6.1f), new(-2.01f, 4.68f), new(-2.17f, 3.97f), new(-2.32f, 3.57f), new(-2.7f, 3.05f), new(-3.31f, 2.6f),
+            new(-3.88f, 2.33f), new(-4.76f, 1.99f), new(-5.08f, 1.96f), new(-5.76f, 1.65f), new(-6.62f, 1.06f), new(-7.27f, 0.24f),
+            new(-7.61f, -0.64f), new(-7.65f, -1.07f), new(-7.57f, -1.51f), new(-7.16f, -2.17f), new(-6.71f, -2.48f), new(-5.83f, -2.84f),
+            new(-4.78f, -2.98f), new(-2.16f, -2.86f), new(-0.01f, -2.42f), new(2.8f, -2.06f), new(5.23f, -1.41f), new(7.32f, -1.28f),
+            new(8.5f, -0.86f),
+        };
+
+        // U자 안쪽 6곳(두 구간을 함께 맡음) + 아래 길 바깥 4곳 + 위 길 양옆 2곳
+        static readonly Vector2[] TestSlots =
+        {
+            new(-4.84f, 0.47f), new(-2.66f, -0.94f), new(-3.1f, 0.95f), new(0.94f, -0.86f), new(4.84f, -0.39f), new(5.63f, 0.94f),
+            new(-1.88f, -4.38f), new(1.25f, -4.22f), new(5.63f, -3.13f), new(7.34f, -2.42f),
+            new(0f, 4.14f), new(-4.84f, 3.44f),
+        };
+
+        static readonly Vector2 TestGate = new(8.5f, -0.86f);
+
+        // ---------- 숲 4갈래 배경 (새 화풍 예시): 왼쪽 위·위·다리·아래 4곳에서 들어와 두 번 합쳐진 뒤 오른쪽 성문으로 ----------
+        //   길 폭 약 0.8칸. 좌표는 그림의 흙길 가운데를 자동으로 따라가서 뽑았다 (화면 밖 시작점 포함).
+        static readonly Vector2[] ForestTail =
+        {
+            new(3.8f, 0f), new(4.79f, 0.14f), new(5.62f, 0.18f), new(6.04f, 0.09f), new(8.8f, -0.05f),
+        };
+
+        static readonly Vector2[] ForestUpper =     // 왼쪽 위 길·위 길이 합쳐진 뒤 성 앞 합류점까지
+        {
+            new(-3.25f, 2.17f), new(-2.92f, 1.91f), new(-2.08f, 1.7f), new(-1.25f, 1.69f), new(0f, 1.8f), new(1.67f, 1.57f),
+            new(2.5f, 1.25f), new(2.92f, 0.93f),
+        };
+
+        static readonly Vector2[] ForestLower =     // 다리 길·아래 길이 합쳐진 뒤 성 앞 합류점까지
+        {
+            new(-2.54f, -1.54f), new(-1.88f, -1.2f), new(-1.46f, -1.16f), new(0.21f, -1.39f), new(1.46f, -1.39f), new(1.88f, -1.32f),
+            new(2.71f, -1.12f), new(3.12f, -0.9f),
+        };
+
+        static readonly Vector2[] ForestLeftIn =
+        {
+            new(-10.31f, 3.14f), new(-7.08f, 2.98f), new(-6.67f, 2.9f), new(-5.42f, 2.39f), new(-4.58f, 2.38f),
+        };
+
+        static readonly Vector2[] ForestTopIn =
+        {
+            new(-3.33f, 5.94f), new(-3.25f, 5.31f), new(-2.71f, 4.06f), new(-2.79f, 3.44f), new(-3.2f, 2.81f),
+        };
+
+        static readonly Vector2[] ForestBridgeIn =  // 화면 왼쪽 → 다리 위 → 다리 끝에서 오른쪽 위로
+        {
+            new(-10.31f, -3.35f), new(-9.84f, -3.28f), new(-9.06f, -2.6f), new(-8.12f, -2.21f), new(-7.34f, -2.06f), new(-7.08f, -2.13f),
+            new(-6.67f, -2.04f), new(-5.42f, -1.54f), new(-4.17f, -1.46f), new(-3.33f, -1.65f),
+        };
+
+        static readonly Vector2[] ForestBottomIn =
+        {
+            new(-1.92f, -5.94f), new(-1.97f, -5.3f), new(-1.7f, -4.36f), new(-1.67f, -3.74f), new(-1.87f, -3.11f), new(-2.05f, -2.8f),
+            new(-2.24f, -2.49f), new(-2.59f, -2.18f),
+        };
+
+        // 숲 사이 빈 풀밭 13곳: 위쪽 길들 사이 4 + 가운데 4 + 아래쪽 4 + 성 앞 1
+        static readonly Vector2[] ForestSlots =
+        {
+            new(-4.22f, 3.67f), new(-1.02f, 2.58f), new(1.25f, 2.73f), new(3.44f, 1.88f),
+            new(-5.94f, 0.39f), new(-2.66f, -0.39f), new(2.69f, -0.03f), new(-7.03f, -0.86f),
+            new(-5.31f, -2.27f), new(-0.23f, -2.5f), new(2.27f, -2.5f), new(4.45f, -1.02f),
+            new(5.63f, 1.02f),
+        };
+
+        static readonly Vector2 ForestGate = new(8.8f, -0.05f);
+
+        enum Layout { Stage1, Test, Forest4 }
+
         [MenuItem("Tools/배경 맵 적용 (스테이지 1)")]
-        public static void Build() => Apply(false);
+        public static void Build() => Apply(false, Layout.Stage1);
 
         [MenuItem("Tools/타워 자리 기본 배치로 되돌리기")]
-        public static void ResetSlots() => Apply(true);
+        public static void ResetSlots() => Apply(true, Layout.Stage1);
 
-        public static void BuildAndResetSlots() => Apply(true);
+        public static void BuildAndResetSlots() => Apply(true, Layout.Stage1);
 
-        static void Apply(bool resetSlots)
+        [MenuItem("Tools/배경 맵 적용 (테스트: 넓은 1갈래 길)")]
+        public static void BuildTest() => Apply(true, Layout.Test);
+
+        [MenuItem("Tools/배경 맵 적용 (새 화풍 예시: 숲 4갈래)")]
+        public static void BuildForest4() => Apply(true, Layout.Forest4);
+
+        static void Apply(bool resetSlots, Layout layout)
         {
-            Sprite background = ImportSprite(BackgroundPath, BackgroundPpu, 2048);
+            string path = layout == Layout.Test ? TestBackgroundPath : layout == Layout.Forest4 ? Forest4BackgroundPath : BackgroundPath;
+            Sprite background = ImportSprite(path, BackgroundPpu, 2048);
             Sprite marker = ImportSprite(SlotMarkerPath, SlotMarkerPpu, 256);
-            UpdateMap(background, marker, resetSlots);
-            AssignWaveRoutes();
+            UpdateMap(background, marker, resetSlots, layout);
+            AssignWaveRoutes(layout);
             AssetDatabase.SaveAssets();
-            Debug.Log("[Map] 배경 맵 적용 완료" + (resetSlots ? " (타워 자리 기본 배치)" : ""));
+            Debug.Log("[Map] 배경 맵 적용 완료 (" + layout + ")" + (resetSlots ? " (타워 자리 기본 배치)" : ""));
+        }
+
+        static Vector2[] Join(params Vector2[][] parts)
+        {
+            var all = new List<Vector2>();
+            foreach (Vector2[] p in parts) all.AddRange(p);
+            return all.ToArray();
         }
 
         static Sprite ImportSprite(string path, float ppu, int maxSize)
@@ -91,7 +185,7 @@ namespace DemonCastle.EditorTools
             return AssetDatabase.LoadAssetAtPath<Sprite>(path);
         }
 
-        static void UpdateMap(Sprite background, Sprite marker, bool resetSlots)
+        static void UpdateMap(Sprite background, Sprite marker, bool resetSlots, Layout layout)
         {
             GameObject root = PrefabUtility.LoadPrefabContents(MapPrefab);
             var map = root.GetComponent<StageMap>();
@@ -109,24 +203,47 @@ namespace DemonCastle.EditorTools
             SetActive(root.transform, "PathVisual", false);
             SetActive(root.transform, "SpawnFlag", false);
             Transform castle = root.transform.Find("Castle");
-            castle.localPosition = CastleGate;
+            castle.localPosition = layout == Layout.Test ? TestGate : layout == Layout.Forest4 ? ForestGate : CastleGate;
             foreach (Transform child in castle) child.gameObject.SetActive(false);
 
-            // 길 2개
+            // 길: 스테이지 1 = 2개, 테스트 = 1개, 숲 = 4개. 이번 배치에 없는 길 오브젝트는 지운다.
             Transform oldRoute = root.transform.Find("Route");
             if (oldRoute) oldRoute.name = "Route1_Top";
-            map.routes = new[]
+            Transform t = root.transform;
+            map.routes = layout switch
             {
-                MakeRoute(root.transform, "Route1_Top", TopRoute),
-                MakeRoute(root.transform, "Route2_Bottom", BottomRoute),
+                Layout.Test => new[] { MakeRoute(t, "Route1_Top", TestRoute) },
+                Layout.Forest4 => new[]
+                {
+                    MakeRoute(t, "Route1_Left", Join(ForestLeftIn, ForestUpper, ForestTail)),
+                    MakeRoute(t, "Route2_Top", Join(ForestTopIn, ForestUpper, ForestTail)),
+                    MakeRoute(t, "Route3_Bridge", Join(ForestBridgeIn, ForestLower, ForestTail)),
+                    MakeRoute(t, "Route4_Bottom", Join(ForestBottomIn, ForestLower, ForestTail)),
+                },
+                _ => new[] { MakeRoute(t, "Route1_Top", TopRoute), MakeRoute(t, "Route2_Bottom", BottomRoute) },
             };
+            foreach (PathRoute r in root.GetComponentsInChildren<PathRoute>(true))
+                if (System.Array.IndexOf(map.routes, r) < 0) Object.DestroyImmediate(r.gameObject);
 
             // 타워 자리: 돌 원 표시 + 마우스를 올리면 밝아지는 테두리
+            Vector2[] defaults = layout == Layout.Test ? TestSlots : layout == Layout.Forest4 ? ForestSlots : DefaultSlots;
             BuildSlot[] slots = root.GetComponentsInChildren<BuildSlot>(true);
+            if (resetSlots && slots.Length > 0)
+            {
+                // 자리 수를 기본 좌표 수에 맞춘다 (모자라면 마지막 자리를 복제, 남으면 지움)
+                Transform parent = slots[0].transform.parent;
+                for (int i = slots.Length; i < defaults.Length; i++)
+                {
+                    GameObject copy = Object.Instantiate(slots[slots.Length - 1].gameObject, parent);
+                    copy.name = "Slot" + (i + 1).ToString("00");
+                }
+                for (int i = defaults.Length; i < slots.Length; i++) Object.DestroyImmediate(slots[i].gameObject);
+                slots = root.GetComponentsInChildren<BuildSlot>(true);
+            }
             for (int i = 0; i < slots.Length; i++)
             {
                 BuildSlot slot = slots[i];
-                if (resetSlots && i < DefaultSlots.Length) slot.transform.localPosition = DefaultSlots[i];
+                if (resetSlots && i < defaults.Length) slot.transform.localPosition = defaults[i];
 
                 Transform baseT = slot.transform.Find("Base");
                 if (baseT)
@@ -180,22 +297,32 @@ namespace DemonCastle.EditorTools
             return route;
         }
 
-        // 웨이브 1 = 위 굴, 2 = 아래 굴, 3부터 양쪽 (-1 = 한 명씩 번갈아)
-        static void AssignWaveRoutes()
+        // 웨이브 1 = 위 굴, 2 = 아래 굴, 3부터 양쪽 (-1 = 한 명씩 번갈아). 테스트 배경은 길이 하나라 모두 0.
+        // 숲 4갈래: 1 = 왼쪽 위, 2 = 위·다리, 3 = 4갈래 번갈아 + 아래, 4부터 4갈래 번갈아.
+        static void AssignWaveRoutes(Layout layout)
         {
             var stage = AssetDatabase.LoadAssetAtPath<StageData>(StagePath);
             if (stage == null) { Debug.LogError("[Map] Stage_01이 없습니다"); return; }
-            var plan = new List<int[]>
-            {
-                new[] { 0 },
-                new[] { 1, 1 },
-                new[] { -1, 0 },
-                new[] { -1, 1, 0 },
-                new[] { -1, -1, -1 },
-            };
+            var plan = layout == Layout.Forest4
+                ? new List<int[]>
+                {
+                    new[] { 0 },
+                    new[] { 1, 2 },
+                    new[] { -1, 3 },
+                    new[] { -1, -1, -1 },
+                    new[] { -1, -1, -1 },
+                }
+                : new List<int[]>
+                {
+                    new[] { 0 },
+                    new[] { 1, 1 },
+                    new[] { -1, 0 },
+                    new[] { -1, 1, 0 },
+                    new[] { -1, -1, -1 },
+                };
             for (int w = 0; w < stage.waves.Count; w++)
             {
-                int[] routes = w < plan.Count ? plan[w] : new[] { -1 };
+                int[] routes = layout == Layout.Test ? new[] { 0 } : w < plan.Count ? plan[w] : new[] { -1 };
                 List<SpawnGroup> groups = stage.waves[w].groups;
                 for (int g = 0; g < groups.Count; g++) groups[g].route = routes[Mathf.Min(g, routes.Length - 1)];
             }

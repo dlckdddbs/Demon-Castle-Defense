@@ -1,0 +1,34 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 670ae63cdbe7bab4793503b4f8c33a18, type: 3}
+  m_Name: Anim_Shieldman_WalkDown
+  m_EditorClassIdentifier: Assembly-CSharp::DemonCastle.SpriteAnimData
+  frames:
+  - {fileID: 21300000, guid: 32665965c7422e5439b263c6f3a6e352, type: 3}
+  - {fileID: 21300000, guid: a414adbae9836914a936b8ee12a685b4, type: 3}
+  - {fileID: 21300000, guid: 917c1512736797949907d4034dc6ed99, type: 3}
+  - {fileID: 21300000, guid: 308b98cdda4b66e42a1c45afa835f086, type: 3}
+  - {fileID: 21300000, guid: 3f4599e23f8499d479b83c2fe3b63c5b, type: 3}
+  - {fileID: 21300000, guid: b1d9a0f9a8f5a1b47901b1fade00d3aa, type: 3}
+  - {fileID: 21300000, guid: 092301aaca4470f409361e424916000c, type: 3}
+  - {fileID: 21300000, guid: 1d5eec51e98e1e74bac76a0d5dd112ac, type: 3}
+  - {fileID: 21300000, guid: 46cc422aa7d0e3b49a0be2b6a49b845e, type: 3}
+  - {fileID: 21300000, guid: 09d79a1cc4f4c5948a1714f2148f783c, type: 3}
+  - {fileID: 21300000, guid: 460eb904c553f3849b3b075a3bfd4ec0, type: 3}
+  - {fileID: 21300000, guid: e38065931c427be48b3cead51068b877, type: 3}
+  - {fileID: 21300000, guid: f2003369d4dd7794190b8ee5923aa55a, type: 3}
+  - {fileID: 21300000, guid: df2bd4bd9c6daef48b954880d89c6bd9, type: 3}
+  - {fileID: 21300000, guid: 46bfe438770d4d3499686412e9309782, type: 3}
+  - {fileID: 21300000, guid: 31273e917659a3644b6ba2a54a44a810, type: 3}
+  fps: 29.520294
+  loop: 1
+  eventFrame: -1

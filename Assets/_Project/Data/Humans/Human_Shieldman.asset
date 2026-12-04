@@ -16,7 +16,7 @@ MonoBehaviour:
   displayName: "\uBC29\uD328\uBCD1"
   maxHp: 55
   armor: 3
-  moveSpeed: 0.85
+  moveSpeed: 0.65
   castleDamage: 1
   goldReward: 8
   ranged: 0
@@ -26,6 +26,8 @@ MonoBehaviour:
   dropItem: {fileID: 11400000, guid: 9491facb85fb28f42b0568abe2448218, type: 2}
   dropChance: 0.5
   walk: {fileID: 11400000, guid: 475d4c830b4d3fe4287070a7b2cb3b9d, type: 2}
+  walkUp: {fileID: 11400000, guid: 06a25318be9b20641a658715abf0a359, type: 2}
+  walkDown: {fileID: 11400000, guid: 6c59ebd6fc5ab874280c70421f7cf0a6, type: 2}
   attack: {fileID: 11400000, guid: aa0774647afd2804fab966660dbf6016, type: 2}
   idle: {fileID: 11400000, guid: 422c288ac0666a649ae8037a8d5ef8a4, type: 2}
   placeholderColor: {r: 0.49019608, g: 0.56078434, b: 0.6509804, a: 1}

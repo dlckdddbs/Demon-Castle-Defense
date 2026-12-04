@@ -43,5 +43,9 @@ namespace DemonCastle
         public List<WaveData> waves = new List<WaveData>();
         public List<EquipmentData> loot = new List<EquipmentData>();
         public List<ExtractionLimit> extractionLimits = new List<ExtractionLimit>();
+
+        [Header("테스트")]
+        [Tooltip("지정하면 모든 무리가 이 병종으로 나온다 (새 그림 확인용). 비우면 웨이브에 적힌 병종 그대로")]
+        public HumanData onlyHuman;
     }
 }

@@ -35,6 +35,10 @@ namespace DemonCastle.EditorTools
         [MenuItem("Tools/자동 플레이 테스트/궁수로 막기 (실제 타워)")]
         static void MenuArchers() => Begin("archers", false);
 
+        // 사진은 프로젝트 폴더 Temp/sizes_100.png, Temp/sizes_85.png
+        [MenuItem("Tools/자동 플레이 테스트/새 화풍 크기 비교 (사진 2장)")]
+        static void MenuSizes() => Begin("sizes", false);
+
         public static void RunBatch()
         {
             string mode = "defend";

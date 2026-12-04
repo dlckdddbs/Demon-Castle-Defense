@@ -1,0 +1,30 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 670ae63cdbe7bab4793503b4f8c33a18, type: 3}
+  m_Name: Anim_Shieldman_WalkUp
+  m_EditorClassIdentifier: Assembly-CSharp::DemonCastle.SpriteAnimData
+  frames:
+  - {fileID: 21300000, guid: 0c5839f15bd19fb4ba2b0a443489b969, type: 3}
+  - {fileID: 21300000, guid: b881908323cb2be4a9a79b302fec04f3, type: 3}
+  - {fileID: 21300000, guid: b4325ad3000e98e43a1848f269525027, type: 3}
+  - {fileID: 21300000, guid: 66080fc2866bc9541972049535de878d, type: 3}
+  - {fileID: 21300000, guid: f0450852babb85e44afa63890d4fcbc1, type: 3}
+  - {fileID: 21300000, guid: 56e7dbee503515f48b33a999c014d6cd, type: 3}
+  - {fileID: 21300000, guid: 47da4d9b1ede8974ba2dc286191e1cd9, type: 3}
+  - {fileID: 21300000, guid: 9f27a63fa17de00419eb9c98041e001d, type: 3}
+  - {fileID: 21300000, guid: 1e1c086bea023b44fb21d3f6503e5632, type: 3}
+  - {fileID: 21300000, guid: d33ce66cb0f77be40bb24dbf02395e35, type: 3}
+  - {fileID: 21300000, guid: 717a8a9d850cfa94c8d609f9786d6765, type: 3}
+  - {fileID: 21300000, guid: d06b3868dab257f43a775b443d69bb6c, type: 3}
+  fps: 22.14022
+  loop: 1
+  eventFrame: -1
