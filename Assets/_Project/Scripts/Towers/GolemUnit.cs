@@ -17,14 +17,19 @@ namespace DemonCastle
         public Transform hpBar;
         public Transform hpFill;
         public float hpBarWidth = 0.7f;
-        public float blockRadius = 0.6f;     // 인간이 이 거리 안으로 오면 막힌다 (칸)
+        public float blockRadius = 0.6f;     // 인간이 이 거리 안으로 오면 막힌다 (칸). 옆으로는 1.05칸으로 더 넓다 (InBlockRange)
         public float punchReach = 0.14f;
+        public float bodyHalfWidth = 0.42f;  // 몸통·팔 반폭 (칸). 막힌 인간은 여기서 무기 길이만큼 떨어진 옆자리에 선다
 
         public bool IsAlive { get; private set; }
         public int Hp { get; private set; }
         public Vector3 AimPoint => transform.position + Vector3.up * 0.45f;   // 인간 궁수의 화살이 노리는 곳 (몸 가운데)
         public bool CanBlock => IsAlive && blocked.Count < blockCount;
         public int BlockedCount => blocked.Count;
+        public IReadOnlyList<HumanUnit> Blocked => blocked;
+        public bool Punching => punching;
+        public HumanUnit PunchTarget => punchTarget;
+        public bool FacingLeft => body.Renderer.flipX;
 
         readonly List<HumanUnit> blocked = new List<HumanUnit>();
         GolemAltarTower altar;
@@ -51,7 +56,7 @@ namespace DemonCastle
         void OnAnimEvent(SpriteAnimData clip)
         {
             if (clip != attack || !IsAlive) return;
-            HumanUnit target = punchTarget != null && punchTarget.IsAlive ? punchTarget : blocked.Find(h => h != null && h.IsAlive);
+            HumanUnit target = punchTarget != null && punchTarget.IsAlive ? punchTarget : blocked.Find(h => h != null && h.IsAlive && h.InPlace);
             if (target != null) HitHuman(target);
         }
 
@@ -121,14 +126,83 @@ namespace DemonCastle
             appearing = false;
         }
 
+        // ---------- 막은 인간이 서서 싸울 자리 ----------
+        // 인간 그림의 공격은 옆모습뿐이라, 위·아래에서 와도 골렘의 왼쪽이나 오른쪽 옆에 서야 무기가 골렘에 닿아 보인다.
+        // 한쪽에 줄 5개: 가운데 → 위(뒤) → 아래(앞) → 더 위 → 더 아래. 바깥 줄일수록 조금 더 떨어진다.
+        static readonly Vector2[] Rows =
+        {
+            new Vector2(0f, 0f), new Vector2(0.05f, 0.2f), new Vector2(0.05f, -0.2f), new Vector2(0.1f, 0.38f), new Vector2(0.1f, -0.38f),
+        };
+        readonly Dictionary<HumanUnit, Vector2Int> spots = new Dictionary<HumanUnit, Vector2Int>();   // (쪽 -1/1, 줄 번호)
+
+        // 골렘 중심에서 인간 발까지 가로 거리: 몸 반폭 + 무기가 닿는 길이 - 겹침
+        // (반폭 0.42는 주먹까지라서, 무기를 휘두르는 높이의 몸통·다리에 닿으려면 0.16칸 더 들어와야 한다. 몽둥이병 0.67, 방패병 0.52)
+        public float EngageDistance(HumanUnit h) => Mathf.Clamp(bodyHalfWidth + h.Reach - 0.16f, 0.5f, 0.9f);
+
+        // 막히는 범위: 위·아래로 blockRadius, 옆으로 1.05칸인 네모.
+        // 옆자리에서 싸우는 인간은 골렘에서 가로 최대 약 0.95칸에 서므로, 뒤따라온 인간이 (길 가운데가 아닌 줄로 와도)
+        // 그 사람을 밟고 지나가기 전에 막히게 한다.
+        public bool InBlockRange(HumanUnit h)
+        {
+            Vector2 d = h.transform.position - transform.position;
+            return Mathf.Abs(d.x) <= Mathf.Max(blockRadius, 1.05f) && Mathf.Abs(d.y) <= blockRadius;
+        }
+
+        public Vector2 SpotFor(HumanUnit h)
+        {
+            if (!spots.TryGetValue(h, out Vector2Int s)) return h.transform.position;
+            Vector2 row = Rows[s.y];
+            return (Vector2)transform.position + new Vector2(s.x * (EngageDistance(h) + row.x), row.y);
+        }
+
+        // 비어 있는 자리 중 이 인간에게서 가장 가까운 곳. 골렘 너머 반대쪽은 몸을 뚫고 지나가야 해서 웬만하면 피한다.
+        Vector2Int PickSpot(HumanUnit h)
+        {
+            Vector2 me = h.transform.position - transform.position;
+            float d = EngageDistance(h);
+            Vector2Int best = new Vector2Int(me.x < 0f ? -1 : 1, 0);
+            float bestCost = float.MaxValue;
+            foreach (int side in new[] { -1, 1 })
+                for (int r = 0; r < Rows.Length; r++)
+                {
+                    var key = new Vector2Int(side, r);
+                    if (spots.ContainsValue(key)) continue;
+                    Vector2 at = new Vector2(side * (d + Rows[r].x), Rows[r].y);
+                    float cost = Vector2.Distance(me, at) + r * 0.15f;   // 안쪽 줄 먼저 (무리가 좁게 모여야 지나가는 인간이 비켜 갈 틈이 남는다)
+                    if (Mathf.Abs(me.x) > 0.15f && Mathf.Sign(me.x) != side) cost += 1f;
+                    if (cost < bestCost) { bestCost = cost; best = key; }
+                }
+            return best;
+        }
+
         public bool TryBlock(HumanUnit human)
         {
             if (!CanBlock || blocked.Contains(human)) return false;
+            spots[human] = PickSpot(human);
             blocked.Add(human);
             return true;
         }
 
-        public void Unblock(HumanUnit human) => blocked.Remove(human);
+        public void Unblock(HumanUnit human)
+        {
+            blocked.Remove(human);
+            spots.Remove(human);
+        }
+
+        // 자리에 도착한 인간 중에서 때린다: 지금 때리던 상대 → 가장 가까운 상대
+        HumanUnit PickTarget()
+        {
+            if (punchTarget != null && punchTarget.IsAlive && punchTarget.InPlace && blocked.Contains(punchTarget)) return punchTarget;
+            HumanUnit best = null;
+            float bestSqr = float.MaxValue;
+            foreach (HumanUnit h in blocked)
+            {
+                if (h == null || !h.IsAlive || !h.InPlace) continue;
+                float sqr = (h.transform.position - transform.position).sqrMagnitude;
+                if (sqr < bestSqr) { bestSqr = sqr; best = h; }
+            }
+            return best;
+        }
 
         void Update()
         {
@@ -145,10 +219,16 @@ namespace DemonCastle
             if (stage == null || stage.IsOver) return;
 
             blocked.RemoveAll(h => h == null || !h.IsAlive);
+            if (spots.Count != blocked.Count)
+                foreach (HumanUnit gone in new List<HumanUnit>(spots.Keys))
+                    if (!blocked.Contains(gone)) spots.Remove(gone);
             if (blocked.Count == 0) return;
 
-            HumanUnit target = blocked[0];
-            body.Renderer.flipX = target.transform.position.x < transform.position.x;   // 그림은 오른쪽을 보고 있음
+            // 때릴 상대(자리에 도착한 인간)를 본다. 아직 걸어오는 중이면 가장 먼저 막은 인간 쪽을 보고 기다린다.
+            HumanUnit target = PickTarget();
+            HumanUnit look = target != null ? target : blocked[0];
+            if (!punching) body.Renderer.flipX = look.transform.position.x < transform.position.x;   // 그림은 오른쪽을 보고 있음
+            if (target == null) return;
             cooldown -= Time.deltaTime;
             if (cooldown <= 0f && !punching)
             {
@@ -201,6 +281,7 @@ namespace DemonCastle
             foreach (HumanUnit h in blocked)
                 if (h != null) h.ReleaseBlock(this);
             blocked.Clear();
+            spots.Clear();
             if (altar != null) altar.OnGolemDied(this);
             StopAllCoroutines();
             body.transform.localPosition = bodyHome;
@@ -230,6 +311,7 @@ namespace DemonCastle
                 foreach (HumanUnit h in blocked)
                     if (h != null) h.ReleaseBlock(this);
                 blocked.Clear();
+                spots.Clear();
             }
             Destroy(gameObject);
         }

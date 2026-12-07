@@ -197,17 +197,47 @@ public static class Recolor {
 "@
 }
 
+# Removes an olive motion trail (swoosh) that Ether sometimes paints behind a swing: R ~ G, B well below G.
+# The clubman's tunic has a few pixels of that colour too (~130-230 per cell), so only call it on cells with a real trail
+# (Remove reports the count; see $desmear in cut_newstyle.ps1, which keeps the original when the count is small).
+if (-not ('Smear' -as [type])) {
+Add-Type -ReferencedAssemblies System.Drawing -TypeDefinition @"
+using System;
+using System.Drawing;
+using System.Drawing.Imaging;
+using System.Runtime.InteropServices;
+public static class Smear {
+    public static Bitmap Remove(Bitmap src, out int removed) {
+        int w = src.Width, h = src.Height;
+        var o = src.Clone(new Rectangle(0, 0, w, h), PixelFormat.Format32bppArgb);
+        var d = o.LockBits(new Rectangle(0, 0, w, h), ImageLockMode.ReadWrite, PixelFormat.Format32bppArgb);
+        int s = d.Stride; var p = new byte[s * h]; Marshal.Copy(d.Scan0, p, 0, p.Length);
+        removed = 0;
+        for (int y = 0; y < h; y++) for (int x = 0; x < w; x++) {
+            int i = y * s + x * 4; if (p[i + 3] == 0) continue;
+            int r = p[i + 2], g = p[i + 1], b = p[i];
+            if (r >= 70 && r <= 190 && g >= 0.86 * r && g <= 1.15 * r && b <= 0.72 * g) { p[i] = p[i + 1] = p[i + 2] = p[i + 3] = 0; removed++; }
+        }
+        Marshal.Copy(p, 0, d.Scan0, p.Length); o.UnlockBits(d);
+        return o;
+    }
+}
+"@
+}
+
 # $keepMain > 0: drop detached pieces smaller than that share of the biggest piece (e.g. 0.1 removes a flying arrow)
 # $outline: add the 1 px ink ring (new cartoon style). $pivotX >= 0: pivot x in cell pixels (default = centre of frame 0's box)
 # $prepare: optional { param($cellBitmap) ... return $newBitmap } run on every full-size cell before cutting (e.g. a recolour)
+# $anchorCell: the cell whose feet set the pivot y (default 0; pick another when cell 0 stands on a different ground line)
+# ink default = #35220F, the outline colour of the new-style art (Docs/ArtStyleGuide.md)
 function Cut-Anim([string]$sheetPath, [int[]]$cells, [double]$scale, [string]$folder, [string]$prefix, [double]$keepMain = 0,
-                  [switch]$outline, [double]$pivotX = -1, [System.Drawing.Color]$ink = [System.Drawing.Color]::FromArgb(52, 24, 33),
-                  [scriptblock]$prepare = $null) {
+                  [switch]$outline, [double]$pivotX = -1, [System.Drawing.Color]$ink = [System.Drawing.Color]::FromArgb(53, 34, 15),
+                  [scriptblock]$prepare = $null, [int]$anchorCell = 0) {
   $dir = Join-Path $art $folder
   New-Item -ItemType Directory -Force $dir | Out-Null
   Get-ChildItem $dir -Filter "$prefix*.png" -ErrorAction SilentlyContinue | Remove-Item
   $sheet = New-Object System.Drawing.Bitmap($sheetPath)
-  $anchorCell = [Cutter]::Cell($sheet, 0); $anchor = [Cutter]::Bounds($anchorCell); $anchorCell.Dispose()
+  $anchorBmp = [Cutter]::Cell($sheet, $anchorCell); $anchor = [Cutter]::Bounds($anchorBmp); $anchorBmp.Dispose()
   $bitmaps = @{}; $union = [System.Drawing.Rectangle]::Empty
   foreach ($i in ($cells | Sort-Object -Unique)) {
     $c = [Cutter]::Cell($sheet, $i)

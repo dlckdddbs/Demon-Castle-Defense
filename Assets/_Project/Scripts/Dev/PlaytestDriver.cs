@@ -13,6 +13,7 @@ namespace DemonCastle
     //   defend  : 가장 앞의 적에게 0.25초마다 피해 → 처치·골드·웨이브 종료·승리 흐름
     //   archers : 골드가 될 때마다 길을 많이 덮는 슬롯부터 해골 궁수를 짓는다 → 실제 타워로 깰 수 있는지(밸런스 확인)
     //   sizes   : 새 화풍 방패병 정지 그림을 길 위에 세우고 100% / 85% 크기로 1920x1080 사진 두 장 (웨이브는 시작하지 않음)
+    //   golemlab: 골렘 제단을 슬롯마다(+ 세로 길 옆 임시 자리) 옮겨 가며 인간 8명씩 보내고, 붙는 거리·방향·겹침·화살을 숫자와 확대 사진으로 기록
     public class PlaytestDriver : MonoBehaviour
     {
         public const string ModeKey = "DC_PlaytestMode";
@@ -37,8 +38,12 @@ namespace DemonCastle
         int maxBlocked, maxSlowed, golemDeaths;
         readonly HashSet<int> deadGolems = new HashSet<int>();
         readonly HashSet<int> slimesSeen = new HashSet<int>();
-        bool blockShotTaken, slimeShotTaken, beamShotTaken, leapShotTaken, rangedShotTaken, walkBurstTaken;
-        bool upShotTaken, downShotTaken;
+        bool blockShotTaken, slimeShotTaken, beamShotTaken, leapShotTaken, rangedShotTaken, burstRunning;
+        // 새 화풍 병종마다 한 번씩: 앞·뒷모습 사진 ("clubman_up" 등), 걷기 연속 사진 ("clubman")
+        static readonly string[] NewStyleIds = { "shieldman", "clubman", "archer" };
+        readonly HashSet<string> dirShots = new HashSet<string>();
+        readonly HashSet<string> walkBursts = new HashSet<string>();
+        readonly HashSet<string> attackBursts = new HashSet<string>();
         int slimeBlasts, slimeMisses, slimeHits;
 
         void OnEnable() => SlimeUnit.Exploded += OnSlimeExploded;
@@ -70,7 +75,269 @@ namespace DemonCastle
             if (mode == "archers" || mode == "mixed") PrepareBuildOrder();
             Log("start mode=" + mode);
             if (mode == "sizes") StartCoroutine(SizeCompare(StageManager.Instance));
+            if (mode == "golemlab") { GameSpeed.SetSpeed(4f); StartCoroutine(GolemLab(StageManager.Instance)); }
         }
+
+        // ---------- golemlab: 골렘 제단 자리를 바꿔 가며 인간이 골렘에게 붙는 모습·궁수 화살을 기록 ----------
+        // 실제 슬롯 전부 + 세로로 걷는 길 옆 임시 자리마다: 제단 하나 → 골렘이 서면 그 길 3칸 앞에서 인간 8명 출발
+        // → 다 끝나면 제단을 치우고 다음 자리. 웨이브는 시작하지 않고, 골렘을 지나친 인간은 바로 치운다(성 체력 그대로).
+        class LabStat
+        {
+            public int blocks, engages, faceBad, vertical, shots, shotBackward, shotSteep, shotOtherRoute, golemPunches, golemFaceBad, passed;
+            public int passInsideGolem, passThroughFighter;   // 막히지 않고 지나가던 인간이 골렘 발밑 / 싸우는 인간 발밑을 밟고 지나간 수
+            public float sumEngageDist, maxEngageDist, minGap = 99f, maxWait;
+        }
+
+        readonly LabStat lab = new LabStat();
+        readonly List<HumanUnit> labHumans = new List<HumanUnit>();
+        readonly Dictionary<HumanUnit, PathRoute> labRoute = new Dictionary<HumanUnit, PathRoute>();
+        readonly Dictionary<HumanUnit, float> labBlockTime = new Dictionary<HumanUnit, float>();
+        readonly HashSet<HumanUnit> labEngaged = new HashSet<HumanUnit>();
+        readonly HashSet<Projectile> labArrows = new HashSet<Projectile>();
+        readonly HashSet<HumanUnit> labInsideGolem = new HashSet<HumanUnit>();
+        readonly HashSet<HumanUnit> labThroughFighter = new HashSet<HumanUnit>();
+        bool labGolemWasPunching;
+        int labScene, labBlockShots, labArrowShots, labPassShots;
+
+        IEnumerator GolemLab(StageManager stage)
+        {
+            string shot = SessionState.GetString(ShotKey, "");
+            stage.AddGold(100000);
+            TowerData altarData = stage.Stage.towers.FirstOrDefault(t => t != null && t.prefab != null && t.id == "golem_altar");
+            var kinds = new List<HumanData>();
+            foreach (WaveData w in stage.Stage.waves)
+                foreach (SpawnGroup g in w.groups)
+                    if (g.human != null && !kinds.Contains(g.human)) kinds.Add(g.human);
+            HumanData Kind(string id) => kinds.FirstOrDefault(k => k.id == id) ?? kinds[0];
+            HumanData[] order = { Kind("clubman"), Kind("shieldman"), Kind("archer"), Kind("clubman"), Kind("footman"), Kind("shieldman"), Kind("archer"), Kind("clubman") };
+            Log("lab kinds=" + string.Join(",", kinds.Select(k => k.id)) + " routes=" + stage.Map.routes.Length + " slots=" + stage.Map.slots.Length);
+
+            var places = new List<(string name, Vector2 pos, BuildSlot slot)>();
+            foreach (BuildSlot s in stage.Map.slots) places.Add((s.name, s.transform.position, s));
+            int v = 0;
+            foreach (Vector2 p in VerticalSideSpots(stage)) places.Add(("Vert" + (++v), p, null));
+
+            foreach (var place in places)
+            {
+                labScene++;
+                BuildSlot slot = place.slot;
+                if (slot == null)
+                {
+                    slot = new GameObject("LabSlot").AddComponent<BuildSlot>();
+                    slot.transform.position = place.pos;
+                }
+                if (altarData == null || !stage.TryBuild(slot, altarData)) { Log("lab build failed at " + place.name); continue; }
+                var altar = (GolemAltarTower)slot.Tower;
+                for (float w = 0f; (altar.Golem == null || !altar.Golem.IsAlive) && w < 6f; w += Time.deltaTime) yield return null;
+                yield return new WaitForSeconds(0.5f);
+                Vector2 rally = altar.RallyPoint;
+                List<PathRoute> routes = stage.Map.routes.Where(r => r != null && r.DistanceTo(rally) < 0.3f).ToList();
+                Log("lab scene=" + labScene + " at=" + place.name + " slot=" + F(place.pos) + " rally=" + F(rally)
+                    + " routes=" + string.Join("+", routes.Select(r => r.name)) + " golem=" + (altar.Golem != null));
+                labBlockShots = labArrowShots = labPassShots = 0;
+
+                float t = 0f, nextSpawn = 0f;
+                int spawned = 0;
+                while (t < 40f)
+                {
+                    if (spawned < order.Length && t >= nextSpawn && routes.Count > 0)
+                    {
+                        PathRoute r = routes[spawned % routes.Count];
+                        HumanUnit h = Instantiate(stage.humanPrefab);
+                        h.name = "lab_" + order[spawned].id;
+                        h.Init(order[spawned], r, stage);
+                        h.DevAdvance(Mathf.Max(0f, Along(r, rally) - 3f));
+                        labHumans.Add(h);
+                        labRoute[h] = r;
+                        spawned++;
+                        nextSpawn += 0.9f;
+                    }
+                    LabWatch(altar, rally, shot);
+                    if (spawned == order.Length && labHumans.All(h => h == null || !h.IsAlive)) break;
+                    t += Time.deltaTime;
+                    yield return null;
+                }
+                while (burstRunning) yield return null;
+
+                foreach (HumanUnit h in labHumans) if (h != null && h.IsAlive) h.TakeDamage(99999);
+                labHumans.Clear();
+                labRoute.Clear();
+                Destroy(altar.gameObject);
+                slot.SetTower(null);
+                if (place.slot == null) Destroy(slot.gameObject);
+                yield return new WaitForSeconds(0.6f);
+            }
+
+            float avg = lab.engages > 0 ? lab.sumEngageDist / lab.engages : 0f;
+            Log("lab summary scenes=" + labScene + " blocks=" + lab.blocks + " engages=" + lab.engages
+                + " faceBad=" + lab.faceBad + " vertical=" + lab.vertical + " engageDist avg=" + avg.ToString("F2") + " max=" + lab.maxEngageDist.ToString("F2")
+                + " waitMax=" + lab.maxWait.ToString("F2") + " minGap=" + lab.minGap.ToString("F2") + " passedFullGolem=" + lab.passed
+                + " passInsideGolem=" + lab.passInsideGolem + " passThroughFighter=" + lab.passThroughFighter);
+            Log("lab summary golemPunches=" + lab.golemPunches + " golemFaceBad=" + lab.golemFaceBad
+                + " shots=" + lab.shots + " shotBackward=" + lab.shotBackward + " shotSteep=" + lab.shotSteep + " shotOtherRoute=" + lab.shotOtherRoute);
+            Log("done golemlab");
+        }
+
+        void LabWatch(GolemAltarTower altar, Vector2 rally, string shot)
+        {
+            GolemUnit golem = altar.Golem;
+            foreach (HumanUnit h in labHumans)
+            {
+                if (h == null || !h.IsAlive) continue;
+                GolemUnit g = h.Blocker;
+                Vector2 hp = h.transform.position;
+
+                if (g != null && !labBlockTime.ContainsKey(h))
+                {
+                    labBlockTime[h] = Time.time;
+                    lab.blocks++;
+                    Vector2 rel = hp - (Vector2)g.transform.position;
+                    Log("lab block s=" + labScene + " " + h.Data.id + " walk=" + h.Facing + " rel=" + F(rel) + " d=" + rel.magnitude.ToString("F2"));
+                    if (shot != "" && !burstRunning && labBlockShots < 1)
+                    {
+                        labBlockShots++;
+                        StartCoroutine(ZoomBurst(shot, "s" + labScene.ToString("00") + "_blk", g.transform.position + new Vector3(0f, 0.35f, 0f), 14, 0.1f));
+                    }
+                }
+
+                // 근접병의 첫 공격 시작: 골렘과의 거리·각도, 바라보는 방향
+                if (g != null && !h.Data.ranged && h.anim.Current == h.Data.attack && labEngaged.Add(h))
+                {
+                    Vector2 rel = hp - (Vector2)g.transform.position;
+                    bool faceOk = h.body.flipX == (rel.x > 0f);
+                    bool vertical = Mathf.Abs(rel.y) > Mathf.Abs(rel.x);
+                    float wait = Time.time - labBlockTime[h];
+                    lab.engages++;
+                    lab.sumEngageDist += rel.magnitude;
+                    lab.maxEngageDist = Mathf.Max(lab.maxEngageDist, rel.magnitude);
+                    lab.maxWait = Mathf.Max(lab.maxWait, wait);
+                    if (!faceOk) lab.faceBad++;
+                    if (vertical) lab.vertical++;
+                    Log("lab engage s=" + labScene + " " + h.Data.id + " rel=" + F(rel) + " d=" + rel.magnitude.ToString("F2")
+                        + " faceOk=" + faceOk + " vertical=" + vertical + " wait=" + wait.ToString("F2"));
+                }
+
+                // 궁수가 시위를 놓기 직전: 쏘는 장면 연속 사진
+                if (h.Data.ranged && h.ShootingGolem && h.anim.Current == h.Data.attack && h.anim.FrameIndex >= 10
+                    && shot != "" && !burstRunning && labArrowShots < 1 && golem != null)
+                {
+                    labArrowShots++;
+                    Vector3 mid = (h.transform.position + golem.transform.position) * 0.5f + new Vector3(0f, 0.3f, 0f);
+                    StartCoroutine(ZoomBurst(shot, "s" + labScene.ToString("00") + "_arr", mid, 12, 0.035f, 1.5f));
+                }
+
+                // 막히지 않고 걷는 인간이 골렘 몸(발밑 타원 가로 0.5, 세로 0.25)이나 싸우는 인간 발밑(0.22 x 0.1)을 밟고 지나가는지
+                if (g == null && !h.ShootingGolem && golem != null && golem.IsAlive)
+                {
+                    Vector2 rg = hp - (Vector2)golem.transform.position;
+                    if ((rg.x / 0.5f) * (rg.x / 0.5f) + (rg.y / 0.25f) * (rg.y / 0.25f) < 1f && labInsideGolem.Add(h))
+                    {
+                        lab.passInsideGolem++;
+                        Log("lab passInside s=" + labScene + " " + h.Data.id + " rel=" + F(rg));
+                    }
+                    foreach (HumanUnit f in golem.Blocked)
+                    {
+                        if (f == null || f == h || !f.IsAlive || !f.InPlace) continue;
+                        Vector2 rf = hp - (Vector2)f.transform.position;
+                        if ((rf.x / 0.22f) * (rf.x / 0.22f) + (rf.y / 0.1f) * (rf.y / 0.1f) < 1f && labThroughFighter.Add(h))
+                        {
+                            lab.passThroughFighter++;
+                            Log("lab passFighter s=" + labScene + " " + h.Data.id + " over " + f.Data.id + " relGolem=" + F(rg) + " full=" + !golem.CanBlock);
+                        }
+                    }
+                    if (rg.magnitude < 0.9f && golem.BlockedCount > 0 && shot != "" && !burstRunning && labPassShots < 1)
+                    {
+                        labPassShots++;
+                        StartCoroutine(ZoomBurst(shot, "s" + labScene.ToString("00") + "_pas", golem.transform.position + new Vector3(0f, 0.35f, 0f), 12, 0.12f, 1.3f));
+                    }
+                }
+
+                // 골렘을 지나친 인간은 치운다 (막히지 못하고 지나간 수도 센다)
+                if (g == null && !h.ShootingGolem && labRoute.TryGetValue(h, out PathRoute r) && Along(r, hp) > Along(r, rally) + 1.6f)
+                {
+                    if (!labBlockTime.ContainsKey(h) && golem != null && golem.IsAlive) lab.passed++;
+                    h.TakeDamage(99999);
+                }
+            }
+
+            // 같은 골렘에게 막혀 싸우는 인간끼리 가장 가까운 거리 (겹쳐 서는지)
+            if (golem != null)
+            {
+                var fighting = golem.Blocked.Where(h => h != null && h.IsAlive && labEngaged.Contains(h)).ToList();
+                for (int i = 0; i < fighting.Count; i++)
+                    for (int j = i + 1; j < fighting.Count; j++)
+                        lab.minGap = Mathf.Min(lab.minGap, Vector2.Distance(fighting[i].transform.position, fighting[j].transform.position));
+
+                // 골렘이 주먹을 시작할 때 때리는 상대를 보고 있는지
+                if (golem.Punching && !labGolemWasPunching && golem.PunchTarget != null)
+                {
+                    lab.golemPunches++;
+                    bool ok = golem.FacingLeft == (golem.PunchTarget.transform.position.x < golem.transform.position.x);
+                    if (!ok) lab.golemFaceBad++;
+                }
+                labGolemWasPunching = golem.Punching;
+            }
+
+            // 새로 생긴 인간 화살: 나가는 방향이 궁수가 보는 쪽인지, 너무 가파른지, 다른 길의 골렘을 쐈는지
+            foreach (Projectile p in FindObjectsByType<Projectile>(FindObjectsSortMode.None))
+            {
+                if (!labArrows.Add(p)) continue;
+                HumanUnit archer = labHumans.Where(h => h != null && h.IsAlive && h.Data.ranged)
+                    .OrderBy(h => ((Vector2)h.transform.position - (Vector2)p.transform.position).sqrMagnitude).FirstOrDefault();
+                if (archer == null || Vector2.Distance(archer.transform.position, p.transform.position) > 0.6f) continue;
+                lab.shots++;
+                Vector2 dir = p.transform.right;
+                float facing = archer.body.flipX ? -1f : 1f;
+                bool backward = dir.x * facing < -0.05f;
+                bool steep = Mathf.Abs(dir.y) > 0.7f;
+                bool otherRoute = labRoute.TryGetValue(archer, out PathRoute ar) && golem != null && ar.DistanceTo(golem.transform.position) > 0.5f;
+                if (backward) lab.shotBackward++;
+                if (steep) lab.shotSteep++;
+                if (otherRoute) lab.shotOtherRoute++;
+                Log("lab shot s=" + labScene + " from=" + F(p.transform.position) + " dir=" + F(dir) + " facing=" + facing
+                    + " backward=" + backward + " steep=" + steep + " otherRoute=" + otherRoute);
+            }
+        }
+
+        // 거의 세로로 걷는 길 구간(화면 안) 옆 1.1칸 풀밭 자리: 골렘이 그 구간 위에 서도록 (위·아래에서 다가오는 경우 확인용)
+        static List<Vector2> VerticalSideSpots(StageManager stage)
+        {
+            var list = new List<Vector2>();
+            foreach (PathRoute r in stage.Map.routes)
+                for (int i = 0; i < r.Count - 1; i++)
+                {
+                    Vector2 a = r.GetPoint(i), b = r.GetPoint(i + 1), d = b - a;
+                    if (d.magnitude < 0.5f || Mathf.Abs(d.y) < Mathf.Abs(d.x) * 2f) continue;
+                    Vector2 mid = (a + b) * 0.5f;
+                    if (Mathf.Abs(mid.x) > 9f || Mathf.Abs(mid.y) > 5f) continue;
+                    foreach (float sx in new[] { 1.1f, -1.1f })
+                    {
+                        Vector2 p = mid + new Vector2(sx, 0f);
+                        Vector2 c = stage.Map.ClosestPathPoint(p, out _);
+                        if ((c - mid).magnitude > 0.35f) continue;
+                        if (!list.Any(q => (q - p).sqrMagnitude < 1f)) list.Add(p);
+                        break;
+                    }
+                }
+            return list;
+        }
+
+        // 한 곳을 1배속으로 확대해 연속 촬영 (HUD 없이 640x400, 화면 높이 size*2칸)
+        IEnumerator ZoomBurst(string shot, string tag, Vector2 center, int count, float interval, float size = 1.1f)
+        {
+            burstRunning = true;
+            float before = GameSpeed.Speed;
+            GameSpeed.SetSpeed(1f);
+            for (int i = 0; i < count; i++)
+            {
+                Capture(shot.Replace(".png", "_" + tag + "_" + i.ToString("00") + ".png"), null, 640, 400, center, size);
+                yield return new WaitForSeconds(interval);
+            }
+            GameSpeed.SetSpeed(before);
+            burstRunning = false;
+        }
+
+        static string F(Vector2 v) => "(" + v.x.ToString("F2") + "," + v.y.ToString("F2") + ")";
 
         // ---------- sizes: 새 화풍 크기 비교 ----------
         const string NewShieldmanPath = "Assets/_Project/Art/Test/Shieldman_NewStyle.png";
@@ -282,7 +549,7 @@ namespace DemonCastle
         void Update()
         {
             StageManager stage = StageManager.Instance;
-            if (stage == null || mode == "sizes") return;
+            if (stage == null || mode == "sizes" || mode == "golemlab") return;
 
             if (stage.State != lastState || stage.WaveIndex != lastWave)
             {
@@ -390,17 +657,17 @@ namespace DemonCastle
             if (mode == "archers" || mode == "mixed") BuildWhatWeCan(stage);
             WatchSummons(stage, shot);
 
-            // 세로 길을 걷는 앞모습·뒷모습이 화면 안에 들어왔을 때 한 장씩 (방향 전환 확인용, 위치는 로그에)
-            if (shot != "" && (!upShotTaken || !downShotTaken))
+            // 세로 길을 걷는 앞모습·뒷모습이 화면 안에 들어왔을 때 병종마다 한 장씩 (방향 전환 확인용, 위치는 로그에)
+            if (shot != "" && dirShots.Count < NewStyleIds.Length * 2)
             {
                 foreach (HumanUnit h in stage.Humans)
                 {
                     if (h == null || !h.IsAlive || h.Blocker != null || Mathf.Abs(h.transform.position.y) > 4.6f) continue;
-                    bool up = h.Facing == HumanUnit.WalkFacing.Up && h.Data.walkUp != null && !upShotTaken;
-                    bool down = h.Facing == HumanUnit.WalkFacing.Down && h.Data.walkDown != null && !downShotTaken;
+                    bool up = h.Facing == HumanUnit.WalkFacing.Up && h.Data.walkUp != null;
+                    bool down = h.Facing == HumanUnit.WalkFacing.Down && h.Data.walkDown != null;
                     if (!up && !down) continue;
-                    string kind = up ? "up" : "down";
-                    if (up) upShotTaken = true; else downShotTaken = true;
+                    string kind = h.Data.id + "_" + (up ? "up" : "down");
+                    if (!dirShots.Add(kind)) continue;
                     Vector3 p = h.transform.position;
                     Log("dirshot " + kind + " pos=(" + p.x.ToString("F2") + "," + p.y.ToString("F2") + ") clip=" + h.anim.Current.name + " flip=" + h.body.flipX);
                     Capture(shot.Replace(".png", "_" + kind + ".png"), null, 1920, 1080);
@@ -408,15 +675,27 @@ namespace DemonCastle
                 }
             }
 
-            // 새 화풍 방패병이 아래 길을 걷는 동안 1배속으로 연속 10장 (발이 미끄러지는지 확인용)
-            if (shot != "" && !walkBurstTaken)
+            // 새 화풍 병종이 아래 길을 걷는 동안 1배속으로 연속 10장, 병종마다 한 번 (발이 미끄러지는지 확인용)
+            if (shot != "" && !burstRunning && walkBursts.Count < NewStyleIds.Length)
             {
-                HumanUnit walker = stage.Humans.FirstOrDefault(h => h != null && h.IsAlive && h.Data.id == "shieldman"
-                    && h.Blocker == null && !h.ShootingGolem && h.Progress > 12.5f && h.Progress < 16f);
+                HumanUnit walker = stage.Humans.FirstOrDefault(h => h != null && h.IsAlive && NewStyleIds.Contains(h.Data.id)
+                    && !walkBursts.Contains(h.Data.id) && h.Blocker == null && !h.ShootingGolem && h.Progress > 12.5f && h.Progress < 16f);
                 if (walker != null)
                 {
-                    walkBurstTaken = true;
+                    walkBursts.Add(walker.Data.id);
                     StartCoroutine(WalkBurst(walker, shot));
+                }
+            }
+
+            // 새 화풍 근접병이 골렘을 때리기 시작할 때 1배속으로 연속 사진, 병종마다 한 번 (공격 동작·기준점 확인용)
+            if (shot != "" && !burstRunning && attackBursts.Count < NewStyleIds.Length)
+            {
+                HumanUnit fighter = stage.Humans.FirstOrDefault(h => h != null && h.IsAlive && NewStyleIds.Contains(h.Data.id)
+                    && !attackBursts.Contains(h.Data.id) && h.Blocker != null && h.anim.Current == h.Data.attack && h.anim.FrameIndex <= 1);
+                if (fighter != null)
+                {
+                    attackBursts.Add(fighter.Data.id);
+                    StartCoroutine(Burst(fighter, shot, "atk", 12, 1f / 16f));
                 }
             }
             if (stage.State == StageState.Prep) stage.StartNextWave();
@@ -447,37 +726,47 @@ namespace DemonCastle
             }
         }
 
-        IEnumerator WalkBurst(HumanUnit h, string shot)
+        IEnumerator WalkBurst(HumanUnit h, string shot) => Burst(h, shot, "walk", 10, 1f / 30f);
+
+        // 한 유닛을 1배속으로 연속 촬영 (사진 이름 shot_{kind}_{id}{i}.png, 위치·프레임은 로그에)
+        IEnumerator Burst(HumanUnit h, string shot, string kind, int count, float interval)
         {
+            burstRunning = true;
+            string id = h.Data.id;
             float before = GameSpeed.Speed;
             GameSpeed.SetSpeed(1f);
-            for (int i = 0; i < 10 && h != null && h.IsAlive; i++)
+            for (int i = 0; i < count && h != null && h.IsAlive; i++)
             {
                 Vector3 p = h.transform.position;
-                Log("walk" + i + " pos=(" + p.x.ToString("F3") + "," + p.y.ToString("F3") + ") frame=" + h.anim.FrameIndex
-                    + " fps=" + h.Data.walk.fps.ToString("F1") + " flip=" + h.body.flipX);
-                Capture(shot.Replace(".png", "_walk" + i + ".png"), null, 1920, 1080);
-                yield return new WaitForSeconds(1f / 30f);
+                Log(kind + " " + id + " " + i + " pos=(" + p.x.ToString("F3") + "," + p.y.ToString("F3") + ") clip=" + h.anim.Current.name
+                    + " frame=" + h.anim.FrameIndex + " fps=" + h.anim.Current.fps.ToString("F1") + " flip=" + h.body.flipX);
+                Capture(shot.Replace(".png", "_" + kind + "_" + id + i + ".png"), null, 1920, 1080);
+                yield return new WaitForSeconds(interval);
             }
             GameSpeed.SetSpeed(before);
+            burstRunning = false;
         }
 
         static void Log(string message) => Debug.Log("[Playtest] " + message);
 
         // 배치 모드에는 화면이 없으므로 카메라를 1280x720(기본) 텍스처에 그려 PNG로 저장한다(HUD 포함).
-        static void Capture(string path, System.Action beforeRender = null, int width = 1280, int height = 720)
+        //   center를 주면 HUD 없이 그 지점을 orthoSize(화면 높이의 절반, 칸) 크기로 확대해서 찍는다.
+        static void Capture(string path, System.Action beforeRender = null, int width = 1280, int height = 720, Vector2? center = null, float orthoSize = 5.625f)
         {
             Camera cam = Camera.main;
-            var canvases = new List<Canvas>(FindObjectsByType<Canvas>(FindObjectsSortMode.None));
+            bool hud = center == null;
+            var canvases = hud ? new List<Canvas>(FindObjectsByType<Canvas>(FindObjectsSortMode.None)) : new List<Canvas>();
             foreach (Canvas c in canvases) { c.renderMode = RenderMode.ScreenSpaceCamera; c.worldCamera = cam; c.planeDistance = 1f; }
             var rt = new RenderTexture(width, height, 24);
             float size = cam.orthographicSize;
-            cam.orthographicSize = 5.625f;   // 배치 모드 화면 비율과 무관하게 실제 16:9 구도로
+            Vector3 camHome = cam.transform.position;
+            if (center != null) cam.transform.position = new Vector3(center.Value.x, center.Value.y, camHome.z);
+            cam.orthographicSize = orthoSize;   // 배치 모드 화면 비율과 무관하게 실제 16:9 구도로
             cam.targetTexture = rt;
             Canvas.ForceUpdateCanvases();
             beforeRender?.Invoke();
             // beforeRender에서 새로 생긴 화면(상점 등)도 사진에 들어가게, 가까울수록 위에 그려지도록 정렬 순서대로 거리 배치
-            foreach (Canvas c in FindObjectsByType<Canvas>(FindObjectsSortMode.None))
+            foreach (Canvas c in hud ? FindObjectsByType<Canvas>(FindObjectsSortMode.None) : new Canvas[0])
             {
                 if (!canvases.Contains(c)) canvases.Add(c);
                 c.renderMode = RenderMode.ScreenSpaceCamera;
@@ -487,6 +776,7 @@ namespace DemonCastle
             Canvas.ForceUpdateCanvases();
             cam.Render();
             cam.orthographicSize = size;
+            cam.transform.position = camHome;
             RenderTexture.active = rt;
             var tex = new Texture2D(width, height, TextureFormat.RGB24, false);
             tex.ReadPixels(new Rect(0, 0, width, height), 0, 0);

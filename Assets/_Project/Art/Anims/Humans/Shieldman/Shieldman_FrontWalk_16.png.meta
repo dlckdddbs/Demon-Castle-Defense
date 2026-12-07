@@ -1,5 +1,5 @@
 fileFormatVersion: 2
-guid: 1d5eec51e98e1e74bac76a0d5dd112ac
+guid: 61087a8c60e724648abb18805d3ace84
 TextureImporter:
   internalIDToNameTable:
   - first:
@@ -50,7 +50,7 @@ TextureImporter:
   spriteExtrude: 1
   spriteMeshType: 1
   alignment: 9
-  spritePivot: {x: 0.464, y: 0.035}
+  spritePivot: {x: 0.469, y: 0.049}
   spritePixelsToUnits: 128
   spriteBorder: {x: 0, y: 0, z: 0, w: 0}
   spriteGenerateFallbackPhysicsShape: 1
@@ -129,10 +129,10 @@ TextureImporter:
       name: Shieldman_FrontWalk_16_0
       rect:
         serializedVersion: 2
-        x: 0
+        x: 2
         y: 0
-        width: 57
-        height: 77
+        width: 46
+        height: 62
       alignment: 0
       pivot: {x: 0, y: 0}
       border: {x: 0, y: 0, z: 0, w: 0}

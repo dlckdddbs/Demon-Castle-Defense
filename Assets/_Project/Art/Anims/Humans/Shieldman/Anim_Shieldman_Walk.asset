@@ -13,19 +13,22 @@ MonoBehaviour:
   m_Name: Anim_Shieldman_Walk
   m_EditorClassIdentifier: Assembly-CSharp::DemonCastle.SpriteAnimData
   frames:
-  - {fileID: 21300000, guid: a7f5c39ffa788d74783802d2b687129e, type: 3}
-  - {fileID: 21300000, guid: ef5ba5c9d53307e4c93d9749e8420650, type: 3}
-  - {fileID: 21300000, guid: 4c4bd9c3ad032094197ed5f24fccd0a4, type: 3}
-  - {fileID: 21300000, guid: 16948d89a3a5b2940a595f182acd5599, type: 3}
-  - {fileID: 21300000, guid: 00793b2190569274f8d9bb52af675bda, type: 3}
-  - {fileID: 21300000, guid: a3c093c1335885e45a0c779127eddabb, type: 3}
-  - {fileID: 21300000, guid: bf21534335da5894783979fa75f5a160, type: 3}
-  - {fileID: 21300000, guid: f655c1b9446d94248ba826066019cc4b, type: 3}
-  - {fileID: 21300000, guid: 77a7771a35934344d851e3ad7bc907e0, type: 3}
-  - {fileID: 21300000, guid: 7237834f769be494db356d1d3cfdbd5d, type: 3}
-  - {fileID: 21300000, guid: 01a4c609e9faf644f858d21e39d2362d, type: 3}
-  - {fileID: 21300000, guid: 52c2402eaea054240b66ff4e6eb61c48, type: 3}
-  - {fileID: 21300000, guid: 2a195e7a5dc30be4f8882cc268cbc78d, type: 3}
-  fps: 23.985239
+  - {fileID: 21300000, guid: e5f6fc09ab143414b956ea4d29a20b56, type: 3}
+  - {fileID: 21300000, guid: bde645260f6e9d8409e30c4b8ac78b08, type: 3}
+  - {fileID: 21300000, guid: 4684e7f9667945847942c9ebf4d962b4, type: 3}
+  - {fileID: 21300000, guid: b494762ffd0d0224e88d441f493ee237, type: 3}
+  - {fileID: 21300000, guid: 1f7213a799d119e4f92192b2eaaa3dae, type: 3}
+  - {fileID: 21300000, guid: 2cd079a5bc4dffc4c8fbc1f54a9f4c2c, type: 3}
+  - {fileID: 21300000, guid: 5147a6dd21de45f4fbb2a6f59dc7a6a5, type: 3}
+  - {fileID: 21300000, guid: 210c55cf37a41ef48bcc4c00687c64ce, type: 3}
+  - {fileID: 21300000, guid: c96924ce6595cb84c8d56f5e6f29d98c, type: 3}
+  - {fileID: 21300000, guid: bac0efcad800a4541b6c4ac3a9d7a65c, type: 3}
+  - {fileID: 21300000, guid: 808e4fced1d663140bb966a8c0e31468, type: 3}
+  - {fileID: 21300000, guid: dafd8960f2d88854c8c775816a39ca6e, type: 3}
+  - {fileID: 21300000, guid: 3f73c14488fc3654289d9400138d66fd, type: 3}
+  - {fileID: 21300000, guid: 2efe6a01573694441a05c0eddb1eb6a6, type: 3}
+  - {fileID: 21300000, guid: e91ea3e666946944eb2b34a5425d8c89, type: 3}
+  - {fileID: 21300000, guid: d9a6d7d975302e54c8021dbce49d4bae, type: 3}
+  fps: 31.271715
   loop: 1
   eventFrame: -1

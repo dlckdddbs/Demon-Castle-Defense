@@ -33,58 +33,58 @@ MonoBehaviour:
       count: 8
       interval: 1
       startDelay: 0
-      route: 1
+      route: 0
     - human: {fileID: 11400000, guid: 47c1547a52a84104b9e1bdc2788ff35a, type: 2}
       count: 2
       interval: 2.5
       startDelay: 4
-      route: 2
+      route: 0
   - groups:
     - human: {fileID: 11400000, guid: eb17281401afadb4088f47993fd401e5, type: 2}
       count: 8
       interval: 1
       startDelay: 0
-      route: -1
+      route: 0
     - human: {fileID: 11400000, guid: d9532cb5df6e1a44da4bf8ad8edf8b83, type: 2}
       count: 3
       interval: 2
       startDelay: 3
-      route: 3
+      route: 0
   - groups:
     - human: {fileID: 11400000, guid: eb17281401afadb4088f47993fd401e5, type: 2}
       count: 10
       interval: 0.9
       startDelay: 0
-      route: -1
+      route: 0
     - human: {fileID: 11400000, guid: 47c1547a52a84104b9e1bdc2788ff35a, type: 2}
       count: 4
       interval: 2
       startDelay: 3
-      route: -1
+      route: 0
     - human: {fileID: 11400000, guid: d9532cb5df6e1a44da4bf8ad8edf8b83, type: 2}
       count: 3
       interval: 2
       startDelay: 6
-      route: -1
+      route: 0
   - groups:
     - human: {fileID: 11400000, guid: eb17281401afadb4088f47993fd401e5, type: 2}
       count: 12
       interval: 0.8
       startDelay: 0
-      route: -1
+      route: 0
     - human: {fileID: 11400000, guid: 47c1547a52a84104b9e1bdc2788ff35a, type: 2}
       count: 5
       interval: 1.8
       startDelay: 2
-      route: -1
+      route: 0
     - human: {fileID: 11400000, guid: d9532cb5df6e1a44da4bf8ad8edf8b83, type: 2}
       count: 5
       interval: 1.5
       startDelay: 5
-      route: -1
+      route: 0
   loot:
   - {fileID: 11400000, guid: 9491facb85fb28f42b0568abe2448218, type: 2}
   extractionLimits:
   - item: {fileID: 11400000, guid: 9491facb85fb28f42b0568abe2448218, type: 2}
     limit: 7
-  onlyHuman: {fileID: 11400000, guid: 47c1547a52a84104b9e1bdc2788ff35a, type: 2}
+  onlyHuman: {fileID: 0}

@@ -13,18 +13,22 @@ MonoBehaviour:
   m_Name: Anim_Clubman_Walk
   m_EditorClassIdentifier: Assembly-CSharp::DemonCastle.SpriteAnimData
   frames:
-  - {fileID: 21300000, guid: c219ef0d111fab6439d0b2feb2c10f1f, type: 3}
-  - {fileID: 21300000, guid: ce1dc14b52d4d0d49899a3b114ef0700, type: 3}
-  - {fileID: 21300000, guid: ab9614332c26149478da243806462414, type: 3}
-  - {fileID: 21300000, guid: f49812e5a1f286847a0fe1b294182515, type: 3}
-  - {fileID: 21300000, guid: 1c0d60bf6b6af974db4b407ea62d4b87, type: 3}
-  - {fileID: 21300000, guid: b19cdaa9e7a689040b5e6e1071c6c776, type: 3}
-  - {fileID: 21300000, guid: e80f9f477a7f0564b9e7853e4d233120, type: 3}
-  - {fileID: 21300000, guid: 7b6df8dfb30a83241ac3d93a53dfc0e2, type: 3}
-  - {fileID: 21300000, guid: 6baacc2669ca4474392f2a1abd57edac, type: 3}
-  - {fileID: 21300000, guid: d2ea7dcef5c6b7d43aec6bf6d9051161, type: 3}
-  - {fileID: 21300000, guid: d459c1189a8e9234495be37cebaaffd4, type: 3}
-  - {fileID: 21300000, guid: f4ed73064225d9846bbec53dc32d6c9d, type: 3}
-  fps: 10
+  - {fileID: 21300000, guid: 70fce6b60e77f8143bdeacdd52d48110, type: 3}
+  - {fileID: 21300000, guid: 854e3d81cd44d52428680de8ad68b7ad, type: 3}
+  - {fileID: 21300000, guid: 3b8409ac7672e3243af3d1d9b3a60e86, type: 3}
+  - {fileID: 21300000, guid: 56435518a27a12c43ac0418355114106, type: 3}
+  - {fileID: 21300000, guid: 1a37639145ed4b64dab29c8eea18c2d0, type: 3}
+  - {fileID: 21300000, guid: 613ce31692dcb2443b8c943c976cb05f, type: 3}
+  - {fileID: 21300000, guid: d6ea940cb0856954b86e0a5447431185, type: 3}
+  - {fileID: 21300000, guid: 832e27d04d377514690511b9f3a0a326, type: 3}
+  - {fileID: 21300000, guid: e6b79504fcd660a43bfbdc1e2b9707c1, type: 3}
+  - {fileID: 21300000, guid: 4650ac1642fcd0549a1a89fca1f1e8e1, type: 3}
+  - {fileID: 21300000, guid: 7e61f85466167d5469996607b063fafa, type: 3}
+  - {fileID: 21300000, guid: 1568ff392d07ee64fbfe4b6dfd97d1cf, type: 3}
+  - {fileID: 21300000, guid: eb45ae7569e1c8a4d8bbc2d3b736be11, type: 3}
+  - {fileID: 21300000, guid: b1de367a754e1aa468e23216847c7ac2, type: 3}
+  - {fileID: 21300000, guid: e0d06bfea3132c34ba0672235a15ae6c, type: 3}
+  - {fileID: 21300000, guid: b023c564c04e49043b2ebd07ff632db7, type: 3}
+  fps: 44.12576
   loop: 1
   eventFrame: -1

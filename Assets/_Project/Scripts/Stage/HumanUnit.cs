@@ -1,10 +1,13 @@
 using System.Collections;
+using System.Collections.Generic;
 using UnityEngine;
 
 namespace DemonCastle
 {
     // 길을 따라 마왕성으로 가는 인간 한 명 (기획서 7.1, 13.2 EnemyPathing)
-    // 2단계: 골렘에게 막히면 멈춰서 골렘을 때리고, 슬라임 자폭에 맞으면 잠깐 느려진다.
+    // 2단계: 골렘에게 막히면 골렘이 정해 준 옆자리(왼쪽/오른쪽)까지 걸어가서 옆모습으로 때리고, 슬라임 자폭에 맞으면 잠깐 느려진다.
+    // 궁수는 막히지 않고, 화면 안에 들어온 뒤 자기 길 앞쪽의 골렘을 포물선 화살로 쏜다.
+    // 골렘이 꽉 차서 막히지 않고 지나갈 때는 골렘과 그 옆에서 싸우는 인간들을 비어 있는 쪽으로 비켜 걷는다.
     // HumanData에 걷기/공격 애니메이션이 있으면 그림으로, 없으면 임시 원으로 보인다.
     public class HumanUnit : MonoBehaviour
     {
@@ -27,6 +30,8 @@ namespace DemonCastle
         public bool IsAlive { get; private set; }
         public float Progress { get; private set; }   // 지금까지 걸어온 거리. 클수록 성에 가깝다(타워 조준용)
         public GolemUnit Blocker { get; private set; }
+        public bool InPlace { get; private set; }     // 막힌 뒤 골렘 옆 싸울 자리에 도착했다 (그 전에는 걸어가는 중)
+        public float Reach { get; private set; }      // 발 기준점에서 무기 끝까지 앞쪽 거리 (공격 그림의 가장 먼 곳, 칸)
         public bool ShootingGolem => rangedTarget != null && IsAlive;
         public float SlowPercent { get; private set; }
         // 화살·투사체가 노리는 곳 (그림이면 몸 가운데, 원이면 중심)
@@ -47,6 +52,16 @@ namespace DemonCastle
         SpriteRenderer shadow;
         Vector3 bodyScale = Vector3.one;
         float flinch;   // 맞았을 때 잠깐 움찔 (남은 시간)
+
+        // 막히지 않고 골렘 곁을 지나갈 때(골렘이 꽉 참 / 궁수) 골렘과 그 옆에서 싸우는 인간들을 비켜 걷는다.
+        // detour = 걸어가는 줄(길 + laneOffset)에서 옆으로 비켜 있는 양. 길 따라 걷기는 줄 위에서 계산하고 그림만 옆으로 옮긴다.
+        Vector2 detour;
+        GolemUnit detourGolem;
+        float detourSide;
+        static readonly List<Vector2> detourSpans = new List<Vector2>();
+        const float DetourRampIn = 1.5f;    // 비켜야 할 것들 앞 이 거리부터 조금씩 옆으로
+        const float DetourRampOut = 0.7f;   // 다 지나간 뒤 이 거리 동안 원래 줄로 돌아온다
+        const float DetourLateralRatio = 0.65f;   // 옆걸음 속도 = 걷는 속도의 65% 이하 (옆모습이 앞·뒷모습으로 바뀌지 않는 각도)
 
         // 체력바: 얇고 작게, 처음엔 숨겼다가 한 번이라도 맞으면 보인다 (화면 기준 폭 약 26px, 두께 3px)
         const float BarWidth = 0.4f;
@@ -99,7 +114,16 @@ namespace DemonCastle
             }
             body.color = baseColor;
             bodyScale = body.transform.localScale;
-            shadow = FxSprites.AddShadow(transform, animated ? new Vector2(0.48f, 0.17f) : new Vector2(0.4f, 0.14f), 0.32f);
+            InPlace = false;
+            Reach = 0.3f;
+            if (animated && data.attack != null)
+                foreach (Sprite s in data.attack.frames)
+                    if (s != null) Reach = Mathf.Max(Reach, s.bounds.max.x);
+            // 그림자는 그림 키에 맞춘다 (키 0.6칸 = 예전 58px 유닛 기준 크기, 42px 새 화풍은 그만큼 작게)
+            Vector2 shadowSize = animated
+                ? new Vector2(0.48f, 0.17f) * Mathf.Clamp(data.walk.frames[0].bounds.max.y / 0.6f, 0.6f, 1f)
+                : new Vector2(0.4f, 0.14f);
+            shadow = FxSprites.AddShadow(transform, shadowSize, 0.32f);
             SetupHpBar();
             UpdateHpBar();
         }
@@ -126,12 +150,19 @@ namespace DemonCastle
             TickFlinch();
             TickSlow();
             if (animated) anim.speed = 1f - SlowPercent;
-            if (Blocker != null && !Blocker.IsAlive) Blocker = null;
+            if (Blocker != null && !Blocker.IsAlive) ReleaseBlock(Blocker);
             if (!attacking)
             {
                 // 원거리병은 막히지 않고 앞쪽 골렘을 멀리서 쏜다, 근접병은 골렘에게 막힌다
                 if (Data.ranged) rangedTarget = FindGolemToShoot();
                 else if (Blocker == null) TryGetBlocked();
+            }
+
+            // 막혔으면 먼저 골렘 옆 싸울 자리까지 걸어간다 (그 자리에서 옆모습으로 골렘을 보고 때린다)
+            if (Blocker != null && !InPlace)
+            {
+                WalkToSpot();
+                return;
             }
 
             if (Blocker != null || rangedTarget != null || attacking)
@@ -141,7 +172,14 @@ namespace DemonCastle
             }
 
             Vector3 before = transform.position;
-            Walk(Data.moveSpeed * (1f - SlowPercent) * Time.deltaTime);
+            float speed = Data.moveSpeed * (1f - SlowPercent);
+            Vector2 laneBefore = (Vector2)before - detour;
+            transform.position = new Vector3(laneBefore.x, laneBefore.y, before.z);
+            Walk(speed * Time.deltaTime);
+            Vector2 lane = transform.position;
+            Vector2 want = WantedDetour(lane, lane - laneBefore);
+            detour = Vector2.MoveTowards(detour, want, speed * DetourLateralRatio * Time.deltaTime);
+            transform.position = new Vector3(lane.x + detour.x, lane.y + detour.y, before.z);
             Vector3 moved = transform.position - before;
             UpdateFacing(moved);
             SpriteAnimData clip = WalkClip();
@@ -205,6 +243,11 @@ namespace DemonCastle
             }
         }
 
+#if UNITY_EDITOR
+        // 자동 테스트용: 길을 따라 distance만큼 바로 옮긴다 (골렘 바로 앞에서 출발시키기)
+        public void DevAdvance(float distance) => Walk(distance);
+#endif
+
         void Play(SpriteAnimData clip)
         {
             if (animated && clip != null) anim.Play(clip);
@@ -221,40 +264,169 @@ namespace DemonCastle
         // 자리가 남은 골렘 가까이 오면 그 골렘에게 막힌다
         void TryGetBlocked()
         {
-            Vector2 p = transform.position;
             foreach (GolemUnit golem in GolemUnit.Active)
             {
-                if (!golem.CanBlock) continue;
-                if (((Vector2)golem.transform.position - p).sqrMagnitude > golem.blockRadius * golem.blockRadius) continue;
+                if (!golem.CanBlock || !golem.InBlockRange(this)) continue;
                 if (golem.TryBlock(this))
                 {
                     Blocker = golem;
-                    attackCooldown = Data.attackInterval * 0.5f;
+                    InPlace = false;
+                    detour = Vector2.zero;   // 여기부터는 실제 위치에서 골렘 옆자리로 걸어간다
                     return;
                 }
             }
         }
 
-        // 원거리병: 사거리 안에서 앞쪽(가는 방향)에 있는 살아 있는 골렘 중 가장 가까운 것
+        // 걸어가는 줄 위의 지금 위치(lane)와 이번 걸음(step) 기준으로, 옆으로 얼마나 비켜야 하는지.
+        //   비킬 것 = 앞뒤로 가까운 살아 있는 골렘 하나(꽉 차서 나를 막아 줄 수 없거나, 내가 궁수일 때) + 그 골렘에게 막힌 인간들.
+        //   각각 발밑 타원을 걸음 방향의 옆축에 비춘 구간으로 보고, 내 줄(옆 위치 0)이 들어 있는 구간 덩어리의 바깥 끝까지 비킨다.
+        //   한 번 고른 쪽(위·아래 또는 왼쪽·오른쪽)은 그 골렘을 다 지날 때까지 바꾸지 않는다.
+        Vector2 WantedDetour(Vector2 lane, Vector2 step)
+        {
+            if (step.sqrMagnitude < 1e-10f) return detour;
+            Vector2 dir = step.normalized;
+            Vector2 perp = new Vector2(-dir.y, dir.x);
+
+            GolemUnit golem = null;
+            float golemAlong = 0f;
+            foreach (GolemUnit g in GolemUnit.Active)
+            {
+                if (g == null || !g.IsAlive) continue;
+                if (!Data.ranged && g.CanBlock) continue;   // 나를 막아 줄 골렘이면 비키지 않고 막힌다
+                Vector2 rel = (Vector2)g.transform.position - lane;
+                float along = Vector2.Dot(rel, dir);
+                if (along > 2.4f || along < -1.6f || Mathf.Abs(Vector2.Dot(rel, perp)) > 1.6f) continue;
+                if (golem == null || Mathf.Abs(along) < Mathf.Abs(golemAlong)) { golem = g; golemAlong = along; }
+            }
+            if (golem == null) { detourGolem = null; return Vector2.zero; }
+
+            // 비킬 것들을 옆축 구간 [아래, 위]로 모은다 (골렘 몸: 가로 0.62, 세로 0.34 / 싸우는 인간: 0.3, 0.16)
+            detourSpans.Clear();
+            float alongMin = float.MaxValue, alongMax = float.MinValue;
+            AddSpan(golem.transform.position, 0.62f, 0.34f);
+            foreach (HumanUnit h in golem.Blocked)
+                if (h != null && h != this && h.IsAlive) AddSpan(h.transform.position, 0.3f, 0.16f);
+
+            void AddSpan(Vector2 p, float rx, float ry)
+            {
+                Vector2 rel = p - lane;
+                float lat = Vector2.Dot(rel, perp);
+                float c = 1f / Mathf.Sqrt((perp.x / rx) * (perp.x / rx) + (perp.y / ry) * (perp.y / ry));
+                detourSpans.Add(new Vector2(lat - c, lat + c));
+                float along = Vector2.Dot(rel, dir);
+                alongMin = Mathf.Min(alongMin, along);
+                alongMax = Mathf.Max(alongMax, along);
+            }
+
+            // 내 줄(0)이 들어 있는 구간 덩어리 [lo, hi] (겹치거나 거의 붙은 구간은 하나로)
+            float lo = 0f, hi = 0f;
+            bool inside = false, grew = true;
+            while (grew)
+            {
+                grew = false;
+                foreach (Vector2 s in detourSpans)
+                {
+                    bool touches = inside ? (s.x <= hi + 0.05f && s.y >= lo - 0.05f) : (s.x < 0f && s.y > 0f);
+                    if (!touches) continue;
+                    if (!inside) { lo = s.x; hi = s.y; inside = true; grew = true; }
+                    else if (s.x < lo - 1e-4f || s.y > hi + 1e-4f) { lo = Mathf.Min(lo, s.x); hi = Mathf.Max(hi, s.y); grew = true; }
+                }
+            }
+            if (!inside) return Vector2.zero;
+
+            // 덜 비켜도 되는 쪽으로. 아직 멀리 있을 때는 무리가 바뀌면(새로 막힌 인간) 쪽을 다시 고르고, 가까워지면 고정한다.
+            float lead = alongMin - 0.35f;
+            float trail = -(alongMax + 0.3f);
+            if (detourGolem != golem)
+            {
+                detourGolem = golem;
+                detourSide = hi <= -lo ? 1f : -1f;
+            }
+            else if (lead > 0.5f)   // 0.1칸 넘게 더 나을 때만 바꾼다 (양쪽이 비슷하면 왔다 갔다 하지 않게)
+            {
+                if (detourSide > 0f && hi > -lo + 0.1f) detourSide = -1f;
+                else if (detourSide < 0f && -lo > hi + 0.1f) detourSide = 1f;
+            }
+            float shift = detourSide > 0f ? hi + 0.04f : lo - 0.04f;
+
+            // 비킬 것들 앞에서는 서서히, 옆을 지나는 동안은 다, 지나간 뒤에는 서서히 원래 줄로
+            float w = 1f;
+            if (lead > 0f) w = 1f - lead / DetourRampIn;
+            else if (trail > 0f) w = 1f - trail / DetourRampOut;
+            w = Mathf.Clamp01(w);
+            w = w * w * (3f - 2f * w);
+            return perp * (shift * w);
+        }
+
+        // 골렘이 정해 준 옆자리까지 걷는다. 걷는 방향에 맞는 그림(옆·앞·뒤)으로, 도착하면 골렘 쪽을 본다.
+        void WalkToSpot()
+        {
+            Vector2 spot = Blocker.SpotFor(this);
+            Vector3 before = transform.position;
+            transform.position = Vector3.MoveTowards(before, spot, Data.moveSpeed * (1f - SlowPercent) * Time.deltaTime);
+            Vector3 moved = transform.position - before;
+            if (((Vector2)transform.position - spot).sqrMagnitude < 0.0004f)
+            {
+                InPlace = true;
+                Facing = WalkFacing.Side;
+                Face(Blocker.transform.position.x - transform.position.x);
+                attackCooldown = 0.15f;   // 도착하면 곧바로 첫 공격 (늦게 휘두르다 먼저 쓰러지지 않게)
+                Play(Data.idle != null ? Data.idle : Data.walk);
+                return;
+            }
+            UpdateFacing(moved);
+            SpriteAnimData clip = WalkClip();
+            PlayWalk(clip);
+            if (clip == Data.walk) Face(moved.x);
+            else body.flipX = false;
+        }
+
+        // 골렘 옆자리에서 다시 걸을 때: 지금 위치에서 가장 가까운 길 구간을 찾아 그 끝 점부터 따라간다
+        // (골렘 옆자리가 다음 점을 이미 지나 있으면 뒤로 돌아가지 않게)
+        void RejoinRoute()
+        {
+            if (route == null || route.Count < 2) return;
+            Vector2 p = transform.position - laneOffset;
+            float best = float.MaxValue;
+            int next = nextPoint;
+            int from = Mathf.Max(0, nextPoint - 3), to = Mathf.Min(route.Count - 2, nextPoint + 2);
+            for (int i = from; i <= to; i++)
+            {
+                Vector2 a = route.GetPoint(i);
+                Vector2 ab = (Vector2)route.GetPoint(i + 1) - a;
+                float t = ab.sqrMagnitude > 0f ? Mathf.Clamp01(Vector2.Dot(p - a, ab) / ab.sqrMagnitude) : 0f;
+                float d = Vector2.Distance(p, a + ab * t);
+                if (d < best) { best = d; next = t > 0.95f ? i + 2 : i + 1; }
+            }
+            nextPoint = Mathf.Clamp(next, 1, route.Count - 1);
+        }
+
+        // 원거리병: 사거리 안에서, 내 길 위 앞쪽에 서 있는 살아 있는 골렘 중 가장 가까운 것.
+        // 화면 밖에서는 쏘지 않는다 (보이지 않는 곳에서 화살만 날아오지 않게, 화면 안으로 걸어 들어온 뒤에 쏜다).
         GolemUnit FindGolemToShoot()
         {
             if (nextPoint >= route.Count) return null;
             Vector2 p = transform.position;
-            Vector2 ahead = ((Vector2)(route.GetPoint(nextPoint) + laneOffset) - p).normalized;
+            if (!OnScreen(p)) return null;
+            float myAlong = route.DistanceAlong(p - (Vector2)laneOffset);
             GolemUnit best = null;
             float bestSqr = Data.attackRange * Data.attackRange;
             foreach (GolemUnit golem in GolemUnit.Active)
             {
                 if (!golem.IsAlive) continue;
-                Vector2 to = (Vector2)golem.transform.position - p;
-                float sqr = to.sqrMagnitude;
+                Vector2 g = golem.transform.position;
+                float sqr = (g - p).sqrMagnitude;
                 if (sqr > bestSqr) continue;
-                if (sqr > 0.09f && Vector2.Dot(to.normalized, ahead) < -0.3f) continue;   // 이미 지나친 골렘은 무시
+                if (route.DistanceTo(g) > 0.6f) continue;                      // 다른 길의 골렘
+                if (route.DistanceAlong(g) < myAlong - 0.3f) continue;         // 이미 지나친 골렘
                 best = golem;
                 bestSqr = sqr;
             }
             return best;
         }
+
+        // 화면(가로 20칸 x 세로 11.25칸, 가운데 0,0) 안에 몸 전체가 보이는지 (발 기준, 머리 높이만큼 위쪽 여유)
+        static bool OnScreen(Vector2 p) => Mathf.Abs(p.x) < 9.6f && p.y < 5.625f - 0.6f && p.y > -5.625f + 0.15f;
 
         // 근접병은 막은 골렘을 휘둘러 때리고, 원거리병은 멈춰서 화살을 쏜다
         void Fight()
@@ -286,7 +458,7 @@ namespace DemonCastle
             {
                 float dir = body.flipX ? -1f : 1f;
                 Vector3 from = transform.position + new Vector3(bowOffset.x * dir, bowOffset.y, 0f);
-                Instantiate(arrowPrefab, from, Quaternion.identity).LaunchAt(foe, Data.attackDamage);
+                Instantiate(arrowPrefab, from, Quaternion.identity).LaunchAt(foe, Data.attackDamage, dir);
             }
             else
             {
@@ -312,7 +484,11 @@ namespace DemonCastle
         // 골렘이 쓰러지면 다시 걷는다
         public void ReleaseBlock(GolemUnit golem)
         {
-            if (Blocker == golem) Blocker = null;
+            if (Blocker != golem) return;
+            Blocker = null;
+            InPlace = false;
+            detour = Vector2.zero;
+            if (IsAlive) RejoinRoute();   // 골렘 옆자리(길 밖일 수도 있음)에서 길로 돌아간다
         }
 
         // ---------- 둔화 (가장 센 것 하나만, 같거나 센 것이 오면 시간 갱신) ----------
@@ -364,6 +540,7 @@ namespace DemonCastle
             IsAlive = false;
             if (Blocker != null) Blocker.Unblock(this);
             Blocker = null;
+            InPlace = false;
             stage.OnHumanRemoved(this, killed);
             if (killed && animated) StartCoroutine(FadeOut());
             else Destroy(gameObject);

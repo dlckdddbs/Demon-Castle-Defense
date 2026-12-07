@@ -13,22 +13,22 @@ MonoBehaviour:
   m_Name: Anim_Shieldman_Attack
   m_EditorClassIdentifier: Assembly-CSharp::DemonCastle.SpriteAnimData
   frames:
-  - {fileID: 21300000, guid: d90e885d472eecd4d8f2bc81e1f45d93, type: 3}
+  - {fileID: 21300000, guid: 7ff833dccae41f5449168db76545c1b0, type: 3}
   - {fileID: 21300000, guid: 87cc51bebf9e2574089ccfd2ffbab4eb, type: 3}
+  - {fileID: 21300000, guid: 278d59008e2f3e44ea600e931933bca7, type: 3}
   - {fileID: 21300000, guid: ecede77b973923745a31e952e051276a, type: 3}
+  - {fileID: 21300000, guid: a46130325232c5944b7876fabaa564af, type: 3}
   - {fileID: 21300000, guid: 3e80270b922c8584e85894459d45faad, type: 3}
   - {fileID: 21300000, guid: 0f0b6cb1585dbc5489441309a694176a, type: 3}
   - {fileID: 21300000, guid: d89446a7fc7dc5d468e2f0a51b05f50e, type: 3}
+  - {fileID: 21300000, guid: 924351e5860aba244896c4193107bd65, type: 3}
   - {fileID: 21300000, guid: e1a3ab680c1220f41bd307f022f33fc5, type: 3}
   - {fileID: 21300000, guid: e7582a1685aba824c8aa23c09804a1e9, type: 3}
-  - {fileID: 21300000, guid: 165231bf705a5f549984e0ad46abb9ed, type: 3}
-  - {fileID: 21300000, guid: 95e421e9e93244d49884814412882997, type: 3}
-  - {fileID: 21300000, guid: 3cf8ac4ff7214f346b3465a311fec1ae, type: 3}
-  - {fileID: 21300000, guid: 84cec3f1edda372489c751882f11052c, type: 3}
-  - {fileID: 21300000, guid: 5233d3f1cc8ca494b8036cb01087692f, type: 3}
-  - {fileID: 21300000, guid: dd6cc9cd7933eb84fb58278c0bc35085, type: 3}
-  - {fileID: 21300000, guid: 5ae450c90215bb94fa58dcbc30f70d11, type: 3}
-  - {fileID: 21300000, guid: c8b7fc7d409063e4d930ab5ad3962acd, type: 3}
+  - {fileID: 21300000, guid: 05143707422ba9b43a45359e55dbc418, type: 3}
+  - {fileID: 21300000, guid: 0f0b6cb1585dbc5489441309a694176a, type: 3}
+  - {fileID: 21300000, guid: 3e80270b922c8584e85894459d45faad, type: 3}
+  - {fileID: 21300000, guid: af6e8345113ade443b8bb869d59662bb, type: 3}
+  - {fileID: 21300000, guid: 7ff833dccae41f5449168db76545c1b0, type: 3}
   fps: 16
   loop: 0
-  eventFrame: 7
+  eventFrame: 8

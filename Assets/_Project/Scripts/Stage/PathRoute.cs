@@ -34,6 +34,22 @@ namespace DemonCastle
             return d;
         }
 
+        // 길 시작점에서 p와 가장 가까운 길 위 지점까지, 길을 따라 잰 거리 (누가 더 앞에 있는지 비교할 때)
+        public float DistanceAlong(Vector2 p)
+        {
+            float best = float.MaxValue, at = 0f, walked = 0f;
+            for (int i = 0; i < points.Length - 1; i++)
+            {
+                Vector2 a = points[i].position;
+                Vector2 ab = (Vector2)points[i + 1].position - a;
+                float t = ab.sqrMagnitude > 0f ? Mathf.Clamp01(Vector2.Dot(p - a, ab) / ab.sqrMagnitude) : 0f;
+                float d = Vector2.Distance(p, a + ab * t);
+                if (d < best) { best = d; at = walked + ab.magnitude * t; }
+                walked += ab.magnitude;
+            }
+            return at;
+        }
+
         void OnDrawGizmos()
         {
             if (points == null) return;

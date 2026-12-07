@@ -13,15 +13,11 @@ MonoBehaviour:
   m_Name: Anim_Shieldman_WalkDown
   m_EditorClassIdentifier: Assembly-CSharp::DemonCastle.SpriteAnimData
   frames:
-  - {fileID: 21300000, guid: 32665965c7422e5439b263c6f3a6e352, type: 3}
-  - {fileID: 21300000, guid: a414adbae9836914a936b8ee12a685b4, type: 3}
-  - {fileID: 21300000, guid: 917c1512736797949907d4034dc6ed99, type: 3}
-  - {fileID: 21300000, guid: 308b98cdda4b66e42a1c45afa835f086, type: 3}
-  - {fileID: 21300000, guid: 3f4599e23f8499d479b83c2fe3b63c5b, type: 3}
-  - {fileID: 21300000, guid: b1d9a0f9a8f5a1b47901b1fade00d3aa, type: 3}
-  - {fileID: 21300000, guid: 092301aaca4470f409361e424916000c, type: 3}
-  - {fileID: 21300000, guid: 1d5eec51e98e1e74bac76a0d5dd112ac, type: 3}
-  - {fileID: 21300000, guid: 46cc422aa7d0e3b49a0be2b6a49b845e, type: 3}
+  - {fileID: 21300000, guid: 37f72e4c5d2c8bf45a90ac7abdcab981, type: 3}
+  - {fileID: 21300000, guid: 30dfc205ae089254fa29509a1fe6d79c, type: 3}
+  - {fileID: 21300000, guid: bf5f0a9a5270e7b40975f1feb8ca2852, type: 3}
+  - {fileID: 21300000, guid: 61087a8c60e724648abb18805d3ace84, type: 3}
+  - {fileID: 21300000, guid: 2ffe26d6a3ba5ca40ad7dfb983f3ddf5, type: 3}
   - {fileID: 21300000, guid: 09d79a1cc4f4c5948a1714f2148f783c, type: 3}
   - {fileID: 21300000, guid: 460eb904c553f3849b3b075a3bfd4ec0, type: 3}
   - {fileID: 21300000, guid: e38065931c427be48b3cead51068b877, type: 3}
@@ -29,6 +25,8 @@ MonoBehaviour:
   - {fileID: 21300000, guid: df2bd4bd9c6daef48b954880d89c6bd9, type: 3}
   - {fileID: 21300000, guid: 46bfe438770d4d3499686412e9309782, type: 3}
   - {fileID: 21300000, guid: 31273e917659a3644b6ba2a54a44a810, type: 3}
-  fps: 29.520294
+  - {fileID: 21300000, guid: ea94cd3d6302be64594ab129e815a12a, type: 3}
+  - {fileID: 21300000, guid: a6b9185adddd1d940b26ee6a657dac92, type: 3}
+  fps: 27.362751
   loop: 1
   eventFrame: -1

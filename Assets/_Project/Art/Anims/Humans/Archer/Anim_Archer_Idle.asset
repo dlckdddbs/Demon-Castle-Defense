@@ -13,7 +13,7 @@ MonoBehaviour:
   m_Name: Anim_Archer_Idle
   m_EditorClassIdentifier: Assembly-CSharp::DemonCastle.SpriteAnimData
   frames:
-  - {fileID: 21300000, guid: 703d6d199fa09144ca80bc2ed9e54f73, type: 3}
+  - {fileID: 21300000, guid: d54dc6b1b4f02df4091e942ce76875e9, type: 3}
   fps: 1
   loop: 1
   eventFrame: -1

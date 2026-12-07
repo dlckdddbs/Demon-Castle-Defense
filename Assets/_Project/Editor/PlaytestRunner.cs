@@ -35,6 +35,10 @@ namespace DemonCastle.EditorTools
         [MenuItem("Tools/자동 플레이 테스트/궁수로 막기 (실제 타워)")]
         static void MenuArchers() => Begin("archers", false);
 
+        // 골렘 제단을 슬롯마다 옮겨 가며 인간 8명씩 보내고, 붙는 거리·방향·화살을 Console에 기록 (웨이브 없음)
+        [MenuItem("Tools/자동 플레이 테스트/골렘 전투 (자리 바꿔 가며)")]
+        static void MenuGolemLab() => Begin("golemlab", false);
+
         // 사진은 프로젝트 폴더 Temp/sizes_100.png, Temp/sizes_85.png
         [MenuItem("Tools/자동 플레이 테스트/새 화풍 크기 비교 (사진 2장)")]
         static void MenuSizes() => Begin("sizes", false);
@@ -57,7 +61,7 @@ namespace DemonCastle.EditorTools
             SessionState.SetString(PlaytestDriver.ModeKey, mode);
             SessionState.SetBool(BatchKey, batch);
             SessionState.SetInt(ErrorKey, 0);
-            SessionState.SetFloat(DeadlineKey, (float)EditorApplication.timeSinceStartup + 300f);
+            SessionState.SetFloat(DeadlineKey, (float)EditorApplication.timeSinceStartup + (mode == "golemlab" ? 1500f : 300f));
             EditorSceneManager.OpenScene(GameScene, OpenSceneMode.Single);
             EditorApplication.EnterPlaymode();
         }

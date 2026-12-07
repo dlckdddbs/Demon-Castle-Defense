@@ -16,7 +16,7 @@ MonoBehaviour:
   displayName: "\uBC29\uD328\uBCD1"
   maxHp: 55
   armor: 3
-  moveSpeed: 0.65
+  moveSpeed: 0.45
   castleDamage: 1
   goldReward: 8
   ranged: 0

@@ -1,0 +1,30 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 670ae63cdbe7bab4793503b4f8c33a18, type: 3}
+  m_Name: Anim_Archer_WalkUp
+  m_EditorClassIdentifier: Assembly-CSharp::DemonCastle.SpriteAnimData
+  frames:
+  - {fileID: 21300000, guid: b8258ffe694b136428d083901a47c11a, type: 3}
+  - {fileID: 21300000, guid: fce24ba0a9ad15540933e9bb1a6e3a76, type: 3}
+  - {fileID: 21300000, guid: e80687f23ec68ac479aeb23dd66fc173, type: 3}
+  - {fileID: 21300000, guid: 3a34d461904ac05438fb4d30cb973ddd, type: 3}
+  - {fileID: 21300000, guid: bd9a5938da1238d43adcb9a2cff5c066, type: 3}
+  - {fileID: 21300000, guid: 2ef74f01dbff6c24dbd7c9b3e605f292, type: 3}
+  - {fileID: 21300000, guid: e90ddba0153a823459045813238ce919, type: 3}
+  - {fileID: 21300000, guid: 3982870646b36ee41afb30912d4ab707, type: 3}
+  - {fileID: 21300000, guid: bd24a1a13e35cf64d90de83eeb61145b, type: 3}
+  - {fileID: 21300000, guid: 42960c6494e843943b5a2c6a91615235, type: 3}
+  - {fileID: 21300000, guid: 47169d090b5764e4c911ec4bf8713064, type: 3}
+  - {fileID: 21300000, guid: a838e85327d18614d83f4440ac5ae217, type: 3}
+  fps: 33.29312
+  loop: 1
+  eventFrame: -1

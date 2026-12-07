@@ -18,17 +18,22 @@ namespace DemonCastle.EditorTools
     // 새 화풍 테스트 배경(넓은 1갈래 U자 길): "배경 맵 적용 (테스트: 넓은 1갈래 길)" / -executeMethod ...MapBuilder.BuildTest
     // 새 화풍 예시 배경(숲 4갈래): "배경 맵 적용 (새 화풍 예시: 숲 4갈래)" / -executeMethod ...MapBuilder.BuildForest4
     //   타워 자리는 각 배경 좌표로 옮겨지고 개수도 맞춘다. 원래 배경으로 돌아갈 때는 "타워 자리 기본 배치로 되돌리기"를 쓴다.
+    // S자 길 배경(1갈래, 지금 쓰는 배경): "배경 맵 적용 (S자 길)" / -executeMethod ...MapBuilder.BuildSRoad
+    //   그림 = GPT 35번(1678x937)을 1920x1080으로 늘리고 색 보정(길 채도·밝기, 풀 채도·밝기 낮춤). 성은 아직 그림이 없어서
+    //   인간은 오른쪽 화면 밖까지 걸어간 뒤 성에 도착한 것으로 친다. 성 자리(오른쪽 끝 x 7.6~10, y -3.7~1.0)는 비워 둠.
     public static class MapBuilder
     {
         const string BackgroundPath = "Assets/_Project/Art/Maps/Stage01_Background.png";
         const string TestBackgroundPath = "Assets/_Project/Art/Maps/StageTest_Background.png";   // 1672x941 원본을 1920x1080으로 확대
         const string Forest4BackgroundPath = "Assets/_Project/Art/Maps/StageForest4_Background.png";   // 2752x1536 원본을 1920x1080으로 줄이고 워터마크 제거
+        const string SRoadBackgroundPath = "Assets/_Project/Art/Maps/StageSRoad_Background.png";   // 1678x937 원본을 1920x1080으로 확대 + 색 보정
         const string SlotMarkerPath = "Assets/_Project/Art/Maps/Slot_StoneCircle.png";
         const string MapPrefab = "Assets/_Project/Prefabs/Stage01_Map.prefab";
         const string StagePath = "Assets/_Project/Data/Stages/Stage_01.asset";
         const float BackgroundPpu = 1920f / 20f;    // 그림 가로 = 화면 20칸
         const float SlotMarkerPpu = 1672f / 20f;    // 돌 원은 예전 배경(1672px = 20칸) 크기 그대로
         const float RouteWidth = 0.8f;              // 흙길 폭 (칸)
+        const float SRoadWidth = 1.45f;             // S자 길 흙길 폭 (칸, 그림에서 잰 중앙값)
 
         static readonly Vector2[] TopRoute =
         {
@@ -130,7 +135,32 @@ namespace DemonCastle.EditorTools
 
         static readonly Vector2 ForestGate = new(8.8f, -0.05f);
 
-        enum Layout { Stage1, Test, Forest4 }
+        // ---------- S자 길 배경: 왼쪽 위에서 들어와 S자로 두 번 꺾인 뒤 오른쪽 화면 밖(성)으로 ----------
+        //   좌표는 그림의 흙길 가운데를 자동으로 따라가서 뽑았다 (양 끝은 화면 밖).
+        static readonly Vector2[] SRoadRoute =
+        {
+            new(-10.4f, 2.74f), new(-9.96f, 2.74f), new(-9.55f, 2.77f), new(-9.31f, 2.75f), new(-8.97f, 2.66f), new(-8.13f, 2.37f),
+            new(-6.59f, 2.25f), new(-5.52f, 2.32f), new(-3.07f, 2.83f), new(-2.54f, 2.9f), new(-1.65f, 2.96f), new(-1f, 2.88f),
+            new(-0.6f, 2.79f), new(-0.1f, 2.6f), new(0.37f, 2.33f), new(0.59f, 2.13f), new(0.77f, 1.9f), new(0.91f, 1.64f),
+            new(1f, 1.36f), new(1f, 1.13f), new(0.95f, 0.96f), new(0.82f, 0.7f), new(0.64f, 0.45f), new(0.34f, 0.17f),
+            new(-0.08f, -0.06f), new(-1.75f, -0.68f), new(-2.23f, -0.91f), new(-2.48f, -1.08f), new(-2.7f, -1.27f), new(-2.87f, -1.51f),
+            new(-3.04f, -1.83f), new(-3.09f, -2.06f), new(-3.06f, -2.29f), new(-2.96f, -2.5f), new(-2.72f, -2.84f), new(-2.59f, -2.96f),
+            new(-2.34f, -3.11f), new(-1.67f, -3.34f), new(-1.08f, -3.42f), new(-0.66f, -3.42f), new(0.1f, -3.32f), new(0.74f, -3.17f),
+            new(1.19f, -3.02f), new(1.62f, -2.82f), new(3.02f, -2.02f), new(3.82f, -1.63f), new(4.44f, -1.44f), new(5.03f, -1.35f),
+            new(5.45f, -1.35f), new(6.1f, -1.44f), new(7.87f, -1.95f), new(8.51f, -2.08f), new(9.22f, -2.15f), new(9.94f, -2.17f),
+            new(10.4f, -2.18f),
+        };
+
+        // 풀밭 10곳 (Docs/ArtRefs/map_slots_s_road.png 의 번호 순서). 4·6번이 길을 가장 많이 덮고, 골렘 제단은 3·5·8번이 좋다.
+        static readonly Vector2[] SRoadSlots =
+        {
+            new(-7.4f, 0.45f), new(-5.6f, 3.6f), new(2.3f, 2.3f), new(-2.5f, 0.6f), new(-4.4f, -1.2f),
+            new(1.7f, -1.1f), new(1.85f, -4.7f), new(4.8f, 0f), new(6.9f, -0.25f), new(6.4f, -3.45f),
+        };
+
+        static readonly Vector2 SRoadGate = new(10.4f, -2.18f);
+
+        enum Layout { Stage1, Test, Forest4, SRoad }
 
         [MenuItem("Tools/배경 맵 적용 (스테이지 1)")]
         public static void Build() => Apply(false, Layout.Stage1);
@@ -146,9 +176,18 @@ namespace DemonCastle.EditorTools
         [MenuItem("Tools/배경 맵 적용 (새 화풍 예시: 숲 4갈래)")]
         public static void BuildForest4() => Apply(true, Layout.Forest4);
 
+        [MenuItem("Tools/배경 맵 적용 (S자 길)")]
+        public static void BuildSRoad() => Apply(true, Layout.SRoad);
+
         static void Apply(bool resetSlots, Layout layout)
         {
-            string path = layout == Layout.Test ? TestBackgroundPath : layout == Layout.Forest4 ? Forest4BackgroundPath : BackgroundPath;
+            string path = layout switch
+            {
+                Layout.Test => TestBackgroundPath,
+                Layout.Forest4 => Forest4BackgroundPath,
+                Layout.SRoad => SRoadBackgroundPath,
+                _ => BackgroundPath,
+            };
             Sprite background = ImportSprite(path, BackgroundPpu, 2048);
             Sprite marker = ImportSprite(SlotMarkerPath, SlotMarkerPpu, 256);
             UpdateMap(background, marker, resetSlots, layout);
@@ -203,16 +242,23 @@ namespace DemonCastle.EditorTools
             SetActive(root.transform, "PathVisual", false);
             SetActive(root.transform, "SpawnFlag", false);
             Transform castle = root.transform.Find("Castle");
-            castle.localPosition = layout == Layout.Test ? TestGate : layout == Layout.Forest4 ? ForestGate : CastleGate;
+            castle.localPosition = layout switch
+            {
+                Layout.Test => TestGate,
+                Layout.Forest4 => ForestGate,
+                Layout.SRoad => SRoadGate,
+                _ => CastleGate,
+            };
             foreach (Transform child in castle) child.gameObject.SetActive(false);
 
-            // 길: 스테이지 1 = 2개, 테스트 = 1개, 숲 = 4개. 이번 배치에 없는 길 오브젝트는 지운다.
+            // 길: 스테이지 1 = 2개, 테스트 = 1개, 숲 = 4개, S자 = 1개. 이번 배치에 없는 길 오브젝트는 지운다.
             Transform oldRoute = root.transform.Find("Route");
             if (oldRoute) oldRoute.name = "Route1_Top";
             Transform t = root.transform;
             map.routes = layout switch
             {
                 Layout.Test => new[] { MakeRoute(t, "Route1_Top", TestRoute) },
+                Layout.SRoad => new[] { MakeRoute(t, "Route1_SRoad", SRoadRoute, SRoadWidth) },
                 Layout.Forest4 => new[]
                 {
                     MakeRoute(t, "Route1_Left", Join(ForestLeftIn, ForestUpper, ForestTail)),
@@ -226,7 +272,13 @@ namespace DemonCastle.EditorTools
                 if (System.Array.IndexOf(map.routes, r) < 0) Object.DestroyImmediate(r.gameObject);
 
             // 타워 자리: 돌 원 표시 + 마우스를 올리면 밝아지는 테두리
-            Vector2[] defaults = layout == Layout.Test ? TestSlots : layout == Layout.Forest4 ? ForestSlots : DefaultSlots;
+            Vector2[] defaults = layout switch
+            {
+                Layout.Test => TestSlots,
+                Layout.Forest4 => ForestSlots,
+                Layout.SRoad => SRoadSlots,
+                _ => DefaultSlots,
+            };
             BuildSlot[] slots = root.GetComponentsInChildren<BuildSlot>(true);
             if (resetSlots && slots.Length > 0)
             {
@@ -278,7 +330,7 @@ namespace DemonCastle.EditorTools
             if (t) t.gameObject.SetActive(active);
         }
 
-        static PathRoute MakeRoute(Transform root, string name, Vector2[] points)
+        static PathRoute MakeRoute(Transform root, string name, Vector2[] points, float width = RouteWidth)
         {
             Transform t = root.Find(name);
             if (t == null) t = SB.Child(root, name);
@@ -286,7 +338,7 @@ namespace DemonCastle.EditorTools
 
             var route = t.GetComponent<PathRoute>();
             if (route == null) route = t.gameObject.AddComponent<PathRoute>();
-            route.width = RouteWidth;
+            route.width = width;
             route.points = new Transform[points.Length];
             for (int i = 0; i < points.Length; i++)
             {
@@ -297,7 +349,7 @@ namespace DemonCastle.EditorTools
             return route;
         }
 
-        // 웨이브 1 = 위 굴, 2 = 아래 굴, 3부터 양쪽 (-1 = 한 명씩 번갈아). 테스트 배경은 길이 하나라 모두 0.
+        // 웨이브 1 = 위 굴, 2 = 아래 굴, 3부터 양쪽 (-1 = 한 명씩 번갈아). 테스트·S자 배경은 길이 하나라 모두 0.
         // 숲 4갈래: 1 = 왼쪽 위, 2 = 위·다리, 3 = 4갈래 번갈아 + 아래, 4부터 4갈래 번갈아.
         static void AssignWaveRoutes(Layout layout)
         {
@@ -322,7 +374,7 @@ namespace DemonCastle.EditorTools
                 };
             for (int w = 0; w < stage.waves.Count; w++)
             {
-                int[] routes = layout == Layout.Test ? new[] { 0 } : w < plan.Count ? plan[w] : new[] { -1 };
+                int[] routes = layout == Layout.Test || layout == Layout.SRoad ? new[] { 0 } : w < plan.Count ? plan[w] : new[] { -1 };
                 List<SpawnGroup> groups = stage.waves[w].groups;
                 for (int g = 0; g < groups.Count; g++) groups[g].route = routes[Mathf.Min(g, routes.Length - 1)];
             }
