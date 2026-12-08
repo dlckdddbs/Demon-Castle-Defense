@@ -13,11 +13,19 @@ namespace DemonCastle
         public virtual float Range => Data.range;
         protected StageManager Stage => StageManager.Instance;
 
+        // 탑 밑 그림자 (빈 자리 돌 원 대신 땅에 붙어 보이게). 모든 탑 그림의 바닥은 슬롯 중심 아래 0.36칸.
+        [Header("땅 그림자")]
+        [SerializeField] Vector2 shadowSize = new Vector2(1.15f, 0.4f);
+        [SerializeField] float shadowY = -0.27f;
+        [SerializeField, Range(0f, 1f)] float shadowAlpha = 0.35f;
+
         public virtual void Init(TowerData data, BuildSlot slot)
         {
             Data = data;
             Slot = slot;
             Level = 1;
+            SpriteRenderer shadow = FxSprites.AddShadow(transform, shadowSize, shadowAlpha);
+            shadow.transform.localPosition = new Vector3(0f, shadowY, 0f);
         }
     }
 }

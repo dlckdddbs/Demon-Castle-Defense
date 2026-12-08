@@ -15,6 +15,13 @@ namespace DemonCastle
         public bool IsEmpty => Tower == null;
 
         bool selected, hovered;
+        SpriteRenderer marker;   // 빈 자리 표시 돌 원 (자식 "Base")
+
+        void Awake()
+        {
+            Transform t = transform.Find("Base");
+            if (t != null) marker = t.GetComponent<SpriteRenderer>();
+        }
 
         public void SetSelected(bool value) { selected = value; RefreshRing(); }
 
@@ -26,11 +33,13 @@ namespace DemonCastle
             if (ring) ring.color = selected ? selectedColor : hovered ? hoverColor : idleColor;
         }
 
-        // 타워가 서면 빈 슬롯 표시(빛나는 테두리)를 끈다. 제물로 타워가 사라지면 null로 다시 켠다(3단계).
+        // 타워가 서면 빈 슬롯 표시(빛나는 테두리와 돌 원)를 끈다. 타워 밑에는 타워가 그림자를 깐다(TowerBase).
+        // 제물로 타워가 사라지면 null로 다시 켠다(3단계).
         public void SetTower(TowerBase tower)
         {
             Tower = tower;
             if (ring) ring.enabled = tower == null;
+            if (marker) marker.enabled = tower == null;
         }
 
 #if UNITY_EDITOR

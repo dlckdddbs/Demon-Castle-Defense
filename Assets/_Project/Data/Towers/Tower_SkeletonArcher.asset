@@ -27,5 +27,12 @@ MonoBehaviour:
   summonInterval: 5
   maxSummons: 2
   respawnDelay: 12
+  summonMoveSpeed: 1.8
+  aoeRadius: 0.8
+  slowPercent: 0.3
+  slowDuration: 2
+  summonHp: 120
+  blockCount: 3
+  summonAttackInterval: 1
   icon: {fileID: 21300000, guid: 6eb80b100580de94ca0900f27cfa6ded, type: 3}
   placeholderColor: {r: 0.9098039, g: 0.8862745, b: 0.8156863, a: 1}

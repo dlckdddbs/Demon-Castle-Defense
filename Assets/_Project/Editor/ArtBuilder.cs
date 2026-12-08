@@ -30,9 +30,11 @@ namespace DemonCastle.EditorTools
         static readonly Vector2 ArcherMuzzle = new Vector2(0.387f, 0.322f);
 
         // 망루 그림 기준 배치 (타워 중심 = 슬롯 중심)
+        //   망루 = 새 화풍 GPT 그림 (Tools/cut_tower.ps1, 122x177px = 1080p 화면에서 약 92x133px).
+        //   나무 바닥은 망루 바닥에서 0.70~1.36칸 (난간 포함), 가운데 1.10칸 → 발은 바닥 앞쪽 1.02칸에 세운다.
         const float BuildingBottom = -0.36f;     // 망루 바닥 (배경의 돌 원 아래쪽 테두리쯤)
-        const float ArcherFeetY = 0.40f;          // 망루 위 나무 바닥 (= 망루 바닥 + 0.76)
-        const float ArcherSpacing = 0.23f;        // 가운데에서 좌우로
+        const float ArcherFeetY = 0.66f;          // 망루 위 나무 바닥 (= 망루 바닥 + 1.02)
+        const float ArcherSpacing = 0.22f;        // 가운데에서 좌우로 (나무 바닥 폭 ±0.43칸 안)
 
         [MenuItem("Tools/그림 적용 (에테르 AI)")]
         public static void Build()
