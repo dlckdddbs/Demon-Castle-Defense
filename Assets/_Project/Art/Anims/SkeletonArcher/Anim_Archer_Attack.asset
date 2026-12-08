@@ -25,6 +25,9 @@ MonoBehaviour:
   - {fileID: 21300000, guid: 62ec659205973924789bf9981c8d0431, type: 3}
   - {fileID: 21300000, guid: 0f34fdc539ce9f34fbb67ab4dc63a70a, type: 3}
   - {fileID: 21300000, guid: 17c02d0e1d759e94aab10ae01a4c0d30, type: 3}
+  - {fileID: 21300000, guid: 0a663bbe55075a74dacc5add4505633d, type: 3}
+  - {fileID: 21300000, guid: 7bc471c1c0a63844baac61af65dd1a40, type: 3}
+  - {fileID: 21300000, guid: 0b969cb6f261b4f45a0fd0cceddf294e, type: 3}
   fps: 16
   loop: 0
-  eventFrame: 7
+  eventFrame: 10

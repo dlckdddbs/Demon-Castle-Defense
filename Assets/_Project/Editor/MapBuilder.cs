@@ -26,7 +26,7 @@ namespace DemonCastle.EditorTools
         const string BackgroundPath = "Assets/_Project/Art/Maps/Stage01_Background.png";
         const string TestBackgroundPath = "Assets/_Project/Art/Maps/StageTest_Background.png";   // 1672x941 원본을 1920x1080으로 확대
         const string Forest4BackgroundPath = "Assets/_Project/Art/Maps/StageForest4_Background.png";   // 2752x1536 원본을 1920x1080으로 줄이고 워터마크 제거
-        const string SRoadBackgroundPath = "Assets/_Project/Art/Maps/StageSRoad_Background.png";   // 1678x937 원본을 1920x1080으로 확대 + 색 보정
+        const string SRoadBackgroundPath = "Assets/_Project/Art/Maps/StageSRoad_Background.png";   // 제미나이 2720x1530 원본을 1920x1080으로 줄이고 로고 제거 (Tools/road_touchup/gemini_background.ps1, 12/8)
         const string SlotMarkerPath = "Assets/_Project/Art/Maps/Slot_StoneCircle.png";
         const string MapPrefab = "Assets/_Project/Prefabs/Stage01_Map.prefab";
         const string StagePath = "Assets/_Project/Data/Stages/Stage_01.asset";

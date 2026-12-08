@@ -50,7 +50,7 @@ TextureImporter:
   spriteExtrude: 1
   spriteMeshType: 1
   alignment: 9
-  spritePivot: {x: 0.415, y: 0.011}
+  spritePivot: {x: 0.357, y: 0.03}
   spritePixelsToUnits: 128
   spriteBorder: {x: 0, y: 0, z: 0, w: 0}
   spriteGenerateFallbackPhysicsShape: 1
@@ -129,10 +129,10 @@ TextureImporter:
       name: Archer_Idle_11_0
       rect:
         serializedVersion: 2
-        x: 10
+        x: 1
         y: 0
-        width: 52
-        height: 64
+        width: 54
+        height: 60
       alignment: 0
       pivot: {x: 0, y: 0}
       border: {x: 0, y: 0, z: 0, w: 0}

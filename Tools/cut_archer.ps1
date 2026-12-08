@@ -1,4 +1,6 @@
-﻿# Sheet cutter for the skeleton archer tower (step 0 + 1).
+﻿# OLD pixel-art skeleton archer (do not run for the current art: it would overwrite the 12/8 new-style archer and tower).
+#   New style: Tools\cut_skeleton_archer.ps1 (archer) + Tools\cut_tower.ps1 (tower).
+# Sheet cutter for the skeleton archer tower (step 0 + 1).
 # - Cuts 6x6 Aether sheets into frames, keeps the main body (removes detached pieces such as the flying arrow),
 #   aligns every frame on one shared canvas (feet on the bottom), shrinks to 2x on-screen size (PPU 128 in Unity).
 # - Pulls the flying arrow out of a release frame as the projectile sprite.

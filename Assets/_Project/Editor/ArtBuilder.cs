@@ -11,7 +11,8 @@ namespace DemonCastle.EditorTools
 {
     // 에테르 AI 그림 적용.
     //   Art/Sprites, Art/Anims의 PNG는 화면 크기의 2배로 저장되어 있다(1칸 = 64px → PPU 128).
-    //   시트 자르기(정렬·날아가는 화살 분리)는 저장소의 Tools/cut_archer.ps1 (다운로드 폴더 원본 → Art 폴더)로 미리 한다.
+    //   시트 자르기는 저장소의 Tools/cut_skeleton_archer.ps1 (해골 궁수, 12/8 새 화풍)과 Tools/cut_tower.ps1 (망루)로 미리 한다.
+    //   (옛 도트 궁수·화살은 Tools/cut_archer.ps1. 화살 그림 Projectile_Arrow.png는 아직 그때 것)
     //   - 건설 메뉴 아이콘
     //   - 해골 궁수 타워 = 망루 + 궁수 2명(대기/공격 애니메이션, 각자 쏨)
     //   - 화살 그림
@@ -25,16 +26,23 @@ namespace DemonCastle.EditorTools
         const string ArrowPrefab = "Assets/_Project/Prefabs/Arrow.prefab";
         const string GameScene = "Assets/_Project/Scenes/Game.unity";
 
-        // cut_archer.ps1 출력값: 궁수 프레임 안에서 발 가운데 위치, 화살이 나가는 위치(활을 당겼을 때 화살촉)
-        static readonly Vector2 ArcherPivot = new Vector2(0.415f, 0.011f);
-        static readonly Vector2 ArcherMuzzle = new Vector2(0.387f, 0.322f);
+        // Tools/cut_skeleton_archer.ps1 출력값 (12/8 새 화풍 해골 궁수, 1080p에서 키 42px):
+        //   궁수 프레임 안에서 발 가운데 위치(서 있기·쏘기 같은 캔버스), 화살이 나가는 위치(가장 당긴 화살촉, 발 기준 칸)
+        static readonly Vector2 ArcherPivot = new Vector2(0.357f, 0.030f);
+        static readonly Vector2 ArcherMuzzle = new Vector2(0.238f, 0.258f);
 
         // 망루 그림 기준 배치 (타워 중심 = 슬롯 중심)
-        //   망루 = 새 화풍 GPT 그림 (Tools/cut_tower.ps1, 122x177px = 1080p 화면에서 약 92x133px).
-        //   나무 바닥은 망루 바닥에서 0.70~1.36칸 (난간 포함), 가운데 1.10칸 → 발은 바닥 앞쪽 1.02칸에 세운다.
+        //   망루 = 새 화풍 GPT 그림 "정면 해골 망루" (12/8 킹덤 러쉬 분석 뒤 새 8장 규칙, 다운로드 타워 만들기\5_망루_GPT정면.png,
+        //   Tools/cut_tower.ps1 -width 142 -centerBase -purple -front -warm -warmLift 0 -warmGain 0.78,
+        //   144x170px = 1080p에서 건물 폭 약 103px, 키 약 98px). 돌 기초 가운데가 그림 가운데.
+        //   나무 바닥은 망루 바닥에서 0.73~0.87칸으로 얇다 → 발을 바닥 앞 끝보다 낮게 세워서 앞 난간이 허리 아래를 가리게 한다
+        //   (바닥 위에 세우면 거의 전신이 난간 위로 올라와 난간에 붙은 것처럼 보임).
+        //   Tower_ArcherTower_Front.png = 나무 바닥보다 앞(아래)의 앞 난간만 오린 것 → 궁수 위에 그린다.
+        //   왼쪽 궁수가 뒤(조금 위), 오른쪽이 앞.
         const float BuildingBottom = -0.36f;     // 망루 바닥 (배경의 돌 원 아래쪽 테두리쯤)
-        const float ArcherFeetY = 0.66f;          // 망루 위 나무 바닥 (= 망루 바닥 + 1.02)
-        const float ArcherSpacing = 0.22f;        // 가운데에서 좌우로 (나무 바닥 폭 ±0.43칸 안)
+        const float ArcherScale = 1f;            // 바닥이 좁으면 줄인다 (화살 나가는 위치도 같이 줄어든다)
+        static readonly Vector2 ArcherLFeet = new Vector2(-0.15f, BuildingBottom + 0.66f);
+        static readonly Vector2 ArcherRFeet = new Vector2(0.15f, BuildingBottom + 0.62f);
 
         [MenuItem("Tools/그림 적용 (에테르 AI)")]
         public static void Build()
@@ -92,8 +100,8 @@ namespace DemonCastle.EditorTools
 
         static void MakeArcherAnims(out SpriteAnimData idle, out SpriteAnimData attack)
         {
-            idle = Anim("Anim_Archer_Idle", "Archer_Idle_", 8f, true, -1);
-            attack = Anim("Anim_Archer_Attack", "Archer_Attack_", 16f, false, 7);   // 7번 = 시위를 놓는 프레임
+            idle = Anim("Anim_Archer_Idle", "Archer_Idle_", 12f, true, -1);           // 28장 = 숨 한 번 2.3초
+            attack = Anim("Anim_Archer_Attack", "Archer_Attack_", 16f, false, 10);   // 15장 0.94초, 10번 = 시위를 놓는 프레임
         }
 
         static SpriteAnimData Anim(string assetName, string framePrefix, float fps, bool loop, int eventFrame)
@@ -165,18 +173,27 @@ namespace DemonCastle.EditorTools
             SB.AddSprite(root.transform, "Building", Load("Tower_ArcherTower"), new Vector2(0f, BuildingBottom), Vector2.one, Color.white, 0);
             tower.archers = new[]
             {
-                MakeArcher(root.transform, "ArcherL", -ArcherSpacing, true, idle, attack),
-                MakeArcher(root.transform, "ArcherR", ArcherSpacing, false, idle, attack),
+                MakeArcher(root.transform, "ArcherL", ArcherLFeet, 1, true, idle, attack),
+                MakeArcher(root.transform, "ArcherR", ArcherRFeet, 2, false, idle, attack),
             };
+            Sprite front = Load("Tower_ArcherTower_Front");
+            if (front) SB.AddSprite(root.transform, "BuildingFront", front, new Vector2(0f, BuildingBottom), Vector2.one, Color.white, 3);
+
+            // 땅 그림자: 기본값(1.15 x 0.4칸)은 돌 기초(폭 약 0.97칸)에 거의 가려져서, 기초 옆과 아래로 보이게 넓힌다
+            var so = new SerializedObject(tower);
+            so.FindProperty("shadowSize").vector2Value = new Vector2(1.45f, 0.5f);
+            so.FindProperty("shadowY").floatValue = BuildingBottom + 0.03f;
+            so.FindProperty("shadowAlpha").floatValue = 0.4f;
+            so.ApplyModifiedPropertiesWithoutUndo();
             if (tower.arrowPrefab == null) tower.arrowPrefab = AssetDatabase.LoadAssetAtPath<Projectile>(ArrowPrefab);
 
             PrefabUtility.SaveAsPrefabAsset(root, ArcherPrefab);
             PrefabUtility.UnloadPrefabContents(root);
         }
 
-        static TowerArcher MakeArcher(Transform parent, string name, float x, bool faceLeft, SpriteAnimData idle, SpriteAnimData attack)
+        static TowerArcher MakeArcher(Transform parent, string name, Vector2 feet, int order, bool faceLeft, SpriteAnimData idle, SpriteAnimData attack)
         {
-            SpriteRenderer sr = SB.AddSprite(parent, name, idle.frames[0], new Vector2(x, ArcherFeetY), Vector2.one, Color.white, 1);
+            SpriteRenderer sr = SB.AddSprite(parent, name, idle.frames[0], feet, Vector2.one * ArcherScale, Color.white, order);
             sr.flipX = faceLeft;   // 처음엔 바깥쪽을 보고 서 있다
             var animator = sr.gameObject.AddComponent<SpriteAnimator>();
             animator.startAnim = idle;
@@ -184,7 +201,7 @@ namespace DemonCastle.EditorTools
             archer.body = animator;
             archer.idle = idle;
             archer.attack = attack;
-            archer.muzzleOffset = ArcherMuzzle;
+            archer.muzzleOffset = ArcherMuzzle * ArcherScale;   // 월드 좌표라 크기만큼 줄인다
             return archer;
         }
 

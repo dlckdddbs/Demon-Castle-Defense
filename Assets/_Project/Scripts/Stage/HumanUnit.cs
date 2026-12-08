@@ -68,6 +68,14 @@ namespace DemonCastle
         const float BarHeight = 0.045f;
         const float FlinchTime = 0.1f;
 
+        // 인간 그림 크기 배율 (12/8 사용자 결정: 화면 키 42px → 약 45px).
+        // 그림만 키우지 않고, 그림에서 재는 값(무기 닿는 거리, 그림자, 체력바 높이, 화살 나가는 곳, 싸우는 인간 비켜 걷기 범위)도 같이 키운다.
+        public const float ArtScale = 1.07f;
+
+        // 걸음 박자 (12/8 시험): Ether 걷기 그림은 보폭이 짧아서, 발이 안 미끄러지는 박자로는 종종걸음처럼 빠르다.
+        // 1 = 발이 땅에 딱 붙는 박자, 0.75 = 25% 느리게 (대신 발이 조금 앞으로 미끄러짐). 되돌리려면 1로.
+        public const float WalkTempo = 0.75f;
+
         void Awake()
         {
             if (anim != null)
@@ -94,8 +102,8 @@ namespace DemonCastle
             {
                 // 그림은 발이 기준점: 길 위에 서 있고, 체력바는 머리 위
                 baseColor = Color.white;
-                body.transform.localScale = Vector3.one;
-                float top = data.walk.frames[0].bounds.max.y;
+                body.transform.localScale = Vector3.one * ArtScale;
+                float top = data.walk.frames[0].bounds.max.y * ArtScale;
                 hpBar.localPosition = new Vector3(0f, top + 0.08f, 0f);
                 aimHeight = top * 0.5f;
                 Facing = WalkFacing.Side;
@@ -118,10 +126,10 @@ namespace DemonCastle
             Reach = 0.3f;
             if (animated && data.attack != null)
                 foreach (Sprite s in data.attack.frames)
-                    if (s != null) Reach = Mathf.Max(Reach, s.bounds.max.x);
-            // 그림자는 그림 키에 맞춘다 (키 0.6칸 = 예전 58px 유닛 기준 크기, 42px 새 화풍은 그만큼 작게)
+                    if (s != null) Reach = Mathf.Max(Reach, s.bounds.max.x * ArtScale);
+            // 그림자는 그림 키에 맞춘다 (키 0.6칸 = 예전 58px 유닛 기준 크기, 새 화풍은 그만큼 작게)
             Vector2 shadowSize = animated
-                ? new Vector2(0.48f, 0.17f) * Mathf.Clamp(data.walk.frames[0].bounds.max.y / 0.6f, 0.6f, 1f)
+                ? new Vector2(0.48f, 0.17f) * Mathf.Clamp(data.walk.frames[0].bounds.max.y * ArtScale / 0.6f, 0.6f, 1f)
                 : new Vector2(0.4f, 0.14f);
             shadow = FxSprites.AddShadow(transform, shadowSize, 0.32f);
             SetupHpBar();
@@ -149,7 +157,10 @@ namespace DemonCastle
 
             TickFlinch();
             TickSlow();
-            if (animated) anim.speed = 1f - SlowPercent;
+            // 걷기 fps는 "이동 속도 / 그림 보폭"으로 정해져 있다(HumanBuilder). 그림을 ArtScale배 키우면 보폭도 그만큼 길어지므로
+            // 걷기만 그만큼 늦춰야 발이 땅에서 미끄러지지 않는다. 거기에 걸음 박자(WalkTempo)를 곱한다.
+            // 공격은 박자(피해 프레임)를 지키려고 그대로 둔다.
+            if (animated) anim.speed = (1f - SlowPercent) * (IsWalkClip(anim.Current) ? WalkTempo / ArtScale : 1f);
             if (Blocker != null && !Blocker.IsAlive) ReleaseBlock(Blocker);
             if (!attacking)
             {
@@ -209,6 +220,8 @@ namespace DemonCastle
             if (Facing == WalkFacing.Down && Data.walkDown != null) return Data.walkDown;
             return Data.walk;
         }
+
+        bool IsWalkClip(SpriteAnimData clip) => clip != null && (clip == Data.walk || clip == Data.walkUp || clip == Data.walkDown);
 
         // 걷기끼리 바뀔 때는 한 바퀴 중 같은 위치(박자)에서 이어서 재생한다
         void PlayWalk(SpriteAnimData clip)
@@ -300,12 +313,12 @@ namespace DemonCastle
             }
             if (golem == null) { detourGolem = null; return Vector2.zero; }
 
-            // 비킬 것들을 옆축 구간 [아래, 위]로 모은다 (골렘 몸: 가로 0.62, 세로 0.34 / 싸우는 인간: 0.3, 0.16)
+            // 비킬 것들을 옆축 구간 [아래, 위]로 모은다 (골렘 몸: 가로 0.62, 세로 0.34 / 싸우는 인간: 0.3, 0.16 × 그림 배율)
             detourSpans.Clear();
             float alongMin = float.MaxValue, alongMax = float.MinValue;
             AddSpan(golem.transform.position, 0.62f, 0.34f);
             foreach (HumanUnit h in golem.Blocked)
-                if (h != null && h != this && h.IsAlive) AddSpan(h.transform.position, 0.3f, 0.16f);
+                if (h != null && h != this && h.IsAlive) AddSpan(h.transform.position, 0.3f * ArtScale, 0.16f * ArtScale);
 
             void AddSpan(Vector2 p, float rx, float ry)
             {
@@ -457,7 +470,7 @@ namespace DemonCastle
             if (Data.ranged && arrowPrefab != null)
             {
                 float dir = body.flipX ? -1f : 1f;
-                Vector3 from = transform.position + new Vector3(bowOffset.x * dir, bowOffset.y, 0f);
+                Vector3 from = transform.position + new Vector3(bowOffset.x * dir, bowOffset.y, 0f) * ArtScale;
                 Instantiate(arrowPrefab, from, Quaternion.identity).LaunchAt(foe, Data.attackDamage, dir);
             }
             else
