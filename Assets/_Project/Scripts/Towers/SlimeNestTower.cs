@@ -14,6 +14,7 @@ namespace DemonCastle
         public Vector2 mouthOffset = new Vector2(0.1f, 0.25f);   // 타워 중심 기준 둥지 입 위치
 
         public Vector2 GuardPoint { get; private set; }
+        public float BlastRadius => Data.aoeRadius + UpgradeBonus(TowerUpgradeStat.BlastRadius);
 
         readonly List<SlimeUnit> slimes = new List<SlimeUnit>();
         float timer;

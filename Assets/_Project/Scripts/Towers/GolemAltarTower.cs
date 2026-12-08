@@ -19,6 +19,7 @@ namespace DemonCastle
 
         public Vector2 RallyPoint { get; private set; }
         public GolemUnit Golem => golem;
+        public int SummonHp => Data.summonHp + Mathf.RoundToInt(UpgradeBonus(TowerUpgradeStat.SummonHp));
 
         GolemUnit golem;
         float timer;
@@ -68,6 +69,11 @@ namespace DemonCastle
             if (golem != g) return;
             golem = null;
             timer = Data.respawnDelay;
+        }
+
+        protected override void OnUpgraded()
+        {
+            if (golem != null) golem.RefreshMaxHp();
         }
 
         // 수정 → 방어 지점 빛줄기 + 도착 지점의 빛 (0.5초 동안 가늘어지며 사라짐)

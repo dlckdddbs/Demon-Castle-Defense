@@ -21,6 +21,16 @@ MonoBehaviour:
   prefab: {fileID: 1036705797156109015, guid: a01b0bd917ab7764cbc8a293d0a6192f, type: 3}
   buildCost: 90
   upgradeCosts: 5000000078000000aa000000
+  goldUpgrade:
+    displayName: "\uAC15\uD654 \uC8FC\uBA39"
+    stat: 0
+    bonus: 5
+  equipmentUpgrade:
+    displayName: "\uBC29\uD328 \uACE8\uB818"
+    stat: 3
+    bonus: 60
+  upgradeEquipment: {fileID: 11400000, guid: 9491facb85fb28f42b0568abe2448218, type: 2}
+  upgradeEquipmentCount: 3
   range: 2.5
   attackInterval: 1.2
   damage: 10

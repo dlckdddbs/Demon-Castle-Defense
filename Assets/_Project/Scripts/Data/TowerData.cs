@@ -1,10 +1,23 @@
+using System;
 using UnityEngine;
 
 namespace DemonCastle
 {
     public enum TowerRole { Attack, Summon }
+    public enum TowerUpgradePath { Gold, Equipment }
+    public enum TowerUpgradeStat { Damage, Range, BlastRadius, SummonHp }
 
-    // 몬스터 타워 (기획서 4.2, 13.1 TowerData). 진화·장착·제물은 3~4단계에서 추가.
+    [Serializable]
+    public class TowerUpgradeData
+    {
+        public string displayName;
+        public TowerUpgradeStat stat;
+        [Min(0f)] public float bonus;
+
+        public bool IsConfigured => !string.IsNullOrWhiteSpace(displayName) && bonus > 0f;
+    }
+
+    // 몬스터 타워의 기본 능력과 분기별 강화 설정.
     [CreateAssetMenu(menuName = "DemonCastle/Tower", fileName = "Tower_")]
     public class TowerData : ScriptableObject
     {
@@ -14,7 +27,13 @@ namespace DemonCastle
         public TowerRole role;
         public TowerBase prefab;   // 비어 있으면 건설 메뉴에서 잠김("2단계")으로 보인다
         [Min(0)] public int buildCost = 70;
-        public int[] upgradeCosts = { 60, 90, 130 };   // Lv2, Lv3(진화 선택), Lv4
+        public int[] upgradeCosts = { 60, 90, 130 };   // 각 레벨에서 다음 단계로 올릴 때 드는 골드
+
+        [Header("강화 분기")]
+        public TowerUpgradeData goldUpgrade;
+        public TowerUpgradeData equipmentUpgrade;
+        public EquipmentData upgradeEquipment;
+        [Min(1)] public int upgradeEquipmentCount = 3;
 
         [Header("공격형")]
         [Min(0f)] public float range = 3.5f;           // 칸
@@ -39,5 +58,23 @@ namespace DemonCastle
         [Header("그림")]
         public Sprite icon;                         // 건설 메뉴 아이콘. 없으면 placeholderColor 원으로
         public Color placeholderColor = Color.white;
+
+        public int MaxLevel => 1 + (upgradeCosts?.Length ?? 0);
+        public int EquipmentUpgradeCost => Mathf.Max(1, upgradeEquipmentCount);
+
+        public int GetGoldUpgradeCost(int level) =>
+            level >= 1 && level < MaxLevel ? Mathf.Max(0, upgradeCosts[level - 1]) : 0;
+
+        public TowerUpgradeData GetUpgrade(TowerUpgradePath path, int level)
+        {
+            if (level < 1 || level >= MaxLevel) return null;
+            TowerUpgradeData upgrade = path switch
+            {
+                TowerUpgradePath.Gold => goldUpgrade,
+                TowerUpgradePath.Equipment when level >= 2 && upgradeEquipment != null => equipmentUpgrade,
+                _ => null
+            };
+            return upgrade != null && upgrade.IsConfigured ? upgrade : null;
+        }
     }
 }

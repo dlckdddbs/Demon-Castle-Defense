@@ -188,18 +188,19 @@ namespace DemonCastle
             if (exploded) return;
             exploded = true;
             StageManager stage = StageManager.Instance;
-            if (stage == null || stage.IsOver) return;
+            if (stage == null || stage.IsOver || nest == null) return;
 
             Vector2 center = transform.position;
-            float r2 = data.aoeRadius * data.aoeRadius;
+            float radius = nest.BlastRadius;
+            float radiusSquared = radius * radius;
             int hits = 0;
             // 피해로 인간이 죽으면 목록이 바뀌므로 복사해서 돈다
             foreach (HumanUnit h in new List<HumanUnit>(stage.Humans))
             {
                 if (h == null || !h.IsAlive) continue;
-                if (((Vector2)h.transform.position - center).sqrMagnitude > r2) continue;
+                if (((Vector2)h.transform.position - center).sqrMagnitude > radiusSquared) continue;
                 h.ApplySlow(data.slowPercent, data.slowDuration);
-                h.TakeDamage(data.damage);
+                h.TakeDamage(nest.Damage);
                 hits++;
             }
             Exploded?.Invoke(hits);

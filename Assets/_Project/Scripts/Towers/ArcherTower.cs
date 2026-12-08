@@ -4,7 +4,7 @@ namespace DemonCastle
 {
     // 해골 궁수 타워 (기획서 4.1~4.3): 망루 위에 궁수 2명이 서 있다.
     // 궁수는 각자 사거리 안에서 성에 가장 가까운 인간을 노려 따로 쏜다 (TowerArcher).
-    // 공격력·공격 간격·사거리는 TowerData 값을 궁수 한 명 기준으로 쓴다.
+    // 공격력·공격 간격·사거리는 궁수 한 명 기준이다.
     public class ArcherTower : TowerBase
     {
         public TowerArcher[] archers;
@@ -20,7 +20,7 @@ namespace DemonCastle
         public void Shoot(Vector2 from, HumanUnit target)
         {
             Projectile arrow = Instantiate(arrowPrefab, from, Quaternion.identity);
-            arrow.Launch(target, Data.damage);
+            arrow.Launch(target, Damage);
         }
 
         public bool IsValidTarget(HumanUnit h, Vector2 origin) =>

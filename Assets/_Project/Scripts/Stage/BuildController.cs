@@ -3,13 +3,12 @@ using UnityEngine.InputSystem;
 
 namespace DemonCastle
 {
-    // 슬롯 선택 → 건설 메뉴 / 사거리 표시를 잇는다.
-    //   빈 슬롯: 원형 건설 메뉴 (버튼에 마우스를 올리면 사거리 미리보기, 기획서 11.2)
-    //   타워가 선 슬롯: 사거리 원만 표시 (3단계에서 오른쪽 아래 패널이 붙는다)
+    // 빈 슬롯의 건설 메뉴, 타워 설명, 설치된 타워의 강화 분기를 연결한다.
     public class BuildController : MonoBehaviour
     {
         public WorldClickInput input;
         public BuildMenuView menu;
+        public TowerActionsView towerActions;
         public Sprite rangeFillSprite;
         public Sprite rangeRingSprite;
         public Color rangeFillColor = new Color(1f, 0.95f, 0.6f, 0.12f);
@@ -26,6 +25,11 @@ namespace DemonCastle
             menu.OptionChosen += OnOptionChosen;
             menu.OptionHovered += OnOptionHovered;
             stage.Changed += OnStageChanged;
+            if (towerActions)
+            {
+                towerActions.UpgradeChosen += OnUpgradeChosen;
+                towerActions.Hide();
+            }
             CreateRangeIndicator();
             menu.Hide();
         }
@@ -35,19 +39,23 @@ namespace DemonCastle
             if (input) input.SelectionChanged -= OnSelectionChanged;
             if (menu) { menu.OptionChosen -= OnOptionChosen; menu.OptionHovered -= OnOptionHovered; }
             if (stage) stage.Changed -= OnStageChanged;
+            if (towerActions) towerActions.UpgradeChosen -= OnUpgradeChosen;
         }
 
         void Update()
         {
             var kb = Keyboard.current;
-            if (kb != null && kb.escapeKey.wasPressedThisFrame) input.Select(null);
+            if (kb != null && kb.escapeKey.wasPressedThisFrame) CloseSelection();
         }
+
+        void CloseSelection() => input.Select(null);
 
         void OnSelectionChanged(BuildSlot slot)
         {
             current = slot;
             HideRange();
-            if (slot == null || stage.IsOver) { menu.Hide(); return; }
+            if (towerActions) towerActions.Hide();
+            if (slot == null || stage.IsOver || stage.State == StageState.ReviveOffer) { menu.Hide(); return; }
 
             if (slot.IsEmpty)
             {
@@ -56,15 +64,21 @@ namespace DemonCastle
             else
             {
                 menu.Hide();
-                ShowRange(slot.transform.position, slot.Tower.Range);
+                ShowSelectedTower();
             }
         }
 
         void OnOptionHovered(TowerData data)
         {
             if (current == null || !current.IsEmpty) return;
-            if (data == null) HideRange();
-            else ShowRange(current.transform.position, data.range);
+            if (data == null)
+            {
+                if (towerActions) towerActions.HideTooltip();
+                HideRange();
+                return;
+            }
+            if (towerActions) towerActions.ShowBuildTooltip(data, menu.ring);
+            ShowRange(current.transform.position, data.range);
         }
 
         void OnOptionChosen(TowerData data)
@@ -75,13 +89,25 @@ namespace DemonCastle
                 menu.ShakeOption(data);   // 골드 부족
                 return;
             }
-            input.Select(null);
+            CloseSelection();
+        }
+
+        void OnUpgradeChosen(TowerUpgradePath path)
+        {
+            if (current != null) stage.TryUpgrade(current.Tower, path);
         }
 
         void OnStageChanged()
         {
-            if (stage.IsOver) { input.Select(null); return; }
+            if (stage.IsOver || stage.State == StageState.ReviveOffer) { CloseSelection(); return; }
             if (menu.IsOpen) menu.Refresh(stage.Gold);
+            if (current != null && !current.IsEmpty) ShowSelectedTower();
+        }
+
+        void ShowSelectedTower()
+        {
+            ShowRange(current.transform.position, current.Tower.Range);
+            if (towerActions) towerActions.ShowUpgrades(current.Tower, stage, input.cam);
         }
 
         void CreateRangeIndicator()

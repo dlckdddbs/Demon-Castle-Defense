@@ -35,7 +35,7 @@ namespace DemonCastle
         public int Gold { get; private set; }
         public int WaveIndex { get; private set; }   // 지금까지 시작한 웨이브 수 (0 = 시작 전)
         public int WaveCount => Stage.waves.Count;
-        public int LootCount { get; private set; }   // 임시 가방 합계 (4단계에서 채움)
+        public int LootCount { get; private set; }   // 이번 판에 획득한 미사용 장비 합계
         public bool IsOver => State == StageState.Victory || State == StageState.Defeat;
 
         // 지금 맵 위에 살아 있는 인간들 (타워 조준용)
@@ -49,6 +49,7 @@ namespace DemonCastle
         public event Action Changed;
 
         readonly List<HumanUnit> humans = new List<HumanUnit>();
+        readonly Dictionary<EquipmentData, int> equipment = new Dictionary<EquipmentData, int>();
         Transform unitsRoot;
         int spawningGroups;
 
@@ -132,8 +133,16 @@ namespace DemonCastle
             if (killed)
             {
                 Kills++;
-                AddGold(unit.Data.goldReward);
+                Gold += unit.Data.goldReward;
                 Popup("+" + unit.Data.goldReward, unit.transform.position + Vector3.up * 0.3f, goldPopupColor);
+                EquipmentData item = unit.Data.dropItem;
+                float chance = unit.Data.dropChance;
+                if (item != null && (chance >= 1f || UnityEngine.Random.value < chance))
+                {
+                    equipment[item] = GetEquipmentCount(item) + 1;
+                    LootCount++;
+                    Popup(item.displayName + " +1", unit.transform.position + Vector3.up * 0.65f, item.placeholderColor);
+                }
             }
             else
             {
@@ -160,6 +169,38 @@ namespace DemonCastle
             tower.Init(data, slot);
             slot.SetTower(tower);
             GameEvents.Track(GameEvents.TowerBuild, "tower=" + data.id + " slot=" + slot.name + " wave=" + WaveIndex);
+            Changed?.Invoke();
+            return true;
+        }
+
+        public int GetEquipmentCount(EquipmentData item) =>
+            item != null && equipment.TryGetValue(item, out int count) ? count : 0;
+
+        public bool CanUpgrade(TowerBase tower, TowerUpgradePath path)
+        {
+            if (State != StageState.Prep && State != StageState.Wave) return false;
+            if (tower == null || tower.Slot == null || tower.Slot.Tower != tower) return false;
+            TowerData data = tower.Data;
+            if (data.GetUpgrade(path, tower.Level) == null) return false;
+
+            return path == TowerUpgradePath.Gold
+                ? Gold >= data.GetGoldUpgradeCost(tower.Level)
+                : GetEquipmentCount(data.upgradeEquipment) >= data.EquipmentUpgradeCost;
+        }
+
+        public bool TryUpgrade(TowerBase tower, TowerUpgradePath path)
+        {
+            if (!CanUpgrade(tower, path)) return false;
+            TowerData data = tower.Data;
+            int level = tower.Level;
+            if (path == TowerUpgradePath.Gold) Gold -= data.GetGoldUpgradeCost(level);
+            else
+            {
+                equipment[data.upgradeEquipment] -= data.EquipmentUpgradeCost;
+                LootCount -= data.EquipmentUpgradeCost;
+            }
+
+            tower.ApplyUpgrade(data.GetUpgrade(path, level));
             Changed?.Invoke();
             return true;
         }

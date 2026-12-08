@@ -33,7 +33,7 @@ namespace DemonCastle
 
         readonly List<HumanUnit> blocked = new List<HumanUnit>();
         GolemAltarTower altar;
-        int maxHp, damage, blockCount;
+        int maxHp, blockCount;
         float attackInterval, cooldown, flinch;
         bool punching, appearing;
         HumanUnit punchTarget;
@@ -63,7 +63,7 @@ namespace DemonCastle
         void HitHuman(HumanUnit target)
         {
             HitSpark.Spawn(target.AimPoint + new Vector3(0f, -0.05f, 0f), HitSpark.Punch, 0.5f);
-            target.TakeDamage(damage);
+            target.TakeDamage(altar.Damage);
         }
 
         void OnAnimFinished(SpriteAnimData clip)
@@ -76,9 +76,8 @@ namespace DemonCastle
         public void Init(GolemAltarTower owner, TowerData data)
         {
             altar = owner;
-            maxHp = data.summonHp;
+            maxHp = altar.SummonHp;
             Hp = maxHp;
-            damage = data.damage;
             blockCount = data.blockCount;
             attackInterval = data.summonAttackInterval;
             cooldown = 0.5f;
@@ -89,6 +88,15 @@ namespace DemonCastle
             SetupHpBar();
             UpdateHpBar();
             StartCoroutine(Appear());
+        }
+
+        public void RefreshMaxHp()
+        {
+            if (!IsAlive) return;
+            int previousMaxHp = maxHp;
+            maxHp = altar.SummonHp;
+            Hp = Mathf.Clamp(Hp + maxHp - previousMaxHp, 1, maxHp);
+            UpdateHpBar();
         }
 
         // 체력바: 얇고 작게, 처음엔 숨겼다가 맞으면 보인다. 막대 전체를 한 덩어리로 정렬한다

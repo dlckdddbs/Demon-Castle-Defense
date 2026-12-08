@@ -14,13 +14,21 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::DemonCastle.TowerData
   id: skeleton_archer
   displayName: "\uD574\uACE8 \uAD81\uC218"
-  description: "\uC77C\uC815 \uC2DC\uAC04\uB9C8\uB2E4 \uD654\uC0B4\uC744 \uC3DC\uB2E4.
-    Lv3\uC5D0\uC11C \uC5F0\uC0AC\uD615\uACFC \uAD00\uD1B5\uD615 \uC911 \uD558\uB098\uB97C
-    \uACE0\uB978\uB2E4."
+  description: "\uD574\uACE8 \uAD81\uC218 \uB450 \uBA85\uC774 \uC131\uC5D0 \uAC00\uAE4C\uC6B4 \uC778\uAC04\uC744 \uAC01\uAC01 \uB178\uB824 \uD654\uC0B4\uC744 \uC3DC\uB2E4."
   role: 0
   prefab: {fileID: 6986485371073536527, guid: 78444b6783db14643b70f561a268b251, type: 3}
   buildCost: 70
   upgradeCosts: 3c0000006400000096000000
+  goldUpgrade:
+    displayName: "\uAC15\uD654 \uD654\uC0B4"
+    stat: 0
+    bonus: 4
+  equipmentUpgrade:
+    displayName: "\uAC15\uCCA0 \uD65C\uB300"
+    stat: 1
+    bonus: 1
+  upgradeEquipment: {fileID: 11400000, guid: 9491facb85fb28f42b0568abe2448218, type: 2}
+  upgradeEquipmentCount: 3
   range: 3.5
   attackInterval: 1.2
   damage: 8
