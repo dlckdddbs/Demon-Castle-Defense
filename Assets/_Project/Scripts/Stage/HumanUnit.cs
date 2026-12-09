@@ -68,9 +68,9 @@ namespace DemonCastle
         const float BarHeight = 0.045f;
         const float FlinchTime = 0.1f;
 
-        // 인간 그림 크기 배율 (12/8 사용자 결정: 화면 키 42px → 약 45px).
+        // 인간 그림 크기 배율 (12/8 사용자 결정: 화면 키 42px → 약 45px, 12/10: 1.1배 → 약 46px).
         // 그림만 키우지 않고, 그림에서 재는 값(무기 닿는 거리, 그림자, 체력바 높이, 화살 나가는 곳, 싸우는 인간 비켜 걷기 범위)도 같이 키운다.
-        public const float ArtScale = 1.07f;
+        public const float ArtScale = 1.1f;
 
         // 걸음 박자 (12/8 시험): Ether 걷기 그림은 보폭이 짧아서, 발이 안 미끄러지는 박자로는 종종걸음처럼 빠르다.
         // 1 = 발이 땅에 딱 붙는 박자, 0.75 = 25% 느리게 (대신 발이 조금 앞으로 미끄러짐). 되돌리려면 1로.
