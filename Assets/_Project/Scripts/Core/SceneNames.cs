@@ -1,3 +1,5 @@
+using System.Collections.Generic;
+
 namespace DemonCastle
 {
     // Build Settings의 씬 이름. Login은 10강(게스트 로그인) 때 맨 앞에 추가한다.
@@ -12,5 +14,7 @@ namespace DemonCastle
     public static class StageSession
     {
         public static StageData Current;
+        // 로비에서 확정한 방어 덱 (기획서 3.1). 비어 있으면 스테이지 기본 타워로 (Game 씬을 바로 열 때·자동 테스트)
+        public static List<TowerData> Deck;
     }
 }

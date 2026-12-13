@@ -7,7 +7,8 @@ namespace DemonCastle
     // 골렘 제단이 부른 골렘 (기획서 v2.1 골렘): 길 위 고정 지점에 서서 인간을 blockCount명까지 막고 한 명씩 주먹으로 때린다.
     // 쓰러지면 막혀 있던 인간이 다시 걷고, 제단이 respawnDelay 뒤에 다시 부른다.
     // 주먹은 공격 시트(내려찍기)로, 시트가 없으면 몸을 앞으로 내밀었다 돌아오는 움직임으로 대신한다.
-    public class GolemUnit : MonoBehaviour
+    // 웨이브가 끝나면 (기획서 5.1) 옅어지며 사라지고, 제단이 곧바로 새 골렘(체력 가득)을 다시 부른다.
+    public class GolemUnit : MonoBehaviour, IWaveScoped
     {
         public static readonly List<GolemUnit> Active = new List<GolemUnit>();
 
@@ -78,8 +79,8 @@ namespace DemonCastle
             altar = owner;
             maxHp = altar.SummonHp;
             Hp = maxHp;
-            blockCount = data.blockCount;
-            attackInterval = data.summonAttackInterval;
+            blockCount = altar.BlockCount;
+            attackInterval = altar.PunchInterval;
             cooldown = 0.5f;
             IsAlive = true;
             bodyHome = body.transform.localPosition;
@@ -88,14 +89,26 @@ namespace DemonCastle
             SetupHpBar();
             UpdateHpBar();
             StartCoroutine(Appear());
+            WaveScope.Add(this);
         }
 
-        public void RefreshMaxHp()
+        void OnDestroy() => WaveScope.Remove(this);
+
+        public void EndWithWave()
+        {
+            if (!IsAlive) return;   // 이미 쓰러져 사라지는 중
+            Vanish(waveEnded: true);
+        }
+
+        // 강화·진화 직후: 체력(늘어난 만큼 회복), 막는 수, 주먹 간격을 다시 읽는다
+        public void RefreshStats()
         {
             if (!IsAlive) return;
             int previousMaxHp = maxHp;
             maxHp = altar.SummonHp;
             Hp = Mathf.Clamp(Hp + maxHp - previousMaxHp, 1, maxHp);
+            blockCount = altar.BlockCount;
+            attackInterval = altar.PunchInterval;
             UpdateHpBar();
         }
 
@@ -276,21 +289,22 @@ namespace DemonCastle
         public void TakeDamage(int amount)
         {
             if (!IsAlive) return;
-            Hp -= Mathf.Max(1, amount);
+            Hp -= Mathf.Max(1, Mathf.RoundToInt(amount * (altar != null ? altar.GolemDamageTaken : 1f)));
             flinch = FlinchTime;
             if (!hpBar.gameObject.activeSelf) hpBar.gameObject.SetActive(true);   // 처음 맞을 때부터 체력바를 보인다
             UpdateHpBar();
-            if (Hp <= 0) Die();
+            if (Hp <= 0) Vanish(waveEnded: false);
         }
 
-        void Die()
+        // 쓰러지거나(waveEnded false) 웨이브가 끝나서(true) 사라진다. 막혀 있던 인간은 다시 걷는다
+        void Vanish(bool waveEnded)
         {
             IsAlive = false;
             foreach (HumanUnit h in blocked)
                 if (h != null) h.ReleaseBlock(this);
             blocked.Clear();
             spots.Clear();
-            if (altar != null) altar.OnGolemDied(this);
+            if (altar != null) altar.OnGolemDied(this, waveEnded);
             StopAllCoroutines();
             body.transform.localPosition = bodyHome;
             StartCoroutine(FadeOut());

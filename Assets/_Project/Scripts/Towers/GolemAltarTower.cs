@@ -6,6 +6,7 @@ namespace DemonCastle
     // 골렘 제단 (기획서 v2.1): 제단에서 가장 가까운 길 위 지점(방어 지점)에 골렘을 소환한다.
     // 수정이 번쩍이는 순간 수정 → 방어 지점으로 소환 빛줄기를 쏘고, 그 자리에 골렘이 나타난다.
     // 골렘이 쓰러지면 respawnDelay 뒤에 다시 소환한다.
+    // 웨이브가 끝나면 골렘은 사라지고(WaveScope), 제단은 쿨다운을 비우고 곧바로 새 골렘을 부른다.
     public class GolemAltarTower : TowerBase
     {
         public SpriteAnimator body;
@@ -19,7 +20,10 @@ namespace DemonCastle
 
         public Vector2 RallyPoint { get; private set; }
         public GolemUnit Golem => golem;
-        public int SummonHp => Data.summonHp + Mathf.RoundToInt(UpgradeBonus(TowerUpgradeStat.SummonHp));
+        public int SummonHp => Mathf.RoundToInt((Data.summonHp + UpgradeBonus(TowerUpgradeStat.SummonHp)) * (Evolution?.summonHpMultiplier ?? 1f));
+        public int BlockCount => Data.blockCount + (Evolution?.blockBonus ?? 0);
+        public float PunchInterval => Data.summonAttackInterval * (Evolution?.intervalMultiplier ?? 1f);
+        public float GolemDamageTaken => Evolution?.summonDamageTakenMultiplier ?? 1f;   // 방패 골렘: 덜 아프다
 
         GolemUnit golem;
         float timer;
@@ -37,6 +41,7 @@ namespace DemonCastle
             RallyPoint = Stage.Map.ClosestPathPoint(transform.position, out _);
             body.Play(idle, true);
             timer = 0.3f;
+            Stage.WaveEnded += OnWaveEnded;
         }
 
         void Update()
@@ -64,16 +69,23 @@ namespace DemonCastle
             body.Play(idle, true);
         }
 
-        public void OnGolemDied(GolemUnit g)
+        // 쓰러지면 respawnDelay 뒤에, 웨이브 끝으로 사라지면 곧바로(WaveScope.ResummonDelay) 다시 부른다
+        public void OnGolemDied(GolemUnit g, bool waveEnded = false)
         {
             if (golem != g) return;
             golem = null;
-            timer = Data.respawnDelay;
+            timer = waveEnded ? WaveScope.ResummonDelay : Data.respawnDelay;
+        }
+
+        // 웨이브 끝: 골렘이 쓰러져 다시 부르기를 기다리던 중이어도 쿨다운을 비운다 (다음 웨이브는 새로 시작)
+        void OnWaveEnded()
+        {
+            if (golem == null && !summoning) timer = Mathf.Min(timer, WaveScope.ResummonDelay);
         }
 
         protected override void OnUpgraded()
         {
-            if (golem != null) golem.RefreshMaxHp();
+            if (golem != null) golem.RefreshStats();
         }
 
         // 수정 → 방어 지점 빛줄기 + 도착 지점의 빛 (0.5초 동안 가늘어지며 사라짐)
@@ -112,6 +124,7 @@ namespace DemonCastle
 
         void OnDestroy()
         {
+            if (StageManager.Instance != null) StageManager.Instance.WaveEnded -= OnWaveEnded;
             if (golem != null) golem.Dismiss();
         }
     }

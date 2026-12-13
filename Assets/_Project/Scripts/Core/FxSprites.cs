@@ -25,6 +25,58 @@ namespace DemonCastle
             return Mathf.Clamp01(Mathf.Max(cross, core));
         });
 
+        // 떨어지는 장비 아이콘 (그림 파일이 없을 때 쓰는 임시 그림). 방패 = 방패병의 빨간 둥근 방패, 나머지는 색 원.
+        // 화풍 규칙대로 얇은 어두운 보라갈색 테두리 + 2~3단 명암. 진짜 아이콘 그림이 생기면 EquipmentData.icon에 넣는다.
+        static readonly System.Collections.Generic.Dictionary<string, Sprite> equipmentIcons = new System.Collections.Generic.Dictionary<string, Sprite>();
+        static readonly Color Outline = new Color32(58, 36, 48, 255);
+
+        public static Sprite EquipmentIcon(string id, Color fallback)
+        {
+            string key = id ?? "";
+            if (equipmentIcons.TryGetValue(key, out Sprite cached) && cached != null) return cached;
+            Sprite s = key == "shield" ? MakeColor("FxEquip_shield", 64, ShieldPixel) : MakeColor("FxEquip_" + key, 64, (x, y) => DiscPixel(x, y, fallback));
+            equipmentIcons[key] = s;
+            return s;
+        }
+
+        static Color ShieldPixel(float x, float y)
+        {
+            float d = Mathf.Sqrt(x * x + y * y);
+            if (d > 1f) return Color.clear;
+            Color c;
+            // 굵은 테두리 → 쇠테(징 4개) → 빨간 판(위 왼쪽 밝게, 아래 어둡게) → 작은 쇠 돌기. 과녁처럼 보이지 않게 안쪽 줄은 없앴다
+            float ang = Mathf.Atan2(y, x) * Mathf.Rad2Deg;
+            bool rivet = d > 0.72f && d < 0.86f && Mathf.Abs(Mathf.DeltaAngle(ang, 45f + Mathf.Round((ang - 45f) / 90f) * 90f)) < 9f;
+            if (d > 0.88f) c = Outline;
+            else if (d > 0.7f) c = rivet ? Outline : y > -0.1f ? new Color32(206, 210, 218, 255) : new Color32(150, 155, 164, 255);   // 쇠테 (위가 밝게)
+            else if (d < 0.13f) c = (x + y) > 0f ? new Color32(236, 238, 242, 255) : new Color32(170, 174, 182, 255);                   // 가운데 쇠 돌기
+            else if (d > 0.62f) c = new Color32(140, 36, 32, 255);                                                                           // 판 가장자리 그늘
+            else c = (y - x) > 0.45f && d < 0.58f ? new Color32(226, 92, 76, 255) : (y < -0.25f ? new Color32(168, 44, 38, 255) : new Color32(200, 57, 47, 255));
+            c.a = Mathf.Clamp01((1f - d) * 32f);
+            return c;
+        }
+
+        static Color DiscPixel(float x, float y, Color fill)
+        {
+            float d = Mathf.Sqrt(x * x + y * y);
+            if (d > 1f) return Color.clear;
+            Color c = d > 0.84f ? Outline : (y - x) > 0.5f && d < 0.6f ? Color.Lerp(fill, Color.white, 0.35f) : y < -0.3f ? fill * 0.8f : fill;
+            c.a = Mathf.Clamp01((1f - d) * 32f);
+            return c;
+        }
+
+        static Sprite MakeColor(string name, int size, System.Func<float, float, Color> pixel)
+        {
+            var tex = new Texture2D(size, size, TextureFormat.RGBA32, false) { name = name, wrapMode = TextureWrapMode.Clamp, filterMode = FilterMode.Bilinear };
+            var px = new Color[size * size];
+            for (int j = 0; j < size; j++)
+                for (int i = 0; i < size; i++)
+                    px[j * size + i] = pixel((i + 0.5f) / size * 2f - 1f, (j + 0.5f) / size * 2f - 1f);
+            tex.SetPixels(px);
+            tex.Apply(false, true);
+            return Sprite.Create(tex, new Rect(0, 0, size, size), new Vector2(0.5f, 0.5f), size);
+        }
+
         // alpha(x, y): x, y는 -1~1 (그림 가운데 0)
         static Sprite Make(string name, int w, int h, System.Func<float, float, float> alpha)
         {

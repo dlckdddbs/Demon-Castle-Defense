@@ -1,0 +1,108 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 918835daf01c4494ba7b301ba9cf549a, type: 3}
+  m_Name: Tower_SpiderNest
+  m_EditorClassIdentifier: Assembly-CSharp::DemonCastle.TowerData
+  id: spider_nest
+  displayName: "\uAC70\uBBF8 \uB465\uC9C0"
+  description: "6\uCD08\uB9C8\uB2E4 \uAE38\uC5D0 \uAC70\uBBF8\uC904 \uD568\uC815\uC744
+    \uAE50\uB2E4 (\uCD5C\uB300 2\uAC1C). \uCC98\uC74C \uBC1F\uC740 \uC778\uAC04 3\uBA85\uC744
+    1.2\uCD08 \uB3D9\uC548 \uBB36\uB294\uB2E4."
+  role: 1
+  prefab: {fileID: 0}
+  buildCost: 95
+  upgradeCosts: 550000007d000000af000000
+  goldUpgrade:
+    displayName: "\uB113\uC740 \uAC70\uBBF8\uC904"
+    stat: 2
+    bonus: 0.2
+  equipmentUpgrade:
+    displayName: 
+    stat: 0
+    bonus: 0
+  upgradeEquipment: {fileID: 0}
+  upgradeEquipmentCount: 3
+  range: 3
+  attackInterval: 1.2
+  damage: 8
+  summonInterval: 6
+  maxSummons: 2
+  respawnDelay: 0
+  summonMoveSpeed: 1.8
+  aoeRadius: 0.8
+  slowPercent: 0.3
+  slowDuration: 2
+  summonHp: 120
+  blockCount: 3
+  summonAttackInterval: 1
+  ignoreArmor: 0
+  poisonDps: 0
+  poisonDuration: 0
+  damageTakenBonus: 0
+  bindDuration: 1.2
+  bindMaxTargets: 3
+  bindImmunity: 2
+  trapLifetime: 10
+  stackDamage: 0
+  maxStacks: 0
+  canSacrifice: 1
+  icon: {fileID: 0}
+  placeholderColor: {r: 0.41960785, g: 0.35686275, b: 0.4509804, a: 1}
+  evolutionA:
+    displayName: "\uB048\uB048\uC774"
+    description: "\uD568\uC815 3\uAC1C, \uC18D\uBC15 1.8\uCD08"
+    damageMultiplier: 1
+    intervalMultiplier: 1
+    rangeBonus: 0
+    ignoreArmor: 0
+    slowBonus: 0
+    slowDurationBonus: 0
+    poisonDps: 0
+    poisonDuration: 0
+    blockBonus: 0
+    summonHpMultiplier: 1
+    summonDamageTakenMultiplier: 1
+    blastRadiusBonus: 0
+  evolutionB:
+    displayName: "\uB3C5\uAC70\uBBF8"
+    description: "\uC18D\uBC15\uB41C \uC801\uC5D0\uAC8C \uCD08\uB2F9 4 \uB3C5"
+    damageMultiplier: 1
+    intervalMultiplier: 1
+    rangeBonus: 0
+    ignoreArmor: 0
+    slowBonus: 0
+    slowDurationBonus: 0
+    poisonDps: 0
+    poisonDuration: 0
+    blockBonus: 0
+    summonHpMultiplier: 1
+    summonDamageTakenMultiplier: 1
+    blastRadiusBonus: 0
+  equipmentMod:
+    displayName: "\uBC29\uD328 \uAC70\uBBF8\uC904"
+    description: "\uBC29\uD328\uB85C \uC5EE\uC740 \uB2E8\uB2E8\uD55C \uAC70\uBBF8\uC904.\n\uC18D\uBC15\uC774
+      \uD480\uB9B0 \uB4A4 \uBA74\uC5ED \uC2DC\uAC04 -50%"
+    damageMultiplier: 1
+    intervalMultiplier: 1
+    rangeBonus: 0
+    ignoreArmor: 0
+    slowBonus: 0
+    slowDurationBonus: 0
+    poisonDps: 0
+    poisonDuration: 0
+    blockBonus: 0
+    summonHpMultiplier: 1
+    summonDamageTakenMultiplier: 1
+    blastRadiusBonus: 0
+  modEquipment: {fileID: 11400000, guid: 9491facb85fb28f42b0568abe2448218, type: 2}
+  modUnlockCost: 10
+  modCost: 3

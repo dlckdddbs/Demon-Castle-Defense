@@ -28,6 +28,8 @@ namespace DemonCastle
             if (towerActions)
             {
                 towerActions.UpgradeChosen += OnUpgradeChosen;
+                towerActions.ModChosen += OnModChosen;
+                towerActions.SellChosen += OnSellChosen;
                 towerActions.Hide();
             }
             CreateRangeIndicator();
@@ -39,7 +41,7 @@ namespace DemonCastle
             if (input) input.SelectionChanged -= OnSelectionChanged;
             if (menu) { menu.OptionChosen -= OnOptionChosen; menu.OptionHovered -= OnOptionHovered; }
             if (stage) stage.Changed -= OnStageChanged;
-            if (towerActions) towerActions.UpgradeChosen -= OnUpgradeChosen;
+            if (towerActions) { towerActions.UpgradeChosen -= OnUpgradeChosen; towerActions.ModChosen -= OnModChosen; towerActions.SellChosen -= OnSellChosen; }
         }
 
         void Update()
@@ -59,7 +61,7 @@ namespace DemonCastle
 
             if (slot.IsEmpty)
             {
-                menu.Show(slot.transform.position, stage.Stage.towers, stage.Gold);
+                menu.Show(slot.transform.position, stage.Towers, stage.Gold);
             }
             else
             {
@@ -94,7 +96,25 @@ namespace DemonCastle
 
         void OnUpgradeChosen(TowerUpgradePath path)
         {
-            if (current != null) stage.TryUpgrade(current.Tower, path);
+            if (current == null || current.Tower == null) return;
+            // Lv3에서는 같은 두 버튼이 진화 A(왼쪽)·B(오른쪽)
+            if (current.Tower.CanEvolveNow) stage.TryEvolve(current.Tower, path == TowerUpgradePath.Gold ? 0 : 1);
+            else stage.TryUpgrade(current.Tower, path);
+        }
+
+        void OnSellChosen()
+        {
+            if (current == null || current.Tower == null) return;
+            if (stage.TrySell(current.Tower)) CloseSelection();
+        }
+
+        // Lv3 세 번째 갈래 C: 봉인돼 있으면 먼저 봉인 해제(장비 10), 풀려 있으면 장비 개조(장비 3)
+        void OnModChosen()
+        {
+            if (current == null || current.Tower == null) return;
+            TowerData data = current.Tower.Data;
+            if (!stage.IsModUnlocked(data)) stage.TryUnlockMod(data);
+            else stage.TryEquipMod(current.Tower);
         }
 
         void OnStageChanged()

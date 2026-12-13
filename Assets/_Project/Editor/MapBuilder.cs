@@ -12,21 +12,24 @@ namespace DemonCastle.EditorTools
     //
     // 타워 자리 옮기기: Stage01_Map 프리팹을 열고 Slots 아래 Slot01~ 을 이동 도구(W)로 끌면 된다.
     //   복제(Ctrl+D)로 늘리거나 지워도 StageMap이 자식 슬롯을 자동으로 모은다. 선택하면 궁수 사거리 원이 보인다.
-    //   "배경 맵 적용"은 옮긴 자리를 건드리지 않고, "타워 자리 기본 배치로 되돌리기"만 아래 기본 좌표로 되돌린다.
+    //   "타워 자리 기본 배치로 되돌리기"는 지금 깔린 배경의 기본 좌표로 되돌린다 (배경은 그대로).
     // 배치: -executeMethod DemonCastle.EditorTools.MapBuilder.BuildAndResetSlots
     //
     // 새 화풍 테스트 배경(넓은 1갈래 U자 길): "배경 맵 적용 (테스트: 넓은 1갈래 길)" / -executeMethod ...MapBuilder.BuildTest
     // 새 화풍 예시 배경(숲 4갈래): "배경 맵 적용 (새 화풍 예시: 숲 4갈래)" / -executeMethod ...MapBuilder.BuildForest4
     //   타워 자리는 각 배경 좌표로 옮겨지고 개수도 맞춘다. 원래 배경으로 돌아갈 때는 "타워 자리 기본 배치로 되돌리기"를 쓴다.
-    // S자 길 배경(1갈래, 지금 쓰는 배경): "배경 맵 적용 (S자 길)" / -executeMethod ...MapBuilder.BuildSRoad
+    // S자 길 배경(1갈래, 12/8~12/13에 쓴 배경): "배경 맵 적용 (S자 길)" / -executeMethod ...MapBuilder.BuildSRoad
     //   그림 = GPT 35번(1678x937)을 1920x1080으로 늘리고 색 보정(길 채도·밝기, 풀 채도·밝기 낮춤). 성은 아직 그림이 없어서
     //   인간은 오른쪽 화면 밖까지 걸어간 뒤 성에 도착한 것으로 친다. 성 자리(오른쪽 끝 x 7.6~10, y -3.7~1.0)는 비워 둠.
+    // 강·나무다리 배경(1갈래, 지금 쓰는 배경, 12/13 확정): "배경 맵 적용 (강 다리)" / -executeMethod ...MapBuilder.BuildRiver
+    //   왼쪽 위 나무 문 → 굽은 흙길 → 나무다리로 강을 건넘 → 오른쪽 아래 화면 밖(성). 탑 자리 10곳.
     public static class MapBuilder
     {
         const string BackgroundPath = "Assets/_Project/Art/Maps/Stage01_Background.png";
         const string TestBackgroundPath = "Assets/_Project/Art/Maps/StageTest_Background.png";   // 1672x941 원본을 1920x1080으로 확대
         const string Forest4BackgroundPath = "Assets/_Project/Art/Maps/StageForest4_Background.png";   // 2752x1536 원본을 1920x1080으로 줄이고 워터마크 제거
         const string SRoadBackgroundPath = "Assets/_Project/Art/Maps/StageSRoad_Background.png";   // 제미나이 2720x1530 원본을 1920x1080으로 줄이고 로고 제거 (Tools/road_touchup/gemini_background.ps1, 12/8)
+        const string RiverBackgroundPath = "Assets/_Project/Art/Maps/StageRiver_Background.png";   // 1670x941 원본을 1920x1080으로 확대 (Tools/road_touchup/river_background.ps1, 12/13)
         const string SlotMarkerPath = "Assets/_Project/Art/Maps/Slot_StoneCircle.png";
         const string MapPrefab = "Assets/_Project/Prefabs/Stage01_Map.prefab";
         const string StagePath = "Assets/_Project/Data/Stages/Stage_01.asset";
@@ -34,6 +37,7 @@ namespace DemonCastle.EditorTools
         const float SlotMarkerPpu = 1672f / 20f;    // 돌 원은 예전 배경(1672px = 20칸) 크기 그대로
         const float RouteWidth = 0.8f;              // 흙길 폭 (칸)
         const float SRoadWidth = 1.45f;             // S자 길 흙길 폭 (칸, 그림에서 잰 중앙값)
+        const float RiverWidth = 1.7f;              // 강 다리 배경 흙길 폭 (칸, 곧은 구간에서 잰 값)
 
         static readonly Vector2[] TopRoute =
         {
@@ -160,13 +164,59 @@ namespace DemonCastle.EditorTools
 
         static readonly Vector2 SRoadGate = new(10.4f, -2.18f);
 
-        enum Layout { Stage1, Test, Forest4, SRoad }
+        // ---------- 강·나무다리 배경: 왼쪽 위 나무 문 → 굽은 흙길 → 나무다리 → 오른쪽 아래 화면 밖(성) ----------
+        //   좌표는 그림의 흙길 가운데를 자동으로 따라가서 뽑았다 (12/10). 나무 문 아래(문 기둥 그림자가 길을 끊음)와
+        //   다리 위(나무색이라 길로 안 잡힘)만 손으로 찍었다. 다리 밖 경로 427/440곳이 길 안, 나머지는 문 그림자·다리 입구.
+        static readonly Vector2[] RiverRoute =
+        {
+            new(-10.42f, 4.72f), new(-10f, 4.53f), new(-9.27f, 4.27f), new(-8.54f, 3.96f), new(-7.92f, 3.59f), new(-7.38f, 3.23f),
+            new(-6.77f, 2.9f), new(-6.29f, 2.45f), new(-5.47f, 2.03f), new(-4.99f, 1.71f), new(-4.69f, 1.41f), new(-4.52f, 1.13f),
+            new(-4.44f, 0.89f), new(-4.36f, 0.31f), new(-4.28f, -0.02f), new(-4.23f, -0.18f), new(-4.11f, -0.39f), new(-3.89f, -0.65f),
+            new(-3.58f, -0.93f), new(-3.08f, -1.23f), new(-2.7f, -1.39f), new(-2.53f, -1.43f), new(-1.41f, -0.83f), new(1.35f, 0.47f),
+            new(2.19f, 0.42f), new(2.93f, 0.46f), new(3.49f, 0.29f), new(3.87f, 0.12f), new(4.16f, -0.05f), new(4.35f, -0.21f),
+            new(4.58f, -0.46f), new(4.71f, -0.67f), new(4.78f, -0.83f), new(4.82f, -1.08f), new(4.77f, -1.91f), new(4.81f, -2.24f),
+            new(4.94f, -2.55f), new(5.24f, -2.95f), new(5.49f, -3.18f), new(5.98f, -3.49f), new(6.96f, -3.96f), new(7.6f, -4.34f),
+            new(7.86f, -4.55f), new(8.22f, -4.9f), new(8.5f, -5.21f), new(8.75f, -5.54f), new(9.35f, -6.26f),
+        };
+
+        // 풀밭 10곳 (12/13). 모두 길 가운데에서 1.2~2.3칸, 탑 바닥·몸통 자리가 풀밭이고 폭포·바위·나무를 가리지 않는다.
+        //   1~4 = 나무 문 ~ 다리 왼쪽, 5~7 = 다리 양옆·오른쪽 굽이 안쪽 (7번이 길을 가장 많이 덮음), 8~10 = 내려가는 길 오른쪽.
+        static readonly Vector2[] RiverSlots =
+        {
+            new(-6.56f, 0.73f), new(-3.02f, 2.19f), new(-5.1f, -1.98f), new(-1.04f, -2.81f), new(1f, 1.6f),
+            new(3.12f, 1.67f), new(3.1f, -1.7f), new(5.6f, 1f), new(6.98f, -0.31f), new(8.2f, -3.2f),
+        };
+
+        static readonly Vector2 RiverGate = new(9.35f, -6.26f);
+
+        enum Layout { Stage1, Test, Forest4, SRoad, River }
+
+        static string BackgroundOf(Layout layout) => layout switch
+        {
+            Layout.Test => TestBackgroundPath,
+            Layout.Forest4 => Forest4BackgroundPath,
+            Layout.SRoad => SRoadBackgroundPath,
+            Layout.River => RiverBackgroundPath,
+            _ => BackgroundPath,
+        };
+
+        // 맵 프리팹에 지금 깔린 배경 그림으로 배치를 알아낸다
+        static Layout CurrentLayout()
+        {
+            var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(MapPrefab);
+            Transform art = prefab ? prefab.transform.Find("BackgroundArt") : null;
+            var sr = art ? art.GetComponent<SpriteRenderer>() : null;
+            string path = sr && sr.sprite ? AssetDatabase.GetAssetPath(sr.sprite) : "";
+            foreach (Layout layout in System.Enum.GetValues(typeof(Layout)))
+                if (BackgroundOf(layout) == path) return layout;
+            return Layout.Stage1;
+        }
 
         [MenuItem("Tools/배경 맵 적용 (스테이지 1)")]
         public static void Build() => Apply(false, Layout.Stage1);
 
         [MenuItem("Tools/타워 자리 기본 배치로 되돌리기")]
-        public static void ResetSlots() => Apply(true, Layout.Stage1);
+        public static void ResetSlots() => Apply(true, CurrentLayout());
 
         public static void BuildAndResetSlots() => Apply(true, Layout.Stage1);
 
@@ -179,16 +229,12 @@ namespace DemonCastle.EditorTools
         [MenuItem("Tools/배경 맵 적용 (S자 길)")]
         public static void BuildSRoad() => Apply(true, Layout.SRoad);
 
+        [MenuItem("Tools/배경 맵 적용 (강 다리)")]
+        public static void BuildRiver() => Apply(true, Layout.River);
+
         static void Apply(bool resetSlots, Layout layout)
         {
-            string path = layout switch
-            {
-                Layout.Test => TestBackgroundPath,
-                Layout.Forest4 => Forest4BackgroundPath,
-                Layout.SRoad => SRoadBackgroundPath,
-                _ => BackgroundPath,
-            };
-            Sprite background = ImportSprite(path, BackgroundPpu, 2048);
+            Sprite background = ImportSprite(BackgroundOf(layout), BackgroundPpu, 2048);
             Sprite marker = ImportSprite(SlotMarkerPath, SlotMarkerPpu, 256);
             UpdateMap(background, marker, resetSlots, layout);
             AssignWaveRoutes(layout);
@@ -247,11 +293,12 @@ namespace DemonCastle.EditorTools
                 Layout.Test => TestGate,
                 Layout.Forest4 => ForestGate,
                 Layout.SRoad => SRoadGate,
+                Layout.River => RiverGate,
                 _ => CastleGate,
             };
             foreach (Transform child in castle) child.gameObject.SetActive(false);
 
-            // 길: 스테이지 1 = 2개, 테스트 = 1개, 숲 = 4개, S자 = 1개. 이번 배치에 없는 길 오브젝트는 지운다.
+            // 길: 스테이지 1 = 2개, 테스트 = 1개, 숲 = 4개, S자·강 다리 = 1개. 이번 배치에 없는 길 오브젝트는 지운다.
             Transform oldRoute = root.transform.Find("Route");
             if (oldRoute) oldRoute.name = "Route1_Top";
             Transform t = root.transform;
@@ -259,6 +306,7 @@ namespace DemonCastle.EditorTools
             {
                 Layout.Test => new[] { MakeRoute(t, "Route1_Top", TestRoute) },
                 Layout.SRoad => new[] { MakeRoute(t, "Route1_SRoad", SRoadRoute, SRoadWidth) },
+                Layout.River => new[] { MakeRoute(t, "Route1_River", RiverRoute, RiverWidth) },
                 Layout.Forest4 => new[]
                 {
                     MakeRoute(t, "Route1_Left", Join(ForestLeftIn, ForestUpper, ForestTail)),
@@ -277,6 +325,7 @@ namespace DemonCastle.EditorTools
                 Layout.Test => TestSlots,
                 Layout.Forest4 => ForestSlots,
                 Layout.SRoad => SRoadSlots,
+                Layout.River => RiverSlots,
                 _ => DefaultSlots,
             };
             BuildSlot[] slots = root.GetComponentsInChildren<BuildSlot>(true);
@@ -349,7 +398,7 @@ namespace DemonCastle.EditorTools
             return route;
         }
 
-        // 웨이브 1 = 위 굴, 2 = 아래 굴, 3부터 양쪽 (-1 = 한 명씩 번갈아). 테스트·S자 배경은 길이 하나라 모두 0.
+        // 웨이브 1 = 위 굴, 2 = 아래 굴, 3부터 양쪽 (-1 = 한 명씩 번갈아). 테스트·S자·강 다리 배경은 길이 하나라 모두 0.
         // 숲 4갈래: 1 = 왼쪽 위, 2 = 위·다리, 3 = 4갈래 번갈아 + 아래, 4부터 4갈래 번갈아.
         static void AssignWaveRoutes(Layout layout)
         {
@@ -374,7 +423,8 @@ namespace DemonCastle.EditorTools
                 };
             for (int w = 0; w < stage.waves.Count; w++)
             {
-                int[] routes = layout == Layout.Test || layout == Layout.SRoad ? new[] { 0 } : w < plan.Count ? plan[w] : new[] { -1 };
+                bool oneRoute = layout == Layout.Test || layout == Layout.SRoad || layout == Layout.River;
+                int[] routes = oneRoute ? new[] { 0 } : w < plan.Count ? plan[w] : new[] { -1 };
                 List<SpawnGroup> groups = stage.waves[w].groups;
                 for (int g = 0; g < groups.Count; g++) groups[g].route = routes[Mathf.Min(g, routes.Length - 1)];
             }

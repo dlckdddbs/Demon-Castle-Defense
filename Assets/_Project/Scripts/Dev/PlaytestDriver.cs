@@ -28,6 +28,9 @@ namespace DemonCastle
         bool menuShotTaken;
         bool goldAdDone;
         bool adShotTaken, reviveShotTaken, shopShotTaken, waveShotTaken, arrowShotTaken;
+        bool fightShotTaken, lootShotTaken;
+        float lootSeenAt = -1f;
+        int battleShots;   // 인간이 많이 올라와 있는 전투 사진 (크기 확인용, 웨이브 2 이상 1장 + 웨이브 5 1장)
         bool reviveRequested;
         float reviveWaitStart = -1f;
         TowerData archer;
@@ -60,22 +63,475 @@ namespace DemonCastle
         static void Boot()
         {
             string mode = SessionState.GetString(ModeKey, "");
-            if (string.IsNullOrEmpty(mode) || StageManager.Instance == null) return;
+            if (string.IsNullOrEmpty(mode)) return;
+            bool lobby = mode == "lobby";
+            if (lobby ? FindFirstObjectByType<LobbyUI>() == null : StageManager.Instance == null) return;
             SaveService.Suspended = true;
             DummyAds.AutoCloseForTests = true;
             var driver = new GameObject("PlaytestDriver").AddComponent<PlaytestDriver>();
             driver.mode = mode;
             driver.defend = mode == "defend";
+            if (lobby) DontDestroyOnLoad(driver.gameObject);   // 출전 → Game 씬까지 따라가서 덱이 넘어갔는지 본다
         }
 
         void Start()
         {
+            if (mode == "lobby") { StartCoroutine(LobbyLab()); return; }
             GameSpeed.SetSpeed(8f);
             startRealTime = Time.realtimeSinceStartup;
             if (mode == "archers" || mode == "mixed") PrepareBuildOrder();
             Log("start mode=" + mode);
             if (mode == "sizes") StartCoroutine(SizeCompare(StageManager.Instance));
             if (mode == "golemlab") { GameSpeed.SetSpeed(4f); StartCoroutine(GolemLab(StageManager.Instance)); }
+            if (mode == "status") { GameSpeed.SetSpeed(2f); StartCoroutine(StatusLab(StageManager.Instance)); }
+            if (mode == "evolve") { GameSpeed.SetSpeed(2f); StartCoroutine(EvolveLab(StageManager.Instance)); }
+            if (mode == "equip") { GameSpeed.SetSpeed(2f); StartCoroutine(EquipLab(StageManager.Instance)); }
+            if (mode == "sell") { GameSpeed.SetSpeed(2f); StartCoroutine(SellLab(StageManager.Instance)); }
+            if (mode == "artref") StartCoroutine(ArtRefShot(StageManager.Instance));
+            StageManager.Instance.WaveEnded += OnWaveEnded;
+        }
+
+        void OnDestroy()
+        {
+            if (StageManager.Instance != null) StageManager.Instance.WaveEnded -= OnWaveEnded;
+        }
+
+        // ---------- evolve: 궁수·슬라임·골렘을 Lv3까지 올리고 진화 A/B (기획서 5.2) ----------
+        IEnumerator EvolveLab(StageManager stage)
+        {
+            string shot = SessionState.GetString(ShotKey, "");
+            stage.AddGold(10000);
+            TowerData Find(string id) => stage.Towers.First(t => t.id == id);
+            var built = new Dictionary<string, TowerBase>();
+            string[] ids = { "skeleton_archer", "slime_nest", "golem_altar" };
+            int[] slotIndex = { 0, 1, 4 };
+            for (int i = 0; i < ids.Length; i++)
+            {
+                BuildSlot slot = stage.Map.slots[slotIndex[i]];
+                Check("build-" + ids[i], stage.TryBuild(slot, Find(ids[i])));
+                built[ids[i]] = slot.Tower;
+            }
+            yield return new WaitForSeconds(1.5f);   // 골렘이 나올 때까지
+            foreach (TowerBase t in built.Values)
+            {
+                stage.TryUpgrade(t, TowerUpgradePath.Gold);
+                stage.TryUpgrade(t, TowerUpgradePath.Gold);
+                Check("lv3-" + t.Data.id, t.Level == 3 && t.CanEvolveNow && t.Data.GetUpgrade(TowerUpgradePath.Gold, 3) == null && !stage.TryUpgrade(t, TowerUpgradePath.Gold), "level=" + t.Level);
+            }
+
+            // 진화 메뉴 사진: 궁수 자리를 고르고 진화 A에 마우스를 올린 상태
+            if (shot != "")
+            {
+                var input = FindFirstObjectByType<WorldClickInput>();
+                var actions = FindFirstObjectByType<TowerActionsView>();
+                input.Select(built["skeleton_archer"].Slot);
+                yield return null;
+                if (actions) actions.goldChoice.OnPointerEnter(null);
+                yield return null;
+                Capture(shot.Replace(".png", "_evolve.png"), null, 1920, 1080);
+                input.Select(null);
+            }
+
+            ArcherTower archer = (ArcherTower)built["skeleton_archer"];
+            int archerBefore = archer.Damage;
+            int gold = stage.Gold;
+            int cost = archer.Data.GetGoldUpgradeCost(3);
+            Check("evolve-archer-B", stage.TryEvolve(archer, 1) && archer.Level == 4 && archer.IgnoreArmor && archer.Damage == Mathf.RoundToInt(archerBefore * 1.5f) && stage.Gold == gold - cost,
+                "damage " + archerBefore + "->" + archer.Damage + " cost=" + cost);
+            Check("evolve-once", !stage.TryEvolve(archer, 0) && !archer.CanEvolveNow);
+
+            var slime = (SlimeNestTower)built["slime_nest"];
+            Check("evolve-slime-B", stage.TryEvolve(slime, 1) && slime.PoisonDps == 4f && slime.PoisonDuration == 3f);
+
+            var altar = (GolemAltarTower)built["golem_altar"];
+            int hpBefore = altar.SummonHp;
+            int golemHpBefore = altar.Golem != null ? altar.Golem.Hp : -1;
+            Check("evolve-golem-A", stage.TryEvolve(altar, 0) && altar.BlockCount == 5 && altar.SummonHp == Mathf.RoundToInt(hpBefore * 1.5f),
+                "block=" + altar.BlockCount + " hp " + hpBefore + "->" + altar.SummonHp);
+            Check("golem-refreshed", altar.Golem != null && altar.Golem.Hp > golemHpBefore, "golemHp " + golemHpBefore + "->" + (altar.Golem != null ? altar.Golem.Hp : -1));
+
+            // 진화한 채로 웨이브 1을 끝까지: 오류 없이 돌아가는지, 웨이브 끝 규칙도 그대로인지
+            GameSpeed.SetSpeed(8f);
+            stage.StartNextWave();
+            for (float t = 0f; stage.State == StageState.Wave && t < 120f; t += Time.deltaTime) yield return null;
+            Check("wave1-with-evolutions", stage.State == StageState.Prep && stage.CastleHp == stage.Stage.castleHp && waveEndFails == 0, "state=" + stage.State + " castle=" + stage.CastleHp + " kills=" + stage.Kills);
+            Log("evolve summary checks=" + statusChecks + " fails=" + statusFails);
+            Log("done evolve");
+        }
+
+        // ---------- equip: 장비 보유(15, 넘치면 골드), 봉인 해제(10), 장비 개조 C(3), 판 끝 규칙 (Docs/GDD_v2.2.md 7장) ----------
+        IEnumerator EquipLab(StageManager stage)
+        {
+            string shot = SessionState.GetString(ShotKey, "");
+            stage.AddGold(10000);
+            PlayerProfile profile = SaveService.Profile;   // 테스트 중엔 저장 안 됨 (SaveService.Suspended)
+            profile.unlockedMods.Clear();
+            profile.warehouse.Clear();
+            TowerData Find(string id) => stage.Towers.First(t => t.id == id);
+            TowerData golemData = Find("golem_altar");
+            EquipmentData shield = golemData.modEquipment;
+
+            Check("rules-keep", EquipmentRules.KeepAfterRun(5, 12, true) == 12 && EquipmentRules.KeepAfterRun(5, 12, false) == 5
+                && EquipmentRules.KeepAfterRun(5, 3, false) == 3 && EquipmentRules.KeepAfterRun(5, 20, true) == 15);
+            Check("mod-data", shield != null && shield.id == "shield" && golemData.HasMod && Find("skeleton_archer").HasMod && Find("slime_nest").HasMod,
+                "golem=" + golemData.equipmentMod.displayName + " archer=" + Find("skeleton_archer").modEquipment?.id + " slime=" + Find("slime_nest").modEquipment?.id);
+            Check("no-old-equipment-upgrade", golemData.GetUpgrade(TowerUpgradePath.Equipment, 1) == null);
+
+            // 15개 가득이면 넘친 만큼 골드
+            stage.DevSetEquipment(shield, 14, 0);
+            int gold = stage.Gold;
+            stage.DevAddLoot(shield, 3);
+            Check("cap-overflow-gold", stage.GetEquipmentCount(shield) == 15 && stage.Gold == gold + 2 * EquipmentRules.OverflowGold,
+                "count=" + stage.GetEquipmentCount(shield) + " gold+" + (stage.Gold - gold));
+
+            // 골렘 제단 Lv3: C는 잠김으로 보인다
+            BuildSlot slot = stage.Map.slots[4];
+            Check("build-golem", stage.TryBuild(slot, golemData));
+            var altar = (GolemAltarTower)slot.Tower;
+            yield return new WaitForSeconds(1.5f);
+            stage.TryUpgrade(altar, TowerUpgradePath.Gold);
+            stage.TryUpgrade(altar, TowerUpgradePath.Gold);
+            Check("golem-lv3-locked", altar.Level == 3 && altar.CanEvolveNow && !stage.IsModUnlocked(golemData) && !stage.CanEquipMod(altar) && !stage.TryEquipMod(altar));
+
+            var input = FindFirstObjectByType<WorldClickInput>();
+            var actions = FindFirstObjectByType<TowerActionsView>();
+            input.Select(slot);
+            yield return null;
+            Check("c-button-shown", actions.ModChoice != null && actions.ModChoice.gameObject.activeInHierarchy && actions.goldChoice.gameObject.activeInHierarchy);
+            if (shot != "")
+            {
+                actions.ModChoice.OnPointerEnter(null);
+                yield return null;
+                Capture(shot.Replace(".png", "_mod_locked.png"), null, 1920, 1080);
+            }
+
+            // 전투 중 봉인 해제: 15 → 5, 계정에 영구
+            Check("unlock-in-battle", stage.TryUnlockMod(golemData) && stage.GetEquipmentCount(shield) == 5 && profile.unlockedMods.Contains("golem_altar") && !stage.TryUnlockMod(golemData),
+                "shield=" + stage.GetEquipmentCount(shield));
+            yield return null;
+            if (shot != "")
+            {
+                actions.ModChoice.OnPointerEnter(null);
+                yield return null;
+                Capture(shot.Replace(".png", "_mod_open.png"), null, 1920, 1080);
+            }
+
+            // 장비 개조 C: 5 → 2, 방패 골렘 (막기 +1, 받는 피해 -40%)
+            int blockBefore = altar.BlockCount;
+            Check("equip-mod", stage.TryEquipMod(altar) && stage.GetEquipmentCount(shield) == 2 && altar.EvolutionBranch == TowerData.BranchMod
+                && altar.BlockCount == blockBefore + 1 && Mathf.Approximately(altar.GolemDamageTaken, 0.6f) && altar.Level == 4,
+                "shield=" + stage.GetEquipmentCount(shield) + " block " + blockBefore + "->" + altar.BlockCount);
+            Check("mod-excludes-evolve", !stage.TryEvolve(altar, 0) && !altar.CanEvolveNow);
+            input.Select(null);
+            if (altar.Golem != null)
+            {
+                int hp = altar.Golem.Hp;
+                altar.Golem.TakeDamage(10);
+                Check("shield-golem-damage", hp - altar.Golem.Hp == 6, "lost=" + (hp - altar.Golem.Hp));
+            }
+            else Check("shield-golem-damage", false, "no golem");
+
+            // 궁수: 총이 없으면 C는 잠긴 채로 못 푼다
+            BuildSlot archerSlot = stage.Map.slots[0];
+            stage.TryBuild(archerSlot, Find("skeleton_archer"));
+            TowerBase archer = archerSlot.Tower;
+            stage.TryUpgrade(archer, TowerUpgradePath.Gold);
+            stage.TryUpgrade(archer, TowerUpgradePath.Gold);
+            Check("archer-gun-locked", archer.CanEvolveNow && !stage.CanUnlockMod(archer.Data) && stage.CanEvolve(archer));
+
+            // 판을 지면: 가지고 들어온 4개 + 주운 5개 = 9 → 4개만 남는다
+            stage.DevSetEquipment(shield, 9, 4);
+            stage.DevEndStage(false);
+            Check("defeat-keeps-carried", EquipmentRules.Count(profile, "shield") == 4 && stage.State == StageState.Defeat,
+                "saved=" + EquipmentRules.Count(profile, "shield"));
+            Log("equip summary checks=" + statusChecks + " fails=" + statusFails);
+            Log("done equip");
+        }
+
+        // ---------- artref: 그림 기준용 깨끗한 게임 화면 (탑 3개, 위쪽 바와 인간 없이, 소환물도 숨김) ----------
+        // Docs/ArtStyleGuide.md 1장, 7장: 새 탑을 뽑을 때 GPT/제미나이에 첨부하는 그림
+        IEnumerator ArtRefShot(StageManager stage)
+        {
+            string shot = SessionState.GetString(ShotKey, "");
+            stage.AddGold(10000);
+            var plan = new (string id, Vector2 pos)[] { ("skeleton_archer", new Vector2(-6.56f, 0.73f)), ("slime_nest", new Vector2(-3.02f, 2.19f)), ("golem_altar", new Vector2(3.13f, -1.72f)) };
+            foreach (var (id, pos) in plan)
+            {
+                BuildSlot s = stage.Map.slots.Where(x => x.IsEmpty).OrderBy(x => ((Vector2)x.transform.position - pos).sqrMagnitude).First();
+                Check("artref-build-" + id, stage.TryBuild(s, stage.Towers.First(t => t.id == id)));
+            }
+            yield return new WaitForSeconds(0.5f);
+            Camera cam = Camera.main;
+            Vector3 home = cam.transform.position;
+            foreach (BuildSlot s in stage.Map.slots)
+            {
+                Vector3 p = s.transform.position;
+                Log("artref slot " + s.name + " screen=(" + Mathf.RoundToInt(960f + (p.x - home.x) * 96f) + "," + Mathf.RoundToInt(540f - (p.y - home.y) * 96f) + ") tower=" + (s.Tower != null ? s.Tower.Data.id : "-"));
+            }
+            if (shot != "")
+                Capture(shot, () =>
+                {
+                    foreach (GolemUnit g in FindObjectsByType<GolemUnit>(FindObjectsSortMode.None)) g.gameObject.SetActive(false);
+                    foreach (SlimeUnit u in FindObjectsByType<SlimeUnit>(FindObjectsSortMode.None)) u.gameObject.SetActive(false);
+                }, 1920, 1080, (Vector2)home, 5.625f);
+            Log("artref summary checks=" + statusChecks + " fails=" + statusFails);
+            Log("done artref");
+        }
+
+        // ---------- sell: 타워 판매(두 번 클릭), 장비 떨어뜨리기 연출, 웨이브 사이 덱 바꾸기 (기획서 v2.2) ----------
+        IEnumerator SellLab(StageManager stage)
+        {
+            string shot = SessionState.GetString(ShotKey, "");
+            stage.AddGold(10000);
+            TowerData Find(string id) => stage.Towers.First(t => t.id == id);
+            var input = FindFirstObjectByType<WorldClickInput>();
+            var actions = FindFirstObjectByType<TowerActionsView>();
+
+            // 판매 값 = 쓴 골드 x 0.6
+            BuildSlot a = stage.Map.slots[0];
+            TowerData archerData = Find("skeleton_archer");
+            stage.TryBuild(a, archerData);
+            TowerBase archer = a.Tower;
+            stage.TryUpgrade(archer, TowerUpgradePath.Gold);
+            int spent = archerData.buildCost + archerData.GetGoldUpgradeCost(1);
+            Check("gold-spent", archer.GoldSpent == spent && stage.SellValue(archer) == Mathf.RoundToInt(spent * 0.6f), "spent=" + archer.GoldSpent + " value=" + stage.SellValue(archer));
+
+            // 버튼: 한 번 누르면 "확인", 한 번 더 누르면 판다
+            input.Select(a);
+            yield return null;
+            Check("sell-button-shown", actions.SellChoice != null && actions.SellChoice.gameObject.activeInHierarchy);
+            actions.SellChoice.button.onClick.Invoke();
+            yield return null;
+            Check("sell-first-click-arms", a.Tower == archer);
+            if (shot != "") Capture(shot.Replace(".png", "_sell.png"), null, 1920, 1080);
+            int gold = stage.Gold, refund = stage.SellValue(archer);
+            actions.SellChoice.button.onClick.Invoke();
+            yield return null;
+            Check("sell-second-click", a.IsEmpty && stage.Gold == gold + refund && archer == null, "gold+" + (stage.Gold - gold));
+
+            // 골렘 제단을 팔면 골렘도 사라진다
+            BuildSlot g = stage.Map.slots[4];
+            stage.TryBuild(g, Find("golem_altar"));
+            yield return new WaitForSeconds(1.5f);
+            Check("golem-out", FindObjectsByType<GolemUnit>(FindObjectsSortMode.None).Any(u => u.IsAlive));
+            stage.TrySell(g.Tower);
+            yield return new WaitForSeconds(0.5f);
+            Check("sell-golem-dismissed", g.IsEmpty && !FindObjectsByType<GolemUnit>(FindObjectsSortMode.None).Any(u => u.IsAlive));
+
+            // 장비 떨어뜨리기: 땅에 떨어졌다가 위쪽 바로 날아가서 사라진다 (개수는 바로 는다)
+            EquipmentData shield = stage.Stage.loot.First(e => e != null);
+            stage.DevSetEquipment(shield, 0, 0);
+            stage.DevAddLoot(shield, 3);
+            Check("drop-spawned", FindObjectsByType<LootDrop>(FindObjectsSortMode.None).Length == 3 && stage.GetEquipmentCount(shield) == 3);
+            yield return new WaitForSeconds(0.3f);
+            if (shot != "") Capture(shot.Replace(".png", "_drop.png"), null, 1920, 1080);
+            yield return new WaitForSeconds(2f);
+            Check("drop-flew-to-hud", FindObjectsByType<LootDrop>(FindObjectsSortMode.None).Length == 0);
+
+            // 덱 바꾸기: 웨이브 1이 끝난 뒤 준비 시간에만, 판당 3번
+            var view = FindFirstObjectByType<BattleDeckView>();
+            Check("deck-change-not-before-wave1", !stage.CanChangeDeck && view != null && !view.bar.activeSelf);
+            stage.TryBuild(g, Find("golem_altar"));
+            GameSpeed.SetSpeed(8f);
+            stage.StartNextWave();
+            for (float t = 0f; stage.State == StageState.Wave && t < 120f; t += Time.deltaTime) yield return null;
+            GameSpeed.SetSpeed(2f);
+            yield return null;
+            Check("deck-change-after-wave1", stage.State == StageState.Prep && stage.CanChangeDeck && stage.DeckChangesLeft == 3 && view.bar.activeSelf);
+            Check("deck-same-not-counted", !stage.TryChangeDeck(new List<TowerData>(stage.Towers)) && stage.DeckChangesLeft == 3);
+            if (shot != "")
+            {
+                view.Open();
+                yield return null;
+                Capture(shot.Replace(".png", "_deckchange.png"), null, 1920, 1080);
+                view.panel.Close();
+            }
+            TowerData golemData = Find("golem_altar");
+            var newDeck = stage.Towers.Where(t => t != golemData).ToList();
+            Check("deck-change", stage.TryChangeDeck(newDeck) && stage.DeckChangesLeft == 2 && !stage.Towers.Contains(golemData)
+                && !stage.TryBuild(stage.Map.slots[5], golemData) && g.Tower != null, "left=" + stage.DeckChangesLeft);
+            stage.TryChangeDeck(new List<TowerData>(newDeck) { golemData });
+            stage.TryChangeDeck(newDeck);
+            Check("deck-change-limit", stage.DeckChangesLeft == 0 && !stage.CanChangeDeck && !stage.TryChangeDeck(new List<TowerData>(newDeck) { golemData }));
+            Log("sell summary checks=" + statusChecks + " fails=" + statusFails);
+            Log("done sell");
+        }
+
+        // ---------- lobby: 로비 → 덱 편성 → 출전 (기획서 3.1, 14 "덱 4종 외 건설 불가") ----------
+        IEnumerator LobbyLab()
+        {
+            string shot = SessionState.GetString(ShotKey, "");
+            var lobby = FindFirstObjectByType<LobbyUI>();
+            yield return new WaitForSeconds(0.3f);
+            if (shot != "") Capture(shot.Replace(".png", "_lobby.png"), null, 1920, 1080);
+            Check("lobby-roster", lobby.roster.Length == 7, "towers=" + string.Join(",", lobby.roster.Select(t => t.id)));
+            Check("lobby-research-locked", lobby.researchButton != null && !lobby.researchButton.interactable && lobby.warehouseButton.interactable);
+
+            // 봉인 해제 화면: 방패 12개 → 골렘 제단 C 풀기 → 2개 남음 (테스트 중엔 저장 안 됨)
+            PlayerProfile profile = SaveService.Profile;
+            profile.unlockedMods.Clear();
+            profile.warehouse.Clear();
+            EquipmentRules.SetCount(profile, "shield", 12);
+            lobby.OpenMods();
+            yield return null;
+            ModPanel mods = lobby.modPanel;
+            ModRow[] rows = mods.list.GetComponentsInChildren<ModRow>(false);
+            TowerData golemTower = lobby.roster.First(t => t.id == "golem_altar");
+            ModRow golemRow = rows.FirstOrDefault(r => r.Tower == golemTower);
+            ModRow archerRow = rows.FirstOrDefault(r => r.Tower.id == "skeleton_archer");
+            Check("mods-open", mods.IsOpen && rows.Length == lobby.roster.Length && golemRow != null && golemRow.button.interactable
+                && archerRow != null && !archerRow.button.interactable, "rows=" + rows.Length);
+            if (shot != "") Capture(shot.Replace(".png", "_mods.png"), null, 1920, 1080);
+            Check("mods-unlock", mods.Unlock(golemTower) && EquipmentRules.Count(profile, "shield") == 2 && EquipmentRules.IsUnlocked(profile, golemTower)
+                && !golemRow.button.interactable && !mods.Unlock(golemTower), "shield=" + EquipmentRules.Count(profile, "shield"));
+            mods.Close();
+
+            lobby.OpenDeck(true);
+            yield return null;
+            DeckPanel deck = lobby.deckPanel;
+            int cards = deck.grid.GetComponentsInChildren<DeckCard>(false).Length;
+            int playable = lobby.roster.Count(DeckRules.IsPlayable);
+            Check("deck-open", deck.IsOpen && cards == lobby.roster.Length, "cards=" + cards);
+            Check("deck-default-complete", deck.CanConfirm && deck.Deck.Count == Mathf.Min(4, playable), "deck=" + string.Join(",", deck.Deck.Select(t => t.id)));
+            if (shot != "")
+            {
+                DeckCard golemCard = deck.grid.GetComponentsInChildren<DeckCard>(false).FirstOrDefault(c => c.Data.id == "golem_altar");
+                if (golemCard) golemCard.OnPointerEnter(null);   // 오른쪽 설명 칸에 골렘 제단 (제물 문구 확인)
+                Capture(shot.Replace(".png", "_deck.png"), null, 1920, 1080);
+            }
+            TowerData locked = lobby.roster.FirstOrDefault(t => !DeckRules.IsPlayable(t));
+            TowerData archer = lobby.roster.First(t => t.id == "skeleton_archer");
+            Check("deck-locked-refused", locked == null || !deck.Toggle(locked), locked != null ? locked.id : "-");
+            Check("deck-remove", deck.Toggle(archer) && !deck.Deck.Contains(archer) && !deck.CanConfirm);
+            if (shot != "") Capture(shot.Replace(".png", "_deck_missing.png"), null, 1920, 1080);
+            Check("deck-add", deck.Toggle(archer) && deck.Deck.Contains(archer) && deck.CanConfirm);
+            List<string> chosen = DeckRules.ToIds(deck.Deck);
+            deck.Confirm();
+
+            for (float t = 0f; StageManager.Instance == null && t < 10f; t += Time.unscaledDeltaTime) yield return null;
+            yield return null;
+            StageManager stage = StageManager.Instance;
+            Check("game-loaded", stage != null);
+            if (stage == null) { Log("done lobby"); yield break; }
+            Check("game-towers=deck", stage.Towers.Select(t => t.id).SequenceEqual(chosen), "towers=" + string.Join(",", stage.Towers.Select(t => t.id)));
+            BuildSlot slot = stage.Map.slots[0];
+            Check("build-locked-refused", locked == null || !stage.TryBuild(slot, locked));
+            stage.AddGold(1000);
+            Check("build-deck-ok", stage.TryBuild(slot, archer));
+            // 덱에서 뺀 타워: 덱을 [궁수]로 바꾼 것처럼 판정 (지금은 고를 수 있는 3종을 모두 가져가야 해서 직접 확인)
+            stage.Towers.Remove(lobby.roster.First(t => t.id == "golem_altar"));
+            Check("build-out-of-deck-refused", !stage.TryBuild(stage.Map.slots[1], lobby.roster.First(t => t.id == "golem_altar")));
+            Log("lobby summary checks=" + statusChecks + " fails=" + statusFails);
+            Log("done lobby");
+        }
+
+        // ---------- 웨이브 끝 규칙 (기획서 14.2): 웨이브가 끝난 순간 살아 있는 소환 유닛·제물 효과·상태이상 = 0 ----------
+        int waveEndChecks, waveEndFails;
+
+        void OnWaveEnded()
+        {
+            StageManager stage = StageManager.Instance;
+            int golems = GolemUnit.Active.Count(g => g != null && g.IsAlive);
+            int slimes = FindObjectsByType<SlimeUnit>(FindObjectsSortMode.None).Count(s => !s.Gone);
+            int effects = stage.Humans.Count(h => h != null && h.Status.ActiveMask != 0);
+            bool ok = golems == 0 && slimes == 0 && WaveScope.Count == 0 && effects == 0;
+            waveEndChecks++;
+            string line = "waveEnd wave=" + stage.WaveIndex + " golems=" + golems + " slimes=" + slimes + " scoped=" + WaveScope.Count + " statusHumans=" + effects;
+            if (ok) Log(line + " ok");
+            else { waveEndFails++; Debug.LogError("[Playtest] " + line + " FAIL"); }
+        }
+
+        // ---------- status: 상태이상 규칙 (StatusEffects) + 실제 인간에게 걸었을 때 움직임·피해 ----------
+        int statusChecks, statusFails;
+
+        void Check(string name, bool ok, string detail = "")
+        {
+            statusChecks++;
+            string line = "status " + name + (detail != "" ? " " + detail : "");
+            if (ok) Log(line + " PASS");
+            else { statusFails++; Debug.LogError("[Playtest] " + line + " FAIL"); }
+        }
+
+        IEnumerator StatusLab(StageManager stage)
+        {
+            // 1) 규칙만 (시간을 직접 흘린다)
+            var s = new StatusEffects();
+            Check("slow-apply", s.Apply(StatusKind.Slow, 0.3f, 2f) && Mathf.Approximately(s.Strength(StatusKind.Slow), 0.3f));
+            Check("weaker-ignored", !s.Apply(StatusKind.Slow, 0.2f, 5f) && Mathf.Approximately(s.Strength(StatusKind.Slow), 0.3f) && Mathf.Approximately(s.TimeLeft(StatusKind.Slow), 2f));
+            Check("same-refresh", s.Apply(StatusKind.Slow, 0.3f, 4f) && Mathf.Approximately(s.TimeLeft(StatusKind.Slow), 4f));
+            Check("same-shorter-keeps-time", !s.Apply(StatusKind.Slow, 0.3f, 1f) && Mathf.Approximately(s.TimeLeft(StatusKind.Slow), 4f));
+            Check("stronger-replaces", s.Apply(StatusKind.Slow, 0.5f, 1f) && Mathf.Approximately(s.Strength(StatusKind.Slow), 0.5f) && Mathf.Approximately(s.TimeLeft(StatusKind.Slow), 1f));
+            Check("kinds-together", s.Apply(StatusKind.Poison, 3f, 4f) && s.Apply(StatusKind.Vulnerable, 0.15f, 4f) && s.Has(StatusKind.Slow) && s.Has(StatusKind.Poison) && s.Has(StatusKind.Vulnerable));
+            s.Tick(1.01f);
+            Check("expire", !s.Has(StatusKind.Slow) && s.Strength(StatusKind.Slow) == 0f && s.Has(StatusKind.Poison));
+            Check("bind-apply", s.Apply(StatusKind.Bind, 1f, 1.2f, 2f));
+            s.Tick(1.3f);
+            Check("bind-ends-immune", !s.Has(StatusKind.Bind) && s.BindImmune);
+            Check("bind-immune-refuses", !s.Apply(StatusKind.Bind, 1f, 1.2f, 2f));
+            s.Tick(2.01f);
+            Check("immunity-ends", !s.BindImmune && s.Apply(StatusKind.Bind, 1f, 1.2f, 2f));
+
+            // 2) 실제 인간: 같은 병종 셋(그냥 / 둔화 50% / 속박)을 나란히 걷게 하고 1초 동안 간 거리를 비교
+            var kinds = new List<HumanData>();
+            foreach (WaveData w in stage.Stage.waves)
+                foreach (SpawnGroup g in w.groups)
+                    if (g.human != null && !kinds.Contains(g.human)) kinds.Add(g.human);
+            HumanData walker = kinds.FirstOrDefault(k => !k.ranged) ?? kinds[0];
+            HumanData armored = kinds.OrderByDescending(k => k.armor).ThenByDescending(k => k.maxHp).First();
+            PathRoute route = stage.Map.routes[0];
+            HumanUnit Spawn(HumanData d)
+            {
+                HumanUnit h = Instantiate(stage.humanPrefab);
+                h.name = "status_" + d.id;
+                h.Init(d, route, stage);
+                h.DevAdvance(2f);
+                return h;
+            }
+            HumanUnit plain = Spawn(walker), slowed = Spawn(walker), bound = Spawn(walker);
+            yield return null;
+            float p0 = plain.Progress, s0 = slowed.Progress, b0 = bound.Progress;
+            slowed.ApplyStatus(StatusKind.Slow, 0.5f, 10f);
+            bool bindOk = bound.ApplyStatus(StatusKind.Bind, 1f, 1.2f, 2f);
+            Check("tint-slow", slowed.body.color != Color.white, "color=" + slowed.body.color);
+            yield return new WaitForSeconds(1f);
+            float dp = plain.Progress - p0, ds = slowed.Progress - s0, db = bound.Progress - b0;
+            Check("slow-half-speed", dp > 0.1f && Mathf.Abs(ds / dp - 0.5f) < 0.06f, "plain=" + dp.ToString("F3") + " slowed=" + ds.ToString("F3"));
+            Check("bind-stops", bindOk && db < 0.001f && bound.IsBound, "bound=" + db.ToString("F3"));
+            yield return new WaitForSeconds(0.5f);   // 1.5초: 속박 풀림, 면역 중
+            Check("bind-released-walks", !bound.IsBound && bound.Progress - b0 > 0.01f && bound.body.color == Color.white);
+            Check("bind-immune-human", !bound.ApplyStatus(StatusKind.Bind, 1f, 1.2f, 2f));
+            yield return new WaitForSeconds(2f);     // 3.5초: 면역 끝
+            Check("bind-again-after-immunity", bound.ApplyStatus(StatusKind.Bind, 1f, 1.2f, 2f));
+
+            // 3) 피해: 독(방어 무시) 3 x 4초 = 12, 받는 피해 +15%가 같이 걸리면 13.8 → 13, 직접 피해는 방어를 뺀 뒤 1.15배
+            HumanUnit poisoned = Spawn(armored), weakened = Spawn(armored), direct = Spawn(armored);
+            int hp1 = poisoned.Hp, hp2 = weakened.Hp;
+            poisoned.ApplyStatus(StatusKind.Poison, 3f, 4f);
+            weakened.ApplyStatus(StatusKind.Poison, 3f, 4f);
+            weakened.ApplyStatus(StatusKind.Vulnerable, 0.15f, 4f);
+            int armor = armored.armor;
+            int hp3 = direct.Hp;
+            direct.TakeDamage(10);
+            int plainHit = hp3 - direct.Hp;
+            direct.TakeDamage(10, ignoreArmor: true);
+            int pierceHit = hp3 - plainHit - direct.Hp;
+            direct.ApplyStatus(StatusKind.Vulnerable, 0.15f, 10f);
+            int before = direct.Hp;
+            direct.TakeDamage(10);
+            int vulnHit = before - direct.Hp;
+            Check("armor", plainHit == Mathf.Max(1, 10 - armor), "armor=" + armor + " hit=" + plainHit);
+            Check("ignore-armor", pierceHit == 10, "hit=" + pierceHit);
+            Check("vulnerable-direct", vulnHit == Mathf.RoundToInt(Mathf.Max(1, 10 - armor) * 1.15f), "hit=" + vulnHit);
+            Check("tint-poison", poisoned.body.color != Color.white);
+            yield return new WaitForSeconds(4.5f);
+            Check("poison-12", hp1 - poisoned.Hp == 12, "lost=" + (hp1 - poisoned.Hp));
+            Check("poison-vulnerable-13", hp2 - weakened.Hp == 13, "lost=" + (hp2 - weakened.Hp));
+            Check("effects-cleared", poisoned.Status.ActiveMask == 0 && weakened.Status.ActiveMask == 0 && poisoned.body.color == Color.white);
+
+            foreach (HumanUnit h in new[] { plain, slowed, bound, poisoned, weakened, direct })
+                if (h != null && h.IsAlive) h.TakeDamage(99999);
+            Log("status summary checks=" + statusChecks + " fails=" + statusFails);
+            Log("done status");
         }
 
         // ---------- golemlab: 골렘 제단 자리를 바꿔 가며 인간이 골렘에게 붙는 모습·궁수 화살을 기록 ----------
@@ -549,12 +1005,13 @@ namespace DemonCastle
         void Update()
         {
             StageManager stage = StageManager.Instance;
-            if (stage == null || mode == "sizes" || mode == "golemlab") return;
+            if (stage == null || mode == "sizes" || mode == "golemlab" || mode == "status" || mode == "lobby" || mode == "evolve" || mode == "equip" || mode == "sell" || mode == "artref") return;
 
             if (stage.State != lastState || stage.WaveIndex != lastWave)
             {
                 Log("state=" + stage.State + " wave=" + stage.WaveIndex + "/" + stage.WaveCount
-                    + " castle=" + stage.CastleHp + " gold=" + stage.Gold + " t=" + Time.time.ToString("F1"));
+                    + " castle=" + stage.CastleHp + " gold=" + stage.Gold + " t=" + Time.time.ToString("F1")
+                    + " golems=" + GolemUnit.Active.Count(g => g != null && g.IsAlive) + " slimes=" + FindObjectsByType<SlimeUnit>(FindObjectsSortMode.None).Count(sl => !sl.Gone));
                 lastState = stage.State;
                 lastWave = stage.WaveIndex;
             }
@@ -567,6 +1024,7 @@ namespace DemonCastle
                     + " kills=" + stage.Kills + " leaks=" + stage.Leaks);
                 Log("slime blasts=" + slimeBlasts + " misses=" + slimeMisses + " hits=" + slimeHits
                     + " hitRate=" + (slimeBlasts > 0 ? (1f - slimeMisses / (float)slimeBlasts).ToString("P0") : "-"));
+                Log("waveEnd checks=" + waveEndChecks + " fails=" + waveEndFails);
                 enabled = false;
                 return;
             }
@@ -590,6 +1048,34 @@ namespace DemonCastle
                     shopShotTaken = true;
                     Capture(shotPath.Replace(".png", "_shop.png"), () => ShopOverlay.Open());
                     ShopOverlay.CloseIfOpen();
+                }
+                int alive = stage.Humans.Count(h => h != null && h.IsAlive);
+                if (stage.State == StageState.Wave && !GameSpeed.Held && alive >= 7
+                    && ((battleShots == 0 && stage.WaveIndex >= 2) || (battleShots == 1 && stage.WaveIndex >= 5)))
+                {
+                    battleShots++;
+                    Log("battle shot " + battleShots + " wave=" + stage.WaveIndex + " humans=" + alive);
+                    Capture(shotPath.Replace(".png", "_battle" + battleShots + ".png"), null, 1920, 1080);
+                }
+                // 방패병이 쓰러지며 방패를 떨어뜨린 장면 (떨어지고 0.3초쯤 뒤)
+                if (!lootShotTaken && stage.State == StageState.Wave && !GameSpeed.Held)
+                {
+                    LootDrop drop = FindFirstObjectByType<LootDrop>();
+                    if (drop != null && lootSeenAt < 0f) lootSeenAt = Time.time;
+                    if (drop != null && lootSeenAt >= 0f && Time.time - lootSeenAt > 0.3f)
+                    {
+                        lootShotTaken = true;
+                        Log("loot shot wave=" + stage.WaveIndex);
+                        Capture(shotPath.Replace(".png", "_loot.png"), null, 1920, 1080);
+                    }
+                }
+                // 골렘이 인간을 막고 싸우는 장면 (웨이브 3 이상, 막힌 인간 2명 이상)
+                int blocked = stage.Humans.Count(h => h != null && h.IsAlive && h.Blocker != null);
+                if (!fightShotTaken && stage.State == StageState.Wave && !GameSpeed.Held && stage.WaveIndex >= 3 && blocked >= 2 && alive >= 5)
+                {
+                    fightShotTaken = true;
+                    Log("fight shot wave=" + stage.WaveIndex + " humans=" + alive + " blocked=" + blocked);
+                    Capture(shotPath.Replace(".png", "_fight.png"), null, 1920, 1080);
                 }
             }
 

@@ -14,6 +14,7 @@ namespace DemonCastle.EditorTools
         const string DeadlineKey = "DC_PlaytestDeadline";
         const string ErrorKey = "DC_PlaytestErrors";
         const string GameScene = "Assets/_Project/Scenes/Game.unity";
+        const string LobbyScene = "Assets/_Project/Scenes/Lobby.unity";
 
         static PlaytestRunner()
         {
@@ -39,6 +40,26 @@ namespace DemonCastle.EditorTools
         [MenuItem("Tools/자동 플레이 테스트/골렘 전투 (자리 바꿔 가며)")]
         static void MenuGolemLab() => Begin("golemlab", false);
 
+        // 상태이상 규칙(둔화·속박·독·받는 피해 증가)을 숫자로 확인 (웨이브 없음)
+        [MenuItem("Tools/자동 플레이 테스트/상태이상 규칙")]
+        static void MenuStatus() => Begin("status", false);
+
+        // 로비 → 덱 편성(고르기·빼기·준비 중 거부) → 출전 → Game 씬에서 덱 밖 타워 건설 거부
+        [MenuItem("Tools/자동 플레이 테스트/로비·덱 편성")]
+        static void MenuLobby() => Begin("lobby", false);
+
+        // 궁수·슬라임·골렘 Lv3 → 진화 A/B, 진화한 채로 웨이브 1
+        [MenuItem("Tools/자동 플레이 테스트/Lv3 진화")]
+        static void MenuEvolve() => Begin("evolve", false);
+
+        // 장비 보유(15, 넘치면 골드), 전투 중 봉인 해제, 장비 개조 C, 지면 이번 판에 주운 것만 사라짐
+        [MenuItem("Tools/자동 플레이 테스트/장비 개조")]
+        static void MenuEquip() => Begin("equip", false);
+
+        // 타워 판매(두 번 클릭), 장비 떨어뜨리기 연출, 웨이브 사이 덱 바꾸기 (판당 3번)
+        [MenuItem("Tools/자동 플레이 테스트/판매, 덱 바꾸기, 장비 떨어뜨리기")]
+        static void MenuSell() => Begin("sell", false);
+
         // 사진은 프로젝트 폴더 Temp/sizes_100.png, Temp/sizes_85.png
         [MenuItem("Tools/자동 플레이 테스트/새 화풍 크기 비교 (사진 2장)")]
         static void MenuSizes() => Begin("sizes", false);
@@ -62,7 +83,7 @@ namespace DemonCastle.EditorTools
             SessionState.SetBool(BatchKey, batch);
             SessionState.SetInt(ErrorKey, 0);
             SessionState.SetFloat(DeadlineKey, (float)EditorApplication.timeSinceStartup + (mode == "golemlab" ? 1500f : 300f));
-            EditorSceneManager.OpenScene(GameScene, OpenSceneMode.Single);
+            EditorSceneManager.OpenScene(mode == "lobby" ? LobbyScene : GameScene, OpenSceneMode.Single);
             EditorApplication.EnterPlaymode();
         }
 

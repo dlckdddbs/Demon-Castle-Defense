@@ -6,6 +6,7 @@ namespace DemonCastle
 {
     // 길을 따라 마왕성으로 가는 인간 한 명 (기획서 7.1, 13.2 EnemyPathing)
     // 2단계: 골렘에게 막히면 골렘이 정해 준 옆자리(왼쪽/오른쪽)까지 걸어가서 옆모습으로 때리고, 슬라임 자폭에 맞으면 잠깐 느려진다.
+    // 상태이상(둔화·속박·독·받는 피해 증가)은 StatusEffects 한 곳에서 관리한다 (ApplyStatus).
     // 궁수는 막히지 않고, 화면 안에 들어온 뒤 자기 길 앞쪽의 골렘을 포물선 화살로 쏜다.
     // 골렘이 꽉 차서 막히지 않고 지나갈 때는 골렘과 그 옆에서 싸우는 인간들을 비어 있는 쪽으로 비켜 걷는다.
     // HumanData에 걷기/공격 애니메이션이 있으면 그림으로, 없으면 임시 원으로 보인다.
@@ -19,7 +20,16 @@ namespace DemonCastle
         public float laneSpread = 0.22f;   // 한 줄로 겹치지 않게 길 안에서 조금씩 흩어짐
         public Projectile arrowPrefab;     // 원거리병이 골렘에게 쏘는 화살
         public Vector2 bowOffset = new Vector2(0.2f, 0.28f);   // 오른쪽을 볼 때 화살이 나가는 곳 (발 기준)
-        static readonly Color SlowTint = new Color(0.5f, 1f, 0.3f);   // 슬라임 둔화 색 (프리팹 값이 아니라 코드 값을 쓴다)
+
+        // 상태이상 색 (프리팹 값이 아니라 코드 값을 쓴다). 여러 개가 걸리면 앞쪽 것 하나만: 속박 > 독 > 둔화 > 받는 피해 증가
+        static readonly StatusKind[] TintOrder = { StatusKind.Bind, StatusKind.Poison, StatusKind.Slow, StatusKind.Vulnerable };
+        static Color TintOf(StatusKind kind) => kind switch
+        {
+            StatusKind.Slow => new Color(0.5f, 1f, 0.3f),        // 점액 초록
+            StatusKind.Bind => new Color(0.72f, 0.76f, 0.9f),    // 거미줄 잿빛
+            StatusKind.Poison => new Color(0.72f, 0.38f, 1f),    // 독 보라
+            _ => new Color(1f, 0.5f, 0.38f),                      // 받는 피해 증가: 붉은빛
+        };
 
         // 걷는 방향에 따라 고르는 그림: 가로·대각선 = 옆모습, 거의 세로 = 뒷모습(위로) / 앞모습(아래로)
         public enum WalkFacing { Side, Up, Down }
@@ -33,7 +43,13 @@ namespace DemonCastle
         public bool InPlace { get; private set; }     // 막힌 뒤 골렘 옆 싸울 자리에 도착했다 (그 전에는 걸어가는 중)
         public float Reach { get; private set; }      // 발 기준점에서 무기 끝까지 앞쪽 거리 (공격 그림의 가장 먼 곳, 칸)
         public bool ShootingGolem => rangedTarget != null && IsAlive;
-        public float SlowPercent { get; private set; }
+        // 상태이상 (둔화·속박·독·받는 피해 증가). 걸 때는 ApplyStatus를 쓴다
+        public StatusEffects Status { get; } = new StatusEffects();
+        public float SlowPercent => Status.Strength(StatusKind.Slow);
+        public bool IsBound => Status.Has(StatusKind.Bind);
+        // 걷기·애니메이션 속도 배율: 속박이면 0, 둔화면 (1 - 둔화)
+        float MoveFactor => IsBound ? 0f : 1f - SlowPercent;
+        float VulnerableFactor => 1f + Status.Strength(StatusKind.Vulnerable);
         // 화살·투사체가 노리는 곳 (그림이면 몸 가운데, 원이면 중심)
         public Vector3 AimPoint => transform.position + Vector3.up * aimHeight;
 
@@ -41,7 +57,8 @@ namespace DemonCastle
         PathRoute route;
         int nextPoint;
         Vector3 laneOffset;
-        float slowTimer;
+        float poisonCarry;   // 독 피해 중 아직 주지 않은 소수점 부분
+        int tintMask;        // 지금 색이 반영하고 있는 상태이상 (바뀌면 색을 다시 칠한다)
         float attackCooldown;
         bool attacking;
         GolemUnit attackTarget;   // 지금 휘두르는/쏘는 대상
@@ -68,9 +85,10 @@ namespace DemonCastle
         const float BarHeight = 0.045f;
         const float FlinchTime = 0.1f;
 
-        // 인간 그림 크기 배율 (12/8 사용자 결정: 화면 키 42px → 약 45px, 12/10: 1.1배 → 약 46px).
+        // 인간 그림 크기 배율 (12/8 사용자 결정: 화면 키 42px → 약 45px, 12/10: 1.1배 → 약 46px,
+        // 12/13 사용자 결정: 1.2배 더 → 1.32, 약 55px (1.3배는 시험만 함). 전투 수치는 아직 안 맞춤).
         // 그림만 키우지 않고, 그림에서 재는 값(무기 닿는 거리, 그림자, 체력바 높이, 화살 나가는 곳, 싸우는 인간 비켜 걷기 범위)도 같이 키운다.
-        public const float ArtScale = 1.1f;
+        public const float ArtScale = 1.32f;
 
         // 걸음 박자 (12/8 시험): Ether 걷기 그림은 보폭이 짧아서, 발이 안 미끄러지는 박자로는 종종걸음처럼 빠르다.
         // 1 = 발이 땅에 딱 붙는 박자, 0.75 = 25% 느리게 (대신 발이 조금 앞으로 미끄러짐). 되돌리려면 1로.
@@ -156,12 +174,14 @@ namespace DemonCastle
             if (!IsAlive || stage.IsOver) return;
 
             TickFlinch();
-            TickSlow();
+            TickStatus();
+            if (!IsAlive) return;   // 독으로 쓰러짐
             // 걷기 fps는 "이동 속도 / 그림 보폭"으로 정해져 있다(HumanBuilder). 그림을 ArtScale배 키우면 보폭도 그만큼 길어지므로
             // 걷기만 그만큼 늦춰야 발이 땅에서 미끄러지지 않는다. 거기에 걸음 박자(WalkTempo)를 곱한다.
-            // 공격은 박자(피해 프레임)를 지키려고 그대로 둔다.
-            if (animated) anim.speed = (1f - SlowPercent) * (IsWalkClip(anim.Current) ? WalkTempo / ArtScale : 1f);
+            // 공격은 박자(피해 프레임)를 지키려고 그대로 둔다. 속박이면 그림도 멈춘다 (휘두르던 공격도 그 자리에서 멈췄다가 풀리면 이어서).
+            if (animated) anim.speed = MoveFactor * (IsWalkClip(anim.Current) ? WalkTempo / ArtScale : 1f);
             if (Blocker != null && !Blocker.IsAlive) ReleaseBlock(Blocker);
+            if (IsBound) return;    // 속박: 걷기·공격 모두 멈춤
             if (!attacking)
             {
                 // 원거리병은 막히지 않고 앞쪽 골렘을 멀리서 쏜다, 근접병은 골렘에게 막힌다
@@ -183,7 +203,7 @@ namespace DemonCastle
             }
 
             Vector3 before = transform.position;
-            float speed = Data.moveSpeed * (1f - SlowPercent);
+            float speed = Data.moveSpeed * MoveFactor;
             Vector2 laneBefore = (Vector2)before - detour;
             transform.position = new Vector3(laneBefore.x, laneBefore.y, before.z);
             Walk(speed * Time.deltaTime);
@@ -376,7 +396,7 @@ namespace DemonCastle
         {
             Vector2 spot = Blocker.SpotFor(this);
             Vector3 before = transform.position;
-            transform.position = Vector3.MoveTowards(before, spot, Data.moveSpeed * (1f - SlowPercent) * Time.deltaTime);
+            transform.position = Vector3.MoveTowards(before, spot, Data.moveSpeed * MoveFactor * Time.deltaTime);
             Vector3 moved = transform.position - before;
             if (((Vector2)transform.position - spot).sqrMagnitude < 0.0004f)
             {
@@ -504,36 +524,65 @@ namespace DemonCastle
             if (IsAlive) RejoinRoute();   // 골렘 옆자리(길 밖일 수도 있음)에서 길로 돌아간다
         }
 
-        // ---------- 둔화 (가장 센 것 하나만, 같거나 센 것이 오면 시간 갱신) ----------
+        // ---------- 상태이상 (규칙은 StatusEffects: 같은 종류는 가장 센 것 하나, 같은 세기면 시간 갱신) ----------
 
-        public void ApplySlow(float percent, float duration)
+        // 걸리거나 갱신되면 true (약해서 무시됐거나 속박 면역이면 false).
+        //   둔화: value = 느려지는 비율, 속박: value = 1 + immunityAfter(풀린 뒤 면역 초), 독: value = 초당 피해, 받는 피해 증가: value = 늘어나는 비율
+        public bool ApplyStatus(StatusKind kind, float value, float duration, float immunityAfter = 0f)
         {
-            if (!IsAlive || percent <= 0f || duration <= 0f) return;
-            if (percent > SlowPercent + 0.001f) { SlowPercent = percent; slowTimer = duration; }
-            else if (percent >= SlowPercent - 0.001f) slowTimer = Mathf.Max(slowTimer, duration);
-            else return;
-            body.color = Color.Lerp(baseColor, SlowTint, animated ? 0.45f : 0.55f);   // 점액 초록빛 (너무 진하면 다른 적처럼 보여서 절반 정도)
+            if (!IsAlive || !Status.Apply(kind, value, duration, immunityAfter)) return false;
+            RefreshTint();
+            return true;
         }
 
-        void TickSlow()
+        void TickStatus()
         {
-            if (slowTimer <= 0f) return;
-            slowTimer -= Time.deltaTime;
-            if (slowTimer > 0f) return;
-            SlowPercent = 0f;
-            body.color = baseColor;
+            float dt = Time.deltaTime;
+            // 독: 초당 피해를 소수점까지 모았다가 1 이상이 될 때마다 준다 (방어 무시, 받는 피해 증가는 적용, 움찔하지 않음)
+            if (Status.Has(StatusKind.Poison))
+            {
+                poisonCarry += Status.Strength(StatusKind.Poison) * VulnerableFactor * Mathf.Min(dt, Status.TimeLeft(StatusKind.Poison));
+                int poison = Mathf.FloorToInt(poisonCarry + 0.001f);
+                if (poison > 0)
+                {
+                    poisonCarry -= poison;
+                    ApplyDamage(poison, false);
+                    if (!IsAlive) return;
+                }
+            }
+            else poisonCarry = 0f;
+            Status.Tick(dt);
+            if (Status.ActiveMask != tintMask) RefreshTint();
+        }
+
+        // 걸린 상태이상 중 가장 앞 순서 하나의 색을 절반쯤 섞는다 (너무 진하면 다른 적처럼 보여서)
+        void RefreshTint()
+        {
+            tintMask = Status.ActiveMask;
+            Color c = baseColor;
+            foreach (StatusKind kind in TintOrder)
+                if (Status.Has(kind)) { c = Color.Lerp(baseColor, TintOf(kind), animated ? 0.45f : 0.55f); break; }
+            body.color = c;
         }
 
         // ---------- 피해·제거 ----------
 
-        // 피해 = 공격력 - 방어 (최소 1)
-        public void TakeDamage(int amount)
+        // 피해 = 공격력 - 방어 (최소 1). ignoreArmor면 방어를 빼지 않는다 (마법사 등).
+        // 받는 피해 증가가 걸려 있으면 그 비율만큼 더 받는다 (방어를 뺀 뒤에 곱한다).
+        public void TakeDamage(int amount, bool ignoreArmor = false)
         {
             if (!IsAlive) return;
-            Hp -= Mathf.Max(1, amount - Data.armor);
+            int dealt = Mathf.Max(1, amount - (ignoreArmor ? 0 : Data.armor));
+            if (Status.Has(StatusKind.Vulnerable)) dealt = Mathf.Max(dealt, Mathf.RoundToInt(dealt * VulnerableFactor));
+            ApplyDamage(dealt, true);
+        }
+
+        void ApplyDamage(int dealt, bool showFlinch)
+        {
+            Hp -= dealt;
             if (!hpBar.gameObject.activeSelf) hpBar.gameObject.SetActive(true);   // 처음 맞을 때부터 체력바를 보인다
             UpdateHpBar();
-            flinch = FlinchTime;
+            if (showFlinch) flinch = FlinchTime;
             if (Hp <= 0) Remove(killed: true);
         }
 

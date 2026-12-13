@@ -16,15 +16,17 @@ namespace DemonCastle
         HumanUnit target;
         GolemUnit golemTarget;
         int damage;
+        bool ignoreArmor;   // 관통 화살 (진화): 인간 방어를 빼지 않는다
         Vector3 lastTargetPosition;
         bool arcing;
         Vector3 arcStart, arcControl;
         float arcTime, arcT;
 
-        public void Launch(HumanUnit t, int dmg)
+        public void Launch(HumanUnit t, int dmg, bool pierceArmor = false)
         {
             target = t;
             damage = dmg;
+            ignoreArmor = pierceArmor;
             lastTargetPosition = t.AimPoint;
             FaceTarget();
         }
@@ -75,7 +77,7 @@ namespace DemonCastle
             if (toTarget.magnitude <= step)
             {
                 if (humanAlive || golemAlive) HitSpark.Spawn(lastTargetPosition, golemAlive ? HitSpark.Stone : HitSpark.Arrow, 0.35f);
-                if (humanAlive) target.TakeDamage(damage);
+                if (humanAlive) target.TakeDamage(damage, ignoreArmor);
                 if (golemAlive) golemTarget.TakeDamage(damage);
                 Destroy(gameObject);
                 return;

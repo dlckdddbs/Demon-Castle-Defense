@@ -35,7 +35,7 @@ namespace DemonCastle
         public int Gold { get; private set; }
         public int WaveIndex { get; private set; }   // 지금까지 시작한 웨이브 수 (0 = 시작 전)
         public int WaveCount => Stage.waves.Count;
-        public int LootCount { get; private set; }   // 이번 판에 획득한 미사용 장비 합계
+        public int LootCount { get { int n = 0; foreach (int c in equipment.Values) n += c; return n; } }   // 지금 가진 장비 합계 (가지고 들어온 것 + 주운 것 - 쓴 것)
         public bool IsOver => State == StageState.Victory || State == StageState.Defeat;
 
         // 지금 맵 위에 살아 있는 인간들 (타워 조준용)
@@ -47,9 +47,15 @@ namespace DemonCastle
         public bool GoldAdUsed { get; private set; }       // 골드 광고도 판당 1회
 
         public event Action Changed;
+        // 웨이브가 끝나 소환 유닛·제물 효과를 모두 치운 직후 (소환 타워가 쿨다운을 비우는 데 쓴다)
+        public event Action WaveEnded;
+        // 이번 판에 지을 수 있는 타워 = 로비에서 고른 덱 (기획서 3.1). 덱 없이 Game 씬을 바로 열면 스테이지 기본 타워
+        public List<TowerData> Towers { get; private set; }
 
         readonly List<HumanUnit> humans = new List<HumanUnit>();
-        readonly Dictionary<EquipmentData, int> equipment = new Dictionary<EquipmentData, int>();
+        // 이번 판 장비 (장비 id → 개수). 시작할 때 계정 보유 장비를 가지고 들어온다 (EquipmentRules)
+        readonly Dictionary<string, int> equipment = new Dictionary<string, int>();
+        readonly Dictionary<string, int> carriedIn = new Dictionary<string, int>();
         Transform unitsRoot;
         int spawningGroups;
 
@@ -57,13 +63,21 @@ namespace DemonCastle
         {
             Instance = this;
             GameSpeed.ResetAll();
+            WaveScope.Reset();
 
             Stage = StageSession.Current != null ? StageSession.Current : defaultStage;
             StageSession.Current = Stage;
+            Towers = StageSession.Deck != null && StageSession.Deck.Count > 0 ? new List<TowerData>(StageSession.Deck) : new List<TowerData>(Stage.towers);
             Map = Instantiate(Stage.mapPrefab, mapRoot).GetComponent<StageMap>();
             unitsRoot = new GameObject("Units").transform;
             if (humanPrefab == null) Debug.LogError("[Stage] humanPrefab이 비어 있습니다. Tools > 1단계 적용 메뉴를 실행하세요.");
 
+            foreach (ItemCount c in SaveService.Profile.warehouse)
+            {
+                if (string.IsNullOrEmpty(c.itemId) || c.count <= 0) continue;
+                carriedIn[c.itemId] = Mathf.Min(c.count, EquipmentRules.Cap);
+                equipment[c.itemId] = carriedIn[c.itemId];
+            }
             CastleHp = Stage.castleHp;
             Gold = Stage.startGold;
             State = StageState.Prep;
@@ -138,11 +152,7 @@ namespace DemonCastle
                 EquipmentData item = unit.Data.dropItem;
                 float chance = unit.Data.dropChance;
                 if (item != null && (chance >= 1f || UnityEngine.Random.value < chance))
-                {
-                    equipment[item] = GetEquipmentCount(item) + 1;
-                    LootCount++;
-                    Popup(item.displayName + " +1", unit.transform.position + Vector3.up * 0.65f, item.placeholderColor);
-                }
+                    AddLoot(item, unit.transform.position + Vector3.up * 0.65f);
             }
             else
             {
@@ -162,11 +172,13 @@ namespace DemonCastle
         public bool TryBuild(BuildSlot slot, TowerData data)
         {
             if (IsOver || slot == null || !slot.IsEmpty || data == null || data.prefab == null) return false;
+            if (!Towers.Contains(data)) return false;   // 덱에서 뺀 타워는 이 스테이지에서 지을 수 없다
             if (!TrySpendGold(data.buildCost)) return false;
 
             TowerBase tower = Instantiate(data.prefab, slot.transform.position, Quaternion.identity, slot.transform);
             tower.name = data.id;
             tower.Init(data, slot);
+            tower.AddGoldSpent(data.buildCost);
             slot.SetTower(tower);
             GameEvents.Track(GameEvents.TowerBuild, "tower=" + data.id + " slot=" + slot.name + " wave=" + WaveIndex);
             Changed?.Invoke();
@@ -174,7 +186,81 @@ namespace DemonCastle
         }
 
         public int GetEquipmentCount(EquipmentData item) =>
-            item != null && equipment.TryGetValue(item, out int count) ? count : 0;
+            item != null && equipment.TryGetValue(item.id, out int count) ? count : 0;
+
+        // ---------- 장비 (EquipmentRules) ----------
+
+        // 주운 장비: 종류마다 최대 15개, 가득 찼으면 골드로
+        void AddLoot(EquipmentData item, Vector3 at)
+        {
+            int have = GetEquipmentCount(item);
+            if (have >= EquipmentRules.Cap)
+            {
+                Gold += EquipmentRules.OverflowGold;
+                LootDrop.Spawn(item, at + Vector3.down * 0.45f, false);
+                Popup(item.displayName + " 가득 +" + EquipmentRules.OverflowGold + "골드", at, goldPopupColor);
+                return;
+            }
+            equipment[item.id] = have + 1;
+            Popup(item.displayName + " +1", at, item.placeholderColor);
+            LootDrop.Spawn(item, at + Vector3.down * 0.45f, true);
+        }
+
+        // 쓴 만큼 계정 보유 수도 바로 줄인다 (가지고 들어온 장비로 봉인을 풀고 창을 닫아 버리는 일을 막는다)
+        void SpendEquipment(EquipmentData item, int amount)
+        {
+            if (item == null) return;
+            equipment[item.id] = Mathf.Max(0, GetEquipmentCount(item) - amount);
+            PlayerProfile profile = SaveService.Profile;
+            int saved = EquipmentRules.Count(profile, item.id);
+            if (saved > equipment[item.id])
+            {
+                EquipmentRules.SetCount(profile, item.id, equipment[item.id]);
+                carriedIn[item.id] = Mathf.Min(carriedIn.TryGetValue(item.id, out int c) ? c : 0, equipment[item.id]);
+                SaveService.Save();
+            }
+        }
+
+        bool Playing => State == StageState.Prep || State == StageState.Wave;
+
+        public bool IsModUnlocked(TowerData data) => EquipmentRules.IsUnlocked(SaveService.Profile, data);
+
+        // 봉인 해제 (전투 중): 장비 modUnlockCost개, 계정에 영구
+        public bool CanUnlockMod(TowerData data) =>
+            Playing && data != null && data.HasMod && !IsModUnlocked(data) && GetEquipmentCount(data.modEquipment) >= data.modUnlockCost;
+
+        public bool TryUnlockMod(TowerData data)
+        {
+            if (!CanUnlockMod(data)) return false;
+            SaveService.Profile.unlockedMods.Add(data.id);
+            SpendEquipment(data.modEquipment, data.modUnlockCost);
+            SaveService.Save();
+            GameEvents.Track(GameEvents.ModUnlock, "tower=" + data.id + " where=battle wave=" + WaveIndex);
+            Changed?.Invoke();
+            return true;
+        }
+
+        // 장비 개조 (Lv3 C 갈래): 봉인이 풀린 타워에 장비 modCost개
+        public bool CanEquipMod(TowerBase tower) =>
+            Playing && tower != null && tower.Slot != null && tower.Slot.Tower == tower && tower.CanEvolveNow
+            && tower.Data.HasMod && IsModUnlocked(tower.Data) && GetEquipmentCount(tower.Data.modEquipment) >= tower.Data.modCost;
+
+        public bool TryEquipMod(TowerBase tower)
+        {
+            if (!CanEquipMod(tower)) return false;
+            SpendEquipment(tower.Data.modEquipment, tower.Data.modCost);
+            tower.ApplyEvolution(TowerData.BranchMod);
+            GameEvents.Track(GameEvents.TowerEvolve, "tower=" + tower.Data.id + " branch=C wave=" + WaveIndex);
+            Changed?.Invoke();
+            return true;
+        }
+
+#if UNITY_EDITOR
+        // 자동 테스트용
+        public void DevSetEquipment(EquipmentData item, int count, int carried) { equipment[item.id] = count; carriedIn[item.id] = carried; Changed?.Invoke(); }
+        public void DevEndStage(bool cleared) => EndStage(cleared);
+        public void DevAddLoot(EquipmentData item, int count) { for (int i = 0; i < count; i++) AddLoot(item, Vector3.zero); Changed?.Invoke(); }
+#endif
 
         public bool CanUpgrade(TowerBase tower, TowerUpgradePath path)
         {
@@ -193,14 +279,85 @@ namespace DemonCastle
             if (!CanUpgrade(tower, path)) return false;
             TowerData data = tower.Data;
             int level = tower.Level;
-            if (path == TowerUpgradePath.Gold) Gold -= data.GetGoldUpgradeCost(level);
-            else
-            {
-                equipment[data.upgradeEquipment] -= data.EquipmentUpgradeCost;
-                LootCount -= data.EquipmentUpgradeCost;
-            }
+            if (path == TowerUpgradePath.Gold) { Gold -= data.GetGoldUpgradeCost(level); tower.AddGoldSpent(data.GetGoldUpgradeCost(level)); }
+            else SpendEquipment(data.upgradeEquipment, data.EquipmentUpgradeCost);
 
             tower.ApplyUpgrade(data.GetUpgrade(path, level));
+            Changed?.Invoke();
+            return true;
+        }
+
+        // Lv3 진화 (기획서 5.2): 둘 중 하나, 값은 그 레벨의 골드 강화 값
+        public bool CanEvolve(TowerBase tower)
+        {
+            if (State != StageState.Prep && State != StageState.Wave) return false;
+            if (tower == null || tower.Slot == null || tower.Slot.Tower != tower || !tower.CanEvolveNow || !tower.Data.HasEvolutions) return false;
+            return Gold >= tower.Data.GetGoldUpgradeCost(tower.Level);
+        }
+
+        // ---------- 타워 판매 (쓴 골드의 60%, 장비는 돌려주지 않음) ----------
+        public const float SellRate = 0.6f;
+
+        public int SellValue(TowerBase tower) => tower == null ? 0 : Mathf.RoundToInt(tower.GoldSpent * SellRate);
+
+        public bool CanSell(TowerBase tower) =>
+            !IsOver && State != StageState.ReviveOffer && tower != null && tower.Slot != null && tower.Slot.Tower == tower;
+
+        public bool TrySell(TowerBase tower)
+        {
+            if (!CanSell(tower)) return false;
+            int refund = SellValue(tower);
+            BuildSlot slot = tower.Slot;
+            Gold += refund;
+            slot.SetTower(null);
+            Popup("+" + refund, slot.transform.position + Vector3.up * 0.5f, goldPopupColor);
+            GameEvents.Track(GameEvents.TowerSell, "tower=" + tower.Data.id + " level=" + tower.Level + " refund=" + refund + " wave=" + WaveIndex);
+            Destroy(tower.gameObject);   // 골렘·슬라임은 타워의 OnDestroy가 함께 치운다
+            Changed?.Invoke();
+            return true;
+        }
+
+        // ---------- 웨이브 사이 덱 바꾸기 (기획서 v2.2 5.2) ----------
+        public const int DeckChangesPerRun = 3;
+        public int DeckChangesLeft { get; private set; } = DeckChangesPerRun;
+
+        // 웨이브가 하나 이상 끝난 뒤의 준비 시간에만 (마지막 웨이브가 끝나면 판이 끝나므로 없음)
+        public bool CanChangeDeck => !IsOver && State == StageState.Prep && WaveIndex >= 1 && WaveIndex < WaveCount && DeckChangesLeft > 0;
+
+        public WaveData NextWave => WaveIndex < WaveCount ? Stage.waves[WaveIndex] : null;
+
+        public bool TryChangeDeck(IList<TowerData> newDeck)
+        {
+            if (!CanChangeDeck || newDeck == null) return false;
+            var list = new List<TowerData>();
+            foreach (TowerData t in newDeck)
+            {
+                if (t == null || list.Contains(t)) continue;
+                if (!DeckRules.IsPlayable(t)) return false;
+                list.Add(t);
+            }
+            if (list.Count == 0 || list.Count > DeckRules.Size) return false;
+            var removed = new List<string>();
+            var added = new List<string>();
+            foreach (TowerData t in Towers) if (!list.Contains(t)) removed.Add(t.id);
+            foreach (TowerData t in list) if (!Towers.Contains(t)) added.Add(t.id);
+            if (removed.Count == 0 && added.Count == 0) return false;   // 바뀐 게 없으면 횟수를 쓰지 않는다
+
+            Towers = list;   // 이미 지은 타워는 그대로 둔다. 새로 짓기만 덱을 따른다
+            DeckChangesLeft--;
+            GameEvents.Track(GameEvents.DeckChange, "wave=" + WaveIndex + " out=" + string.Join("+", removed) + " in=" + string.Join("+", added) + " left=" + DeckChangesLeft);
+            Changed?.Invoke();
+            return true;
+        }
+
+        public bool TryEvolve(TowerBase tower, int branch)
+        {
+            if (!CanEvolve(tower) || (branch != 0 && branch != 1)) return false;
+            int evolveCost = tower.Data.GetGoldUpgradeCost(tower.Level);
+            Gold -= evolveCost;
+            tower.AddGoldSpent(evolveCost);
+            tower.ApplyEvolution(branch);
+            GameEvents.Track(GameEvents.TowerEvolve, "tower=" + tower.Data.id + " branch=" + (branch == 0 ? "A" : "B") + " wave=" + WaveIndex);
             Changed?.Invoke();
             return true;
         }
@@ -208,7 +365,10 @@ namespace DemonCastle
         void OnWaveFinished()
         {
             if (State != StageState.Wave) return;
-            // TODO(2~3단계): 소환 유닛과 제물 효과를 여기서 전부 정리
+            // 기획서 5.1: 웨이브가 끝나면 일반·제물 소환 유닛과 임시 제물 효과를 모두 없앤다 (타워·골드·장비는 그대로).
+            // 제물로 바친 타워는 되살리지 않는다. 남아 있는 소환 타워는 곧바로 새 유닛을 다시 부른다.
+            WaveScope.EndAll();
+            WaveEnded?.Invoke();
             if (WaveIndex >= WaveCount) EndStage(true);
             else SetState(StageState.Prep);
         }
@@ -270,11 +430,18 @@ namespace DemonCastle
             if (IsOver) return;
             StopAllCoroutines();
             AdService.NotifyRunEnded();
-            if (cleared)
+            PlayerProfile profile = SaveService.Profile;
+            if (cleared) profile.MarkCleared(Stage.stageNumber);
+            // 장비: 이기면 남은 것 전부(최대 15), 지면 이번 판에 주운 것만 사라진다
+            var ids = new HashSet<string>(equipment.Keys);
+            ids.UnionWith(carriedIn.Keys);
+            foreach (string id in ids)
             {
-                SaveService.Profile.MarkCleared(Stage.stageNumber);
-                SaveService.Save();
+                int carried = carriedIn.TryGetValue(id, out int c) ? c : 0;
+                int now = equipment.TryGetValue(id, out int n) ? n : 0;
+                EquipmentRules.SetCount(profile, id, EquipmentRules.KeepAfterRun(carried, now, cleared));
             }
+            SaveService.Save();
             GameEvents.Track(cleared ? GameEvents.StageClear : GameEvents.StageFail,
                 "stage=" + Stage.stageNumber + " wave=" + WaveIndex + "/" + WaveCount + " castle=" + CastleHp);
             SetState(cleared ? StageState.Victory : StageState.Defeat);

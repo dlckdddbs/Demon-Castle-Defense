@@ -20,7 +20,7 @@ namespace DemonCastle
         public void Shoot(Vector2 from, HumanUnit target)
         {
             Projectile arrow = Instantiate(arrowPrefab, from, Quaternion.identity);
-            arrow.Launch(target, Damage);
+            arrow.Launch(target, Damage, IgnoreArmor);
         }
 
         public bool IsValidTarget(HumanUnit h, Vector2 origin) =>

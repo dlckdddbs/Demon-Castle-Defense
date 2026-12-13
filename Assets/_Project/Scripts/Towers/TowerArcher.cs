@@ -55,7 +55,7 @@ namespace DemonCastle
             if (!shooting && cooldown <= 0f)
             {
                 shooting = true;
-                cooldown = tower.Data.attackInterval;
+                cooldown = tower.AttackInterval;
                 body.Play(attack, true);
             }
         }

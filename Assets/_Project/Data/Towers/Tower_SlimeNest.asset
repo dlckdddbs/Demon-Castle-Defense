@@ -44,5 +44,68 @@ MonoBehaviour:
   summonHp: 120
   blockCount: 3
   summonAttackInterval: 1
+  ignoreArmor: 0
+  poisonDps: 0
+  poisonDuration: 0
+  damageTakenBonus: 0
+  bindDuration: 0
+  bindMaxTargets: 0
+  bindImmunity: 0
+  trapLifetime: 0
+  stackDamage: 0
+  maxStacks: 0
+  canSacrifice: 1
   icon: {fileID: 21300000, guid: ab37d63476460cb4cb382f13077bf319, type: 3}
   placeholderColor: {r: 0.54509807, g: 0.827451, b: 0.27450982, a: 1}
+  evolutionA:
+    displayName: "\uB048\uB048\uD55C \uC810\uC561"
+    description: "\uD130\uC9C0\uBA74 \uB354 \uB048\uC801\uD558\uAC8C \uBD99\uB294\uB2E4.\n\uB454\uD654
+      +20%p, \uB454\uD654 \uC2DC\uAC04 +1\uCD08"
+    damageMultiplier: 1
+    intervalMultiplier: 1
+    rangeBonus: 0
+    ignoreArmor: 0
+    slowBonus: 0.2
+    slowDurationBonus: 1
+    poisonDps: 0
+    poisonDuration: 0
+    blockBonus: 0
+    summonHpMultiplier: 1
+    summonDamageTakenMultiplier: 1
+    blastRadiusBonus: 0
+  evolutionB:
+    displayName: "\uC0B0\uC131 \uC2AC\uB77C\uC784"
+    description: "\uD130\uC9C4 \uC790\uB9AC\uC5D0 \uC0B0\uC131 \uC810\uC561\uC774
+      \uB0A8\uB294\uB2E4.\n\uB9DE\uC740 \uC778\uAC04\uC5D0\uAC8C \uB3C5 \uCD08\uB2F9
+      4, 3\uCD08 (\uBC29\uC5B4 \uBB34\uC2DC)"
+    damageMultiplier: 1
+    intervalMultiplier: 1
+    rangeBonus: 0
+    ignoreArmor: 0
+    slowBonus: 0
+    slowDurationBonus: 0
+    poisonDps: 4
+    poisonDuration: 3
+    blockBonus: 0
+    summonHpMultiplier: 1
+    summonDamageTakenMultiplier: 1
+    blastRadiusBonus: 0
+  equipmentMod:
+    displayName: "\uCE7C\uB0A0 \uC2AC\uB77C\uC784"
+    description: "\uBAB8\uC5D0 \uCE7C\uB0A0\uC744 \uD488\uACE0 \uD130\uC9C4\uB2E4.\n\uD3ED\uBC1C
+      \uD53C\uD574 x1.5, \uD3ED\uBC1C \uBC18\uACBD +0.4\uCE78"
+    damageMultiplier: 1.5
+    intervalMultiplier: 1
+    rangeBonus: 0
+    ignoreArmor: 0
+    slowBonus: 0
+    slowDurationBonus: 0
+    poisonDps: 0
+    poisonDuration: 0
+    blockBonus: 0
+    summonHpMultiplier: 1
+    summonDamageTakenMultiplier: 1
+    blastRadiusBonus: 0.4
+  modEquipment: {fileID: 11400000, guid: cd5bf580a414df64e918c495ddeff8af, type: 2}
+  modUnlockCost: 10
+  modCost: 3

@@ -21,9 +21,11 @@ namespace DemonCastle
         public int adInterstitial;                                         // 본 광고 횟수
         public int adRewarded;
         public List<PurchaseRecord> purchases = new List<PurchaseRecord>();
-        public List<ItemCount> warehouse = new List<ItemCount>();          // 로비 창고
+        public List<ItemCount> warehouse = new List<ItemCount>();          // 보유 장비 (종류마다 최대 15, 다음 판으로 가져간다)
         public List<StageItemCount> extracted = new List<StageItemCount>(); // 스테이지별 누적 반출량
         public List<ResearchLevel> research = new List<ResearchLevel>();   // 마왕 연구
+        public List<string> deck = new List<string>();                     // 방어 덱 (타워 id, 기획서 3.1)
+        public List<string> unlockedMods = new List<string>();             // 봉인 해제한 장비 개조 (타워 id, 기획서 v2.2)
 
         public bool IsCleared(int stage) => clearedStages.Contains(stage);
 

@@ -44,5 +44,67 @@ MonoBehaviour:
   summonHp: 150
   blockCount: 3
   summonAttackInterval: 1
+  ignoreArmor: 0
+  poisonDps: 0
+  poisonDuration: 0
+  damageTakenBonus: 0
+  bindDuration: 0
+  bindMaxTargets: 0
+  bindImmunity: 0
+  trapLifetime: 0
+  stackDamage: 0
+  maxStacks: 0
+  canSacrifice: 1
   icon: {fileID: 21300000, guid: 85f1354bba52d054e8161772569a4cd1, type: 3}
   placeholderColor: {r: 0.5411765, g: 0.56078434, b: 0.59607846, a: 1}
+  evolutionA:
+    displayName: "\uCCA0\uBCBD \uACE8\uB818"
+    description: "\uB354 \uD06C\uACE0 \uB2E8\uB2E8\uD55C \uACE8\uB818.\n\uB9C9\uB294
+      \uC778\uAC04 +2\uBA85, \uCCB4\uB825 +50%"
+    damageMultiplier: 1
+    intervalMultiplier: 1
+    rangeBonus: 0
+    ignoreArmor: 0
+    slowBonus: 0
+    slowDurationBonus: 0
+    poisonDps: 0
+    poisonDuration: 0
+    blockBonus: 2
+    summonHpMultiplier: 1.5
+    summonDamageTakenMultiplier: 1
+    blastRadiusBonus: 0
+  evolutionB:
+    displayName: "\uBD84\uC1C4 \uACE8\uB818"
+    description: "\uC8FC\uBA39\uC774 \uB354 \uC138\uACE0 \uBE60\uB974\uB2E4.\n\uC8FC\uBA39
+      \uD53C\uD574 +60%, \uC8FC\uBA39 \uAC04\uACA9 -20%"
+    damageMultiplier: 1.6
+    intervalMultiplier: 0.8
+    rangeBonus: 0
+    ignoreArmor: 0
+    slowBonus: 0
+    slowDurationBonus: 0
+    poisonDps: 0
+    poisonDuration: 0
+    blockBonus: 0
+    summonHpMultiplier: 1
+    summonDamageTakenMultiplier: 1
+    blastRadiusBonus: 0
+  equipmentMod:
+    displayName: "\uBC29\uD328 \uACE8\uB818"
+    description: "\uC778\uAC04\uC758 \uBC29\uD328\uB97C \uB4E4\uACE0 \uBC84\uD2F4\uB2E4.\n\uBC1B\uB294
+      \uD53C\uD574 -40%, \uB9C9\uB294 \uC778\uAC04 +1\uBA85"
+    damageMultiplier: 1
+    intervalMultiplier: 1
+    rangeBonus: 0
+    ignoreArmor: 0
+    slowBonus: 0
+    slowDurationBonus: 0
+    poisonDps: 0
+    poisonDuration: 0
+    blockBonus: 1
+    summonHpMultiplier: 1
+    summonDamageTakenMultiplier: 0.6
+    blastRadiusBonus: 0
+  modEquipment: {fileID: 11400000, guid: 9491facb85fb28f42b0568abe2448218, type: 2}
+  modUnlockCost: 10
+  modCost: 3

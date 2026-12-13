@@ -11,7 +11,8 @@ namespace DemonCastle
     //   - 뛰기: 공중에 떠 있는 프레임(airFrom~airTo)에만 앞으로 나아간다 (땅에 붙은 채 미끄러지지 않게)
     //   - 덮치기: 뛰기 그림의 공중 프레임(leap)을 보여 주며 코드가 대상까지 포물선으로 날린다 (대상이 움직이면 따라감)
     //   - 터짐: 제자리 폭발 그림(burst). 그림의 폭발 크기 ≈ 피해 반경(aoeRadius)
-    public class SlimeUnit : MonoBehaviour
+    // 웨이브가 끝나면 (기획서 5.1) 그 자리에서 옅어지며 사라지고, 둥지가 다음 슬라임을 다시 낳는다.
+    public class SlimeUnit : MonoBehaviour, IWaveScoped
     {
         // 터질 때마다 맞힌 인간 수 (자동 테스트 기록용)
         public static event System.Action<int> Exploded;
@@ -33,6 +34,7 @@ namespace DemonCastle
         enum Mode { ToGuard, Guard, Chase, Leap, Burst }
 
         public bool IsLeaping => mode == Mode.Leap && body.transform.localPosition.y > leapHeight * 0.6f;   // 꼭대기 근처 (테스트 사진용)
+        public bool Gone { get; private set; }   // 웨이브 끝으로 사라지는 중 (더 이상 싸우지 않음)
 
         SlimeNestTower nest;
         TowerData data;
@@ -62,6 +64,32 @@ namespace DemonCastle
             mode = Mode.ToGuard;
             shadow = FxSprites.AddShadow(transform, ShadowSize, ShadowAlpha);
             body.Play(move, true);
+            WaveScope.Add(this);
+        }
+
+        void OnDestroy() => WaveScope.Remove(this);
+
+        public void EndWithWave()
+        {
+            if (Gone) return;
+            Gone = true;
+            enabled = false;   // 더 이상 쫓거나 덮치지 않는다 (사라지는 코루틴은 계속 돈다)
+            StartCoroutine(FadeOut());
+        }
+
+        System.Collections.IEnumerator FadeOut()
+        {
+            SpriteRenderer r = body.Renderer;
+            Color c = r.color;
+            float shadowStart = shadow ? shadow.color.a : 0f;
+            for (float time = 0f; time < 0.3f; time += Time.deltaTime)
+            {
+                float k = 1f - time / 0.3f;
+                r.color = new Color(c.r, c.g, c.b, c.a * k);
+                if (shadow) shadow.color = new Color(0f, 0f, 0f, shadowStart * k);
+                yield return null;
+            }
+            Destroy(gameObject);
         }
 
         void Update()
@@ -180,7 +208,7 @@ namespace DemonCastle
 
         void OnEventFrame(SpriteAnimData anim)
         {
-            if (anim == burst) Explode();
+            if (anim == burst && !Gone) Explode();
         }
 
         void Explode()
@@ -199,7 +227,8 @@ namespace DemonCastle
             {
                 if (h == null || !h.IsAlive) continue;
                 if (((Vector2)h.transform.position - center).sqrMagnitude > radiusSquared) continue;
-                h.ApplySlow(data.slowPercent, data.slowDuration);
+                h.ApplyStatus(StatusKind.Slow, nest.SlowPercent, nest.SlowDuration);
+                if (nest.PoisonDps > 0f) h.ApplyStatus(StatusKind.Poison, nest.PoisonDps, nest.PoisonDuration);
                 h.TakeDamage(nest.Damage);
                 hits++;
             }
@@ -208,7 +237,7 @@ namespace DemonCastle
 
         void OnFinished(SpriteAnimData anim)
         {
-            if (anim == burst) Destroy(gameObject);
+            if (anim == burst && !Gone) Destroy(gameObject);
         }
     }
 }
