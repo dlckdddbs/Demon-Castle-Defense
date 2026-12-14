@@ -46,10 +46,10 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::DemonCastle.SlimeUnit
   body: {fileID: 6213790153463238840}
-  idle: {fileID: 11400000, guid: e03775398e8dc16488e5633ce8b303ab, type: 2}
-  move: {fileID: 11400000, guid: a2683ad7ac1926c488a90a1820322300, type: 2}
-  leap: {fileID: 11400000, guid: 276f15019e42153488f593e39387b6c0, type: 2}
-  burst: {fileID: 11400000, guid: 71764e62166db224599d675bbcdf30b5, type: 2}
+  idle: {fileID: 11400000, guid: c404ffad4c1ab9344aceb99549d93e8a, type: 2}
+  move: {fileID: 11400000, guid: c404ffad4c1ab9344aceb99549d93e8a, type: 2}
+  leap: {fileID: 11400000, guid: c404ffad4c1ab9344aceb99549d93e8a, type: 2}
+  burst: {fileID: 11400000, guid: d50d174784bff1a4d9545550e308755d, type: 2}
   leapRange: 1.4
   leapTime: 0.4
   leapHeight: 0.55
@@ -138,7 +138,7 @@ SpriteRenderer:
   m_SortingLayer: 0
   m_SortingOrder: 0
   m_MaskInteraction: 0
-  m_Sprite: {fileID: 21300000, guid: 79418d3f061096c4caf75534197f2f9b, type: 3}
+  m_Sprite: {fileID: 21300000, guid: 193ded6cddb9b5947a5e94aaa5baeb5c, type: 3}
   m_Color: {r: 1, g: 1, b: 1, a: 1}
   m_FlipX: 0
   m_FlipY: 0
@@ -160,5 +160,5 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: e152efadc8f6a9945a17bf4b853a6544, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::DemonCastle.SpriteAnimator
-  startAnim: {fileID: 11400000, guid: e03775398e8dc16488e5633ce8b303ab, type: 2}
+  startAnim: {fileID: 11400000, guid: c404ffad4c1ab9344aceb99549d93e8a, type: 2}
   speed: 1

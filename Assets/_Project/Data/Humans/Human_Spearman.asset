@@ -1,0 +1,39 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: f79425c57db42444b8742f123117f619, type: 3}
+  m_Name: Human_Spearman
+  m_EditorClassIdentifier: Assembly-CSharp::DemonCastle.HumanData
+  id: spearman
+  displayName: "\uCC3D\uBCD1"
+  maxHp: 38
+  armor: 1
+  moveSpeed: 0.62
+  castleDamage: 1
+  goldReward: 7
+  elite: 0
+  ranged: 0
+  attackDamage: 6
+  attackInterval: 1.3
+  attackRange: 0
+  shot: {fileID: 0}
+  shotOffset: {x: 0, y: 0}
+  dropItem: {fileID: 0}
+  dropChance: 0
+  walk: {fileID: 11400000, guid: efc5a33826cf8344eb64749ac9736ea3, type: 2}
+  walkUp: {fileID: 11400000, guid: a19a285d9ffcf1e4f93ecc95b7f3945e, type: 2}
+  walkDown: {fileID: 11400000, guid: 26aab4bce59be2d4f94a56dba73509bb, type: 2}
+  attack: {fileID: 11400000, guid: e2d876e096af8f74fb609305bed06ee0, type: 2}
+  idle: {fileID: 11400000, guid: f9f0588e9736753489515ae90b68fce0, type: 2}
+  tint: {r: 1, g: 1, b: 1, a: 1}
+  sizeScale: 1
+  placeholderColor: {r: 0.5, g: 0.38, b: 0.3, a: 1}
+  placeholderSize: 0.5

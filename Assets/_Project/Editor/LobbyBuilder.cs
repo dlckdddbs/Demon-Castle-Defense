@@ -22,7 +22,7 @@ namespace DemonCastle.EditorTools
         const string BackgroundPath = "Assets/_Project/Art/Maps/StageRiver_Background.png";
 
         // 덱 화면 카드 순서: 공격형 → 소환형
-        static readonly string[] RosterOrder = { "skeleton_archer", "mage", "poison_mushroom", "vampire", "slime_nest", "golem_altar", "spider_nest" };
+        static readonly string[] RosterOrder = { "skeleton_archer", "mage", "skull_catapult", "poison_mushroom", "slime_nest", "golem_altar", "undead_crypt", "spider_nest" };
 
         static readonly Vector2 Mid = new Vector2(0.5f, 0.5f);
         static readonly Vector2 TopLeft = new Vector2(0f, 1f);
@@ -37,12 +37,11 @@ namespace DemonCastle.EditorTools
             SB.SetupFont();
             var scene = EditorSceneManager.OpenScene(LobbyScene, OpenSceneMode.Single);
 
-            StageData[] stages = { AssetDatabase.LoadAssetAtPath<StageData>(StagePath) };
+            StageData[] stages = StageCatalogBuilder.LoadAll();   // 12/14: 스테이지 5개 (번호 순)
             foreach (GameObject root in scene.GetRootGameObjects())
             {
                 var old = root.GetComponentInChildren<LobbyUI>(true);
                 if (old == null) continue;
-                if (old.stages != null && old.stages.Length > 0 && old.stages[0] != null) stages = old.stages;
                 Object.DestroyImmediate(old.gameObject);
             }
             if (Object.FindFirstObjectByType<Camera>() == null) SB.MakeCamera(SB.C("#1E1428"));
@@ -52,6 +51,7 @@ namespace DemonCastle.EditorTools
             var lobby = canvas.gameObject.AddComponent<LobbyUI>();
             lobby.stages = stages;
             lobby.roster = LoadRoster();
+            lobby.generals = LoadGenerals();
 
             BuildLobby(canvas.transform, lobby);
             lobby.deckPanel = BuildDeckPanel(canvas.transform);
@@ -61,6 +61,15 @@ namespace DemonCastle.EditorTools
             EditorSceneManager.MarkSceneDirty(scene);
             EditorSceneManager.SaveScene(scene);
             Debug.Log("[Lobby] 로비 다시 만들기 완료 (타워 " + lobby.roster.Length + "종: " + string.Join(", ", lobby.roster.Select(t => t.id)) + ")");
+        }
+
+        // 마왕 간부 (기획서 v2.3 8장): 여는 스테이지 순
+        internal static GeneralData[] LoadGenerals()
+        {
+            var list = AssetDatabase.FindAssets("t:GeneralData", new[] { "Assets/_Project/Data/Generals" })
+                .Select(g => AssetDatabase.LoadAssetAtPath<GeneralData>(AssetDatabase.GUIDToAssetPath(g)))
+                .Where(g => g != null).OrderBy(g => g.unlockStage).ToArray();
+            return list;
         }
 
         internal static TowerData[] LoadRoster()
@@ -124,14 +133,47 @@ namespace DemonCastle.EditorTools
             lobby.startButton = SB.Button(card, "StartButton", "출전 준비", 30, SB.C("#7A2E2E"), out _, out _);
             SB.Anchor((RectTransform)lobby.startButton.transform, new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0f, 20f), new Vector2(280f, 64f));
 
+            // 스테이지 고르기 (12/14): 카드 양옆 화살표. 앞 스테이지를 지켜 내야 다음이 열린다
+            lobby.prevStageButton = SB.Button(card, "PrevStage", "<", 40, SB.C("#3A2E4A"), out _, out _);
+            SB.Anchor((RectTransform)lobby.prevStageButton.transform, new Vector2(0f, 0.5f), new Vector2(0f, 0.5f), new Vector2(1f, 0.5f), new Vector2(-10f, 0f), new Vector2(56f, 96f));
+            lobby.nextStageButton = SB.Button(card, "NextStage", ">", 40, SB.C("#3A2E4A"), out _, out _);
+            SB.Anchor((RectTransform)lobby.nextStageButton.transform, new Vector2(1f, 0.5f), new Vector2(1f, 0.5f), new Vector2(0f, 0.5f), new Vector2(10f, 0f), new Vector2(56f, 96f));
+            lobby.infoText.enableAutoSizing = true;
+            lobby.infoText.fontSizeMin = 13f;
+            lobby.infoText.fontSizeMax = 19f;
+
             // 아래: 메뉴
-            lobby.deckButton = MenuButton(canvas, "DeckButton", "덱 편성", "", SB.C("#4B3470"), -232f);
-            lobby.warehouseButton = MenuButton(canvas, "WarehouseButton", "봉인 해제", "보유 장비", SB.C("#2F5560"), 0f);
+            lobby.deckButton = MenuButton(canvas, "DeckButton", "덱 편성", "", SB.C("#4B3470"), -348f);
+            lobby.warehouseButton = MenuButton(canvas, "WarehouseButton", "봉인 해제", "보유 장비", SB.C("#2F5560"), -116f);
             lobby.warehouseLabel = lobby.warehouseButton.GetComponentInChildren<TMP_Text>();
-            lobby.researchButton = MenuButton(canvas, "ResearchButton", "마왕 연구", "준비 중", SB.C("#3A3342"), 232f);
+            lobby.researchButton = MenuButton(canvas, "ResearchButton", "마왕 연구", "장비 연구, 마왕의 계약", SB.C("#6A2E4A"), 116f);
+            lobby.invasionButton = MenuButton(canvas, "InvasionButton", "역침공", "준비 중", SB.C("#3A3342"), 348f);
+            lobby.invasionPopup = BuildInvasionPopup(canvas);
 
             lobby.versionText = SB.Text(canvas, "Version", "v", 18, SB.C("#8A7F99"), TextAlignmentOptions.BottomRight);
             SB.Anchor(lobby.versionText.rectTransform, BottomRight, BottomRight, BottomRight, new Vector2(-16f, 10f), new Vector2(200f, 28f));
+        }
+
+        // 역침공 안내 (기획서 v2.3, 나중 기능): 버튼을 누르면 어떤 모드인지 설명만 보여 준다
+        static GameObject BuildInvasionPopup(Transform canvas)
+        {
+            var dim = SB.Panel(canvas, "InvasionPopup", new Color(0f, 0f, 0f, 0.6f));
+            SB.Stretch(dim);
+            var box = SB.Panel(dim, "Box", new Color(0.1f, 0.07f, 0.12f, 0.98f));
+            SB.Anchor(box, Mid, Mid, Mid, Vector2.zero, new Vector2(620f, 360f));
+            var title = SB.Text(box, "Title", "역침공  <size=60%><color=#B8AFC4>준비 중</color></size>", 34, SB.C("#FF9E8C"), TextAlignmentOptions.MidlineLeft);
+            SB.Anchor(title.rectTransform, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -22f), new Vector2(560f, 48f));
+            var body = Paragraph(box, "Body", 20);
+            body.text = "마왕성을 지켜 낸 뒤에는 거꾸로 쳐들어간다.\n\n"
+                + "- 마왕 간부와 소환 유닛이 군대를 이뤄 인간 마을을 공격한다\n"
+                + "- 마을마다 인간 방어 탑과 성벽이 있고, 무너뜨리면 장비와 마석을 얻는다\n"
+                + "- 첫 버전은 직접 조작 없이 군대의 능력치로 계산하는 자동 전투\n\n"
+                + "<color=#B8AFC4>지금은 준비 중인 확장 기능입니다.</color>";
+            SB.Anchor(body.rectTransform, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -80f), new Vector2(560f, 200f));
+            var close = SB.Button(box, "Close", "닫기", 24, SB.C("#4A3A44"), out _, out _);
+            SB.Anchor((RectTransform)close.transform, new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0f, 20f), new Vector2(160f, 52f));
+            dim.gameObject.SetActive(false);
+            return dim.gameObject;
         }
 
         static Button MenuButton(Transform parent, string name, string label, string note, Color color, float x)
@@ -163,6 +205,9 @@ namespace DemonCastle.EditorTools
             t.textWrappingMode = TextWrappingModes.Normal;
             t.overflowMode = TextOverflowModes.Ellipsis;
             t.lineSpacing = -6f;
+            t.enableAutoSizing = true;   // 12/14: 시너지·간부 줄이 늘어 넘치면 글자를 줄인다
+            t.fontSizeMin = 13f;
+            t.fontSizeMax = size;
             return t;
         }
 
@@ -208,7 +253,10 @@ namespace DemonCastle.EditorTools
             var deckTitle = SB.Text(box, "DeckTitle", "고른 덱", 20, SB.C("#C9B8E8"), TextAlignmentOptions.MidlineLeft);
             SB.Anchor(deckTitle.rectTransform, BottomLeft, BottomLeft, BottomLeft, new Vector2(26f, 132f), new Vector2(100f, 30f));
             panel.countText = SB.Text(box, "Count", "0 / 4", 20, Color.white, TextAlignmentOptions.MidlineLeft);
-            SB.Anchor(panel.countText.rectTransform, BottomLeft, BottomLeft, BottomLeft, new Vector2(118f, 132f), new Vector2(420f, 30f));
+            SB.Anchor(panel.countText.rectTransform, BottomLeft, BottomLeft, BottomLeft, new Vector2(118f, 132f), new Vector2(680f, 30f));
+            panel.countText.enableAutoSizing = true;
+            panel.countText.fontSizeMin = 14f;
+            panel.countText.fontSizeMax = 20f;
             panel.slotIcons = new Image[DeckRules.Size];
             panel.slotLabels = new TMP_Text[DeckRules.Size];
             for (int i = 0; i < DeckRules.Size; i++)
@@ -222,6 +270,21 @@ namespace DemonCastle.EditorTools
                 SB.Anchor(label.rectTransform, new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0f, 6f), new Vector2(146f, 24f));
                 panel.slotLabels[i] = label;
             }
+
+            // 마왕 간부 칸 (12/14): 덱 4칸 오른쪽. 누를 때마다 열린 간부를 차례로 고른다
+            var genSlot = SB.Panel(box, "GeneralSlot", SB.C("#33203A"));
+            SB.Anchor(genSlot, BottomLeft, BottomLeft, BottomLeft, new Vector2(24f + DeckRules.Size * 162f, 22f), new Vector2(124f, 106f));
+            panel.generalButton = genSlot.gameObject.AddComponent<Button>();
+            panel.generalButton.targetGraphic = genSlot.GetComponent<Image>();
+            var genIcon = IconImage(genSlot, "Icon", 52f);
+            ((RectTransform)genIcon.transform).anchoredPosition = new Vector2(0f, 16f);
+            genIcon.sprite = SB.circle;
+            panel.generalIcon = genIcon;
+            var genTitle = SB.Text(genSlot, "Title", "간부", 14, SB.C("#C9B8E8"), TextAlignmentOptions.TopLeft);
+            SB.Anchor(genTitle.rectTransform, TopLeft, TopLeft, TopLeft, new Vector2(6f, -2f), new Vector2(60f, 20f));
+            panel.generalLabel = SB.Text(genSlot, "Label", "간부 없음", 16, Color.white, TextAlignmentOptions.Center);
+            SB.Anchor(panel.generalLabel.rectTransform, new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0f, 6f), new Vector2(120f, 24f));
+            panel.generals = LoadGenerals();
             panel.recommendButton = SB.Button(box, "RecommendButton", "추천 덱", 24, SB.C("#4B3470"), out _, out _);
             SB.Anchor((RectTransform)panel.recommendButton.transform, BottomRight, BottomRight, BottomRight, new Vector2(-232f, 30f), new Vector2(180f, 64f));
             panel.confirmButton = SB.Button(box, "ConfirmButton", "출전!", 30, SB.C("#7A2E2E"), out TMP_Text confirmLabel, out _);

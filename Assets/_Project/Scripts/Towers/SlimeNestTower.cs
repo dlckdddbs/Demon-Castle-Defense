@@ -13,6 +13,11 @@ namespace DemonCastle
         public SpriteAnimData summon;
         public SlimeUnit slimePrefab;
         public Vector2 mouthOffset = new Vector2(0.1f, 0.25f);   // 타워 중심 기준 둥지 입 위치
+        // 12/14 새 그림: 돌 그릇에 담긴 큰 슬라임 한 장 + 그릇 위로 솟은 몸만 오린 그림(jelly, 기준점 = 몸 아래 가운데).
+        //   움직이는 그림(Ether)이 나오기 전까지 코드가 jelly만 늘이고 눌러 움직인다 (돌 그릇은 그대로).
+        //   대기 = 천천히 부풀었다 가라앉기, 소환 = 옆으로 퍼졌다가 위로 쭉 솟고(이때 꼭대기에서 아기 슬라임이 튀어나옴) 출렁이며 가라앉기.
+        //   jelly는 원래 크기(1)보다 작아지지 않는다: 아래 통째 그림이 삐져나오지 않게.
+        public Transform jelly;
 
         public Vector2 GuardPoint { get; private set; }
         public float BlastRadius => Data.aoeRadius + UpgradeBonus(TowerUpgradeStat.BlastRadius) + (Evolution?.blastRadiusBonus ?? 0f);
@@ -43,9 +48,49 @@ namespace DemonCastle
 
         void OnWaveEnded() => timer = Mathf.Min(timer, WaveScope.ResummonDelay);
 
+        const float BreathTime = 1.8f;   // 대기 숨쉬기 한 번 (초)
+        // 소환 동작 열쇠 (시간 초, 가로 배율, 세로 배율). 소환 그림 = 12장 12fps = 1초, 6번째(0.5초)에 아기 슬라임이 나온다
+        static readonly Vector3[] SummonKeys =
+        {
+            new Vector3(0f, 1f, 1f),
+            new Vector3(0.28f, 1.07f, 1f),     // 옆으로 퍼지며 힘을 모은다
+            new Vector3(0.5f, 1f, 1.17f),      // 위로 쭉 솟는다 → 꼭대기에서 아기 슬라임
+            new Vector3(0.66f, 1.05f, 1f),     // 털썩 가라앉으며 다시 퍼진다
+            new Vector3(0.82f, 1f, 1.05f),     // 한 번 더 출렁
+            new Vector3(1f, 1f, 1f),
+        };
+        float breath;
+
+        public bool Summoning => summoning;   // 플레이 테스트 사진용
+
+        void AnimateJelly()
+        {
+            Vector2 k = Vector2.one;
+            if (summoning && body.Current == summon)
+            {
+                float t = body.PlayTime;
+                for (int i = 1; i < SummonKeys.Length; i++)
+                {
+                    if (t > SummonKeys[i].x && i < SummonKeys.Length - 1) continue;
+                    Vector3 a = SummonKeys[i - 1], b = SummonKeys[i];
+                    float u = Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(a.x, b.x, t));
+                    k = new Vector2(Mathf.Lerp(a.y, b.y, u), Mathf.Lerp(a.z, b.z, u));
+                    break;
+                }
+            }
+            else
+            {
+                breath += Time.deltaTime;
+                float s = 0.5f + 0.5f * Mathf.Sin(breath / BreathTime * Mathf.PI * 2f);
+                k = new Vector2(1f + 0.01f * s, 1f + 0.03f * s);
+            }
+            jelly.localScale = new Vector3(Mathf.Max(1f, k.x), Mathf.Max(1f, k.y), 1f);
+        }
+
         void Update()
         {
             if (Data == null || Stage == null || Stage.IsOver) return;
+            if (jelly != null) AnimateJelly();
             slimes.RemoveAll(s => s == null || s.Gone);
             if (summoning) return;
             if (timer > 0f) timer -= Time.deltaTime;

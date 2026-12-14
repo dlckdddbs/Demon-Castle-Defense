@@ -10,6 +10,7 @@ namespace DemonCastle
         public static readonly Color Arrow = new Color(1f, 0.95f, 0.7f);   // 화살
         public static readonly Color Stone = new Color(0.85f, 0.82f, 0.78f); // 골렘을 때릴 때 (돌가루)
         public static readonly Color Punch = new Color(1f, 1f, 1f);       // 골렘 주먹
+        public static readonly Color Muzzle = new Color(1f, 0.8f, 0.3f);  // 총구 불꽃 (12/15 총병)
 
         const float Duration = 0.15f;
         static readonly List<HitSpark> pool = new List<HitSpark>();

@@ -37,6 +37,8 @@ namespace DemonCastle
         public HumanData Data { get; private set; }
         public WalkFacing Facing { get; private set; }
         public int Hp { get; private set; }
+        // 이 판의 최대 체력 = 병종 체력 x 스테이지 난이도 (StageData.humanHpScale, 12/14)
+        public int MaxHp { get; private set; }
         public bool IsAlive { get; private set; }
         public float Progress { get; private set; }   // 지금까지 걸어온 거리. 클수록 성에 가깝다(타워 조준용)
         public GolemUnit Blocker { get; private set; }
@@ -47,9 +49,24 @@ namespace DemonCastle
         public StatusEffects Status { get; } = new StatusEffects();
         public float SlowPercent => Status.Strength(StatusKind.Slow);
         public bool IsBound => Status.Has(StatusKind.Bind);
-        // 걷기·애니메이션 속도 배율: 속박이면 0, 둔화면 (1 - 둔화)
-        float MoveFactor => IsBound ? 0f : 1f - SlowPercent;
+        // 걷기·애니메이션 속도 배율: 속박·고치면 0, 둔화면 (1 - 둔화)
+        float MoveFactor => IsBound || IsCocooned ? 0f : 1f - SlowPercent;
         float VulnerableFactor => 1f + Status.Strength(StatusKind.Vulnerable);
+        public int Armor => Mathf.Max(0, Data.armor - Mathf.RoundToInt(Status.Strength(StatusKind.Shred)));
+        public bool IsElite => Data != null && Data.elite;
+
+        // 거미 고치 (12/14): 죽거나 거미 둥지가 팔릴 때까지 걷지도 공격하지도 못하고, 매초 최대 체력의 일부를 잃는다
+        public SpiderNestTower CocoonOwner { get; private set; }
+        public bool IsCocooned => wrapped && CocoonOwner != null;
+        // 언데드 저주 (12/14): 이 인간이 죽으면 (하수인이 죽인 게 아니면) 묘지가 하수인으로 일으킨다
+        public UndeadCryptTower Curser { get; private set; }
+        public bool IsCursed => Curser != null;
+        public bool DiedInCocoon { get; private set; }
+        internal PathRoute Route => route;
+        internal int NextPoint => nextPoint;
+        bool wrapped, pendingMinionHit, lastHitByMinion;
+        float drainCarry;
+        SpriteRenderer cocoonSprite, curseFlame;
         // 화살·투사체가 노리는 곳 (그림이면 몸 가운데, 원이면 중심)
         public Vector3 AimPoint => transform.position + Vector3.up * aimHeight;
 
@@ -86,9 +103,10 @@ namespace DemonCastle
         const float FlinchTime = 0.1f;
 
         // 인간 그림 크기 배율 (12/8 사용자 결정: 화면 키 42px → 약 45px, 12/10: 1.1배 → 약 46px,
-        // 12/13 사용자 결정: 1.2배 더 → 1.32, 약 55px (1.3배는 시험만 함). 전투 수치는 아직 안 맞춤).
+        // 12/13 사용자 결정: 1.2배 더 → 1.32, 약 55px (1.3배는 시험만 함). 12/14 사용자 결정: 그 1.2배를 1.1배로 → 1.1 x 1.1 = 1.21, 약 51px.
+        // 전투 수치는 아직 안 맞춤). 해골 소환병·장군(HumanUnit.ArtScale을 쓰는 것)도 같이 바뀐다.
         // 그림만 키우지 않고, 그림에서 재는 값(무기 닿는 거리, 그림자, 체력바 높이, 화살 나가는 곳, 싸우는 인간 비켜 걷기 범위)도 같이 키운다.
-        public const float ArtScale = 1.32f;
+        public const float ArtScale = 1.21f;
 
         // 걸음 박자 (12/8 시험): Ether 걷기 그림은 보폭이 짧아서, 발이 안 미끄러지는 박자로는 종종걸음처럼 빠르다.
         // 1 = 발이 땅에 딱 붙는 박자, 0.75 = 25% 느리게 (대신 발이 조금 앞으로 미끄러짐). 되돌리려면 1로.
@@ -108,7 +126,8 @@ namespace DemonCastle
             Data = data;
             route = path;
             stage = owner;
-            Hp = data.maxHp;
+            MaxHp = Mathf.Max(1, Mathf.RoundToInt(data.maxHp * (owner != null && owner.Stage != null ? owner.Stage.humanHpScale : 1f)));
+            Hp = MaxHp;
             IsAlive = true;
             Progress = 0f;
             nextPoint = 1;
@@ -119,9 +138,9 @@ namespace DemonCastle
             if (animated)
             {
                 // 그림은 발이 기준점: 길 위에 서 있고, 체력바는 머리 위
-                baseColor = Color.white;
-                body.transform.localScale = Vector3.one * ArtScale;
-                float top = data.walk.frames[0].bounds.max.y * ArtScale;
+                baseColor = data.tint;   // 같은 그림을 색만 바꿔 다른 병종으로 (총병, 정예)
+                body.transform.localScale = Vector3.one * (ArtScale * data.sizeScale);
+                float top = data.walk.frames[0].bounds.max.y * ArtScale * data.sizeScale;
                 hpBar.localPosition = new Vector3(0f, top + 0.08f, 0f);
                 aimHeight = top * 0.5f;
                 Facing = WalkFacing.Side;
@@ -144,10 +163,10 @@ namespace DemonCastle
             Reach = 0.3f;
             if (animated && data.attack != null)
                 foreach (Sprite s in data.attack.frames)
-                    if (s != null) Reach = Mathf.Max(Reach, s.bounds.max.x * ArtScale);
+                    if (s != null) Reach = Mathf.Max(Reach, s.bounds.max.x * ArtScale * data.sizeScale);
             // 그림자는 그림 키에 맞춘다 (키 0.6칸 = 예전 58px 유닛 기준 크기, 새 화풍은 그만큼 작게)
             Vector2 shadowSize = animated
-                ? new Vector2(0.48f, 0.17f) * Mathf.Clamp(data.walk.frames[0].bounds.max.y * ArtScale / 0.6f, 0.6f, 1f)
+                ? new Vector2(0.48f, 0.17f) * Mathf.Clamp(data.walk.frames[0].bounds.max.y * ArtScale * data.sizeScale / 0.6f, 0.6f, 1.3f)
                 : new Vector2(0.4f, 0.14f);
             shadow = FxSprites.AddShadow(transform, shadowSize, 0.32f);
             SetupHpBar();
@@ -179,8 +198,14 @@ namespace DemonCastle
             // 걷기 fps는 "이동 속도 / 그림 보폭"으로 정해져 있다(HumanBuilder). 그림을 ArtScale배 키우면 보폭도 그만큼 길어지므로
             // 걷기만 그만큼 늦춰야 발이 땅에서 미끄러지지 않는다. 거기에 걸음 박자(WalkTempo)를 곱한다.
             // 공격은 박자(피해 프레임)를 지키려고 그대로 둔다. 속박이면 그림도 멈춘다 (휘두르던 공격도 그 자리에서 멈췄다가 풀리면 이어서).
-            if (animated) anim.speed = MoveFactor * (IsWalkClip(anim.Current) ? WalkTempo / ArtScale : 1f);
+            if (animated) anim.speed = MoveFactor * (IsWalkClip(anim.Current) ? WalkTempo / (ArtScale * Data.sizeScale) : 1f);
             if (Blocker != null && !Blocker.IsAlive) ReleaseBlock(Blocker);
+            if (wrapped)
+            {
+                if (CocoonOwner == null) Unwrap();   // 거미 둥지가 팔렸다
+                else { TickCocoon(); return; }        // 고치: 걷기·공격 모두 멈춤
+            }
+            if (curseFlame != null) curseFlame.transform.localPosition = new Vector3(0f, hpBar.localPosition.y + 0.16f + Mathf.Sin(Time.time * 6f) * 0.03f, 0f);
             if (IsBound) return;    // 속박: 걷기·공격 모두 멈춤
             if (!attacking)
             {
@@ -487,11 +512,13 @@ namespace DemonCastle
         void Hit(GolemUnit foe)
         {
             if (foe == null || !foe.IsAlive) return;
-            if (Data.ranged && arrowPrefab != null)
+            Projectile shot = Data.shot != null ? Data.shot : arrowPrefab;   // 총병은 총알 (12/15)
+            if (Data.ranged && shot != null)
             {
                 float dir = body.flipX ? -1f : 1f;
-                Vector3 from = transform.position + new Vector3(bowOffset.x * dir, bowOffset.y, 0f) * ArtScale;
-                Instantiate(arrowPrefab, from, Quaternion.identity).LaunchAt(foe, Data.attackDamage, dir);
+                Vector2 off = Data.shotOffset != Vector2.zero ? Data.shotOffset : bowOffset;
+                Vector3 from = transform.position + new Vector3(off.x * dir, off.y, 0f) * ArtScale;
+                ObjectPool.Get(shot, from, Quaternion.identity).LaunchAt(foe, Data.attackDamage, dir);
             }
             else
             {
@@ -546,6 +573,7 @@ namespace DemonCastle
                 if (poison > 0)
                 {
                     poisonCarry -= poison;
+                    lastHitByMinion = false;
                     ApplyDamage(poison, false);
                     if (!IsAlive) return;
                 }
@@ -562,6 +590,7 @@ namespace DemonCastle
             Color c = baseColor;
             foreach (StatusKind kind in TintOrder)
                 if (Status.Has(kind)) { c = Color.Lerp(baseColor, TintOf(kind), animated ? 0.45f : 0.55f); break; }
+            if (IsCocooned) c = Color.Lerp(baseColor, Color.white, 0.6f);   // 고치가 가장 앞 (기획서 2장)
             body.color = c;
         }
 
@@ -572,9 +601,122 @@ namespace DemonCastle
         public void TakeDamage(int amount, bool ignoreArmor = false)
         {
             if (!IsAlive) return;
-            int dealt = Mathf.Max(1, amount - (ignoreArmor ? 0 : Data.armor));
+            lastHitByMinion = pendingMinionHit;
+            pendingMinionHit = false;
+            int dealt = Mathf.Max(1, amount - (ignoreArmor ? 0 : Armor));
             if (Status.Has(StatusKind.Vulnerable)) dealt = Mathf.Max(dealt, Mathf.RoundToInt(dealt * VulnerableFactor));
             ApplyDamage(dealt, true);
+        }
+
+        // ---------- 하수인·고치·저주·끌어오기 (12/14) ----------
+
+        // 언데드 하수인의 주먹: 다음 피해가 하수인 것임을 표시 (하수인이 죽인 인간은 일어나지 않는다)
+        internal void MarkMinionHit() => pendingMinionHit = true;
+
+        // 거미 고치로 감는다 (걷기·공격 멈춤). 고치 그림은 몸을 덮는 흰 타원
+        internal void Wrap(SpiderNestTower by)
+        {
+            if (!IsAlive) return;
+            CocoonOwner = by;
+            wrapped = true;
+            drainCarry = 0f;
+            if (cocoonSprite == null)
+            {
+                cocoonSprite = new GameObject("Cocoon").AddComponent<SpriteRenderer>();
+                cocoonSprite.transform.SetParent(transform, false);
+                cocoonSprite.sprite = FxSprites.Cocoon;
+                cocoonSprite.sortingOrder = body.sortingOrder + 1;
+            }
+            float height = Mathf.Max(0.45f, aimHeight * 2f);
+            cocoonSprite.transform.localPosition = new Vector3(0f, height * 0.48f, 0f);
+            cocoonSprite.transform.localScale = new Vector3(height * 0.62f, height, 1f);
+            cocoonSprite.enabled = true;
+            RefreshTint();
+        }
+
+        // 거미 둥지가 팔리면 고치가 풀려 다시 걷는다
+        internal void Unwrap()
+        {
+            wrapped = false;
+            CocoonOwner = null;
+            if (cocoonSprite != null) cocoonSprite.enabled = false;
+            RefreshTint();
+        }
+
+        void TickCocoon()
+        {
+            drainCarry += MaxHp * CocoonOwner.DrainFor(this) * Time.deltaTime;
+            int drain = Mathf.FloorToInt(drainCarry);
+            if (drain > 0)
+            {
+                drainCarry -= drain;
+                lastHitByMinion = false;
+                ApplyDamage(drain, false);
+                if (!IsAlive) return;
+            }
+            float execute = CocoonOwner.ExecuteThreshold;
+            if (execute > 0f && Hp <= MaxHp * execute)
+            {
+                stage.Popup("먹어 치움", transform.position + Vector3.up * 0.5f, new Color(0.95f, 0.95f, 1f));
+                lastHitByMinion = false;
+                ApplyDamage(Hp, false);
+            }
+        }
+
+        // 언데드 묘지의 저주: 머리 위에 하늘색 불꽃
+        internal void Curse(UndeadCryptTower by)
+        {
+            if (!IsAlive) return;
+            Curser = by;
+            if (curseFlame == null)
+            {
+                curseFlame = new GameObject("CurseFlame").AddComponent<SpriteRenderer>();
+                curseFlame.transform.SetParent(transform, false);
+                curseFlame.sprite = FxSprites.Flame;
+                curseFlame.color = UndeadCryptTower.FlameColor;
+                curseFlame.sortingOrder = 52;
+                curseFlame.transform.localScale = new Vector3(0.16f, 0.22f, 1f);
+            }
+            curseFlame.transform.localPosition = new Vector3(0f, hpBar.localPosition.y + 0.16f, 0f);
+            curseFlame.enabled = true;
+        }
+
+        internal void LiftCurse()
+        {
+            Curser = null;
+            if (curseFlame != null) curseFlame.enabled = false;
+        }
+
+        // 길을 거꾸로 distance만큼 끌려간다 (거미 진화 A 되감기). 막혀 있었으면 풀린다
+        internal void PullBack(float distance)
+        {
+            if (!IsAlive || route == null || route.Count < 2) return;
+            if (Blocker != null) ReleaseBlock(Blocker);
+            attacking = false;
+            rangedTarget = null;
+            detour = Vector2.zero;
+            float left = distance;
+            int prev = Mathf.Clamp(nextPoint - 1, 0, route.Count - 1);
+            while (left > 0f)
+            {
+                Vector3 target = route.GetPoint(prev) + laneOffset;
+                float d = Vector2.Distance(transform.position, target);
+                if (d <= left)
+                {
+                    transform.position = new Vector3(target.x, target.y, transform.position.z);
+                    Progress = Mathf.Max(0f, Progress - d);
+                    left -= d;
+                    if (prev == 0) break;
+                    nextPoint = prev;
+                    prev--;
+                }
+                else
+                {
+                    transform.position = Vector3.MoveTowards(transform.position, new Vector3(target.x, target.y, transform.position.z), left);
+                    Progress = Mathf.Max(0f, Progress - left);
+                    left = 0f;
+                }
+            }
         }
 
         void ApplyDamage(int dealt, bool showFlinch)
@@ -603,7 +745,15 @@ namespace DemonCastle
             if (Blocker != null) Blocker.Unblock(this);
             Blocker = null;
             InPlace = false;
+            DiedInCocoon = killed && IsCocooned;
             stage.OnHumanRemoved(this, killed);
+            if (wrapped && CocoonOwner != null) CocoonOwner.OnCocoonGone(this);
+            if (killed && Curser != null) Curser.OnCursedDied(this, lastHitByMinion);
+            if (cocoonSprite != null) cocoonSprite.enabled = false;
+            if (curseFlame != null) curseFlame.enabled = false;
+            wrapped = false;
+            CocoonOwner = null;
+            Curser = null;
             if (killed && animated) StartCoroutine(FadeOut());
             else Destroy(gameObject);
         }
@@ -630,7 +780,7 @@ namespace DemonCastle
 
         void UpdateHpBar()
         {
-            float ratio = Mathf.Clamp01((float)Hp / Data.maxHp);
+            float ratio = Mathf.Clamp01((float)Hp / MaxHp);
             hpFill.localScale = new Vector3(hpBarWidth * ratio, hpFill.localScale.y, 1f);
             hpFill.localPosition = new Vector3(-hpBarWidth * 0.5f * (1f - ratio), 0f, 0f);
         }

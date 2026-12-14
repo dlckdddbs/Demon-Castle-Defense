@@ -14,17 +14,16 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::DemonCastle.TowerData
   id: mage
   displayName: "\uB9C8\uBC95\uC0AC"
-  description: "1.8\uCD08\uB9C8\uB2E4 \uB9C8\uBC95\uD0C4\uC744 \uC3DC\uB2E4. \uB5A8\uC5B4\uC9C4
-    \uC790\uB9AC \uC8FC\uBCC0\uC5D0 \uBC29\uC5B4\uB97C \uBB34\uC2DC\uD558\uB294 \uD53C\uD574\uB97C
-    \uC900\uB2E4."
+  description: "2\uCD08\uB9C8\uB2E4 \uB9C8\uBC95\uD0C4\uC744 \uC3DC\uB2E4. \uBC29\uC5B4\uB97C
+    \uBB34\uC2DC\uD558\uACE0, \uC815\uC608\uC5D0\uAC8C\uB294 50% \uB354 \uC544\uD504\uB2E4."
   role: 0
-  prefab: {fileID: 0}
+  prefab: {fileID: 1555240254574013939, guid: 6526424e2795448438cd091cb8e0bb10, type: 3}
   buildCost: 100
   upgradeCosts: 5a00000082000000b4000000
   goldUpgrade:
     displayName: "\uAC15\uD654 \uB9C8\uBC95\uD0C4"
     stat: 0
-    bonus: 5
+    bonus: 8
   equipmentUpgrade:
     displayName: 
     stat: 0
@@ -32,35 +31,33 @@ MonoBehaviour:
   upgradeEquipment: {fileID: 0}
   upgradeEquipmentCount: 3
   range: 3.2
-  attackInterval: 1.8
-  damage: 14
+  attackInterval: 2
+  damage: 30
   summonInterval: 5
   maxSummons: 2
   respawnDelay: 12
   summonMoveSpeed: 1.8
-  aoeRadius: 0.7
+  aoeRadius: 0
   slowPercent: 0.3
   slowDuration: 2
   summonHp: 120
   blockCount: 3
   summonAttackInterval: 1
   ignoreArmor: 1
+  eliteBonus: 0.5
   poisonDps: 0
   poisonDuration: 0
   damageTakenBonus: 0
-  bindDuration: 0
-  bindMaxTargets: 0
-  bindImmunity: 0
-  trapLifetime: 0
-  stackDamage: 0
-  maxStacks: 0
+  drainPercent: 0
+  minionRatio: 0.5
+  minionLifetime: 15
   canSacrifice: 0
-  icon: {fileID: 0}
+  icon: {fileID: 21300000, guid: a0bdc77b2908da1448bcf8eabdf004aa, type: 3}
   placeholderColor: {r: 0.41568628, g: 0.3529412, b: 0.8039216, a: 1}
   evolutionA:
-    displayName: "\uC5F0\uC1C4 \uBC88\uAC1C"
-    description: "\uCD5C\uB300 4\uBA85\uC5D0\uAC8C \uD295\uAE30\uACE0, \uD295\uAE38
-      \uB54C\uB9C8\uB2E4 \uD53C\uD574 -20%"
+    displayName: "\uC9D1\uC911 \uB9C8\uB825"
+    description: "\uAC19\uC740 \uC778\uAC04\uC744 \uACC4\uC18D \uB54C\uB9AC\uBA74
+      \uC810\uC810 \uC138\uC9C4\uB2E4.\n\uD53C\uD574 +20%\uC529, \uCD5C\uB300 +80%"
     damageMultiplier: 1
     intervalMultiplier: 1
     rangeBonus: 0
@@ -73,11 +70,30 @@ MonoBehaviour:
     summonHpMultiplier: 1
     summonDamageTakenMultiplier: 1
     blastRadiusBonus: 0
+    poisonMultiplier: 1
+    poisonDurationBonus: 0
+    vulnerableBonus: 0
+    armorShred: 0
+    focusStep: 0.2
+    focusMax: 0.8
+    chainCount: 0
+    chainFalloff: 0
+    projectileCount: 0
+    maxSummonBonus: 0
+    maxSummonOverride: 0
+    minionHpRatioOverride: 0
+    minionLifetimeOverride: 0
+    raiseElite: 0
+    pullBack: 0
+    executeThreshold: 0
+    targetLast: 0
   evolutionB:
-    displayName: "\uBE44\uC804 \uD3ED\uBC1C"
-    description: "\uBC94\uC704 +50%, \uACF5\uACA9 \uAC04\uACA9 +30%"
+    displayName: "\uC5F0\uC1C4 \uBC88\uAC1C"
+    description: "\uB9DE\uC740 \uC778\uAC04 \uC606\uC73C\uB85C \uBC88\uAC1C\uAC00
+      \uD295\uAE34\uB2E4.\n2\uBA85\uC5D0\uAC8C \uB354, \uD295\uAE38 \uB54C\uB9C8\uB2E4
+      \uD53C\uD574 -40%"
     damageMultiplier: 1
-    intervalMultiplier: 1.3
+    intervalMultiplier: 1
     rangeBonus: 0
     ignoreArmor: 0
     slowBonus: 0
@@ -88,6 +104,23 @@ MonoBehaviour:
     summonHpMultiplier: 1
     summonDamageTakenMultiplier: 1
     blastRadiusBonus: 0
+    poisonMultiplier: 1
+    poisonDurationBonus: 0
+    vulnerableBonus: 0
+    armorShred: 0
+    focusStep: 0
+    focusMax: 0
+    chainCount: 2
+    chainFalloff: 0.4
+    projectileCount: 0
+    maxSummonBonus: 0
+    maxSummonOverride: 0
+    minionHpRatioOverride: 0
+    minionLifetimeOverride: 0
+    raiseElite: 0
+    pullBack: 0
+    executeThreshold: 0
+    targetLast: 0
   equipmentMod:
     displayName: "\uB9C8\uB825 \uD654\uC0B4"
     description: "\uD65C\uC5D0 \uB9C8\uB825\uC744 \uC2E4\uC5B4 \uC3DC\uB2E4.\n\uC0AC\uAC70\uB9AC
@@ -104,6 +137,23 @@ MonoBehaviour:
     summonHpMultiplier: 1
     summonDamageTakenMultiplier: 1
     blastRadiusBonus: 0
+    poisonMultiplier: 1
+    poisonDurationBonus: 0
+    vulnerableBonus: 0
+    armorShred: 0
+    focusStep: 0
+    focusMax: 0
+    chainCount: 0
+    chainFalloff: 0
+    projectileCount: 0
+    maxSummonBonus: 0
+    maxSummonOverride: 0
+    minionHpRatioOverride: 0
+    minionLifetimeOverride: 0
+    raiseElite: 0
+    pullBack: 0
+    executeThreshold: 0
+    targetLast: 1
   modEquipment: {fileID: 11400000, guid: 198880d49b129fc43b2466b003c36c74, type: 2}
   modUnlockCost: 10
   modCost: 3

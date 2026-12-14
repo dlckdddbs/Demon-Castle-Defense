@@ -13,12 +13,18 @@ namespace DemonCastle
         [Min(0.1f)] public float moveSpeed = 1f;   // 칸/초
         [Min(1)] public int castleDamage = 1;      // 성에 도착하면 깎는 체력 (일반 1, 정예/보스는 더 크게)
         [Min(0)] public int goldReward = 5;
+        [Tooltip("정예: 마법사 추가 피해를 받고, 저주받지 않으며(죽음의 기사 전까지), 거미 고치 체력 감소가 절반")]
+        public bool elite;
         public bool ranged;                        // 원거리병: 골렘에게 막히지 않고, 앞쪽 골렘을 attackRange 거리에서 화살로 쏜다
 
         [Header("골렘과 싸울 때 (근접: 막힌 자리에서 / 원거리: 멀리서)")]
         [Min(0)] public int attackDamage = 4;
         [Min(0.2f)] public float attackInterval = 1f;
         [Min(0f)] public float attackRange = 2.2f;   // 원거리병만 (칸)
+        [Tooltip("원거리병이 쏘는 것 (비우면 인간 프리팹의 화살). 총병 = 총알")]
+        public Projectile shot;
+        [Tooltip("오른쪽을 볼 때 쏘는 곳 (발 기준, 그림 1배 칸). 0이면 HumanUnit.bowOffset (활)")]
+        public Vector2 shotOffset;
 
         [Header("약탈")]
         public EquipmentData dropItem;
@@ -31,6 +37,9 @@ namespace DemonCastle
         public SpriteAnimData attack;     // eventFrame에 골렘에게 피해
         public SpriteAnimData idle;       // 막혀서 다음 공격을 기다릴 때
 
+        [Header("그림 변형 (같은 그림으로 다른 병종: 정예 방패병 = 방패병 금빛, 크게)")]
+        public Color tint = Color.white;
+        [Min(0.5f)] public float sizeScale = 1f;
         [Header("임시 그림")]
         public Color placeholderColor = Color.white;
         [Min(0.1f)] public float placeholderSize = 0.5f;   // 칸

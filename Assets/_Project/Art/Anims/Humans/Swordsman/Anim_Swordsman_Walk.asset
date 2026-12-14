@@ -13,18 +13,19 @@ MonoBehaviour:
   m_Name: Anim_Swordsman_Walk
   m_EditorClassIdentifier: Assembly-CSharp::DemonCastle.SpriteAnimData
   frames:
-  - {fileID: 21300000, guid: d7bf9b5efe477034b813de2213b2a427, type: 3}
-  - {fileID: 21300000, guid: 3bfabf1556696a141b50250eb99c5300, type: 3}
-  - {fileID: 21300000, guid: f14798ea13930d7439e6abf080e36fca, type: 3}
-  - {fileID: 21300000, guid: bda9a1d8036b23945bf63fb8a70f663c, type: 3}
-  - {fileID: 21300000, guid: 7bc9ced7bd42af042b74f3c215dee8af, type: 3}
-  - {fileID: 21300000, guid: b18e25a1b74946f418950e9fd1919bcd, type: 3}
-  - {fileID: 21300000, guid: 925c90ad1018eed46a42a7cc40b29e34, type: 3}
-  - {fileID: 21300000, guid: 8f6c9695e786f364382d243c7e0970d7, type: 3}
-  - {fileID: 21300000, guid: a6ed8a90d72edfc46af89e3d5ca894bd, type: 3}
-  - {fileID: 21300000, guid: 35bc1a1fb38e5a9498da7c4d3c06159e, type: 3}
-  - {fileID: 21300000, guid: ad236cd0d9819b74099c73ba809f1cdb, type: 3}
-  - {fileID: 21300000, guid: 35cde8b4efc8cd64482c81cbd7ed9b4a, type: 3}
-  fps: 10
+  - {fileID: 21300000, guid: a95e628fa9f4c8e48b1349d59dbe5b28, type: 3}
+  - {fileID: 21300000, guid: ef6d849ad0887c4489f6a3252617b72c, type: 3}
+  - {fileID: 21300000, guid: 28a5f86848bb40c4b9172613b4e1fad8, type: 3}
+  - {fileID: 21300000, guid: d59bcfaef4965c049a53f1b547441145, type: 3}
+  - {fileID: 21300000, guid: 9f3625227836fd2469d3b5a81888fe0c, type: 3}
+  - {fileID: 21300000, guid: 7e98f9f370a592148a7021ba2fa68bdb, type: 3}
+  - {fileID: 21300000, guid: 3853d39dd9428874192036d601795b30, type: 3}
+  - {fileID: 21300000, guid: d4abd0c3958fa594798222b9602d96f3, type: 3}
+  - {fileID: 21300000, guid: 5f91e3d04c25e514d82d48898bf0f0dd, type: 3}
+  - {fileID: 21300000, guid: cebfaccf673000c4c83b2431cd6b8042, type: 3}
+  - {fileID: 21300000, guid: c451c80bd6689d24ab24be01af24743c, type: 3}
+  - {fileID: 21300000, guid: 39c0dfcc33883eb4faee72c50a226d80, type: 3}
+  - {fileID: 21300000, guid: 8d08a9229d6b8044a86e6ab62a3c9c8f, type: 3}
+  fps: 40.38257
   loop: 1
   eventFrame: -1

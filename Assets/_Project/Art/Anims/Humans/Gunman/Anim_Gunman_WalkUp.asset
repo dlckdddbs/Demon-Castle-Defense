@@ -1,0 +1,30 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 670ae63cdbe7bab4793503b4f8c33a18, type: 3}
+  m_Name: Anim_Gunman_WalkUp
+  m_EditorClassIdentifier: Assembly-CSharp::DemonCastle.SpriteAnimData
+  frames:
+  - {fileID: 21300000, guid: f9a96f114dfeec147ba580bf1b9639ff, type: 3}
+  - {fileID: 21300000, guid: 29a7247030d9c934b9ea6bab4bc7d00f, type: 3}
+  - {fileID: 21300000, guid: 4a1773924b699e74cb0380d13a818dd8, type: 3}
+  - {fileID: 21300000, guid: 37296fb5a2c37364c8b77dc0ea77c058, type: 3}
+  - {fileID: 21300000, guid: 808811fde03e5174ea68517382391d10, type: 3}
+  - {fileID: 21300000, guid: 5dd9156adddb9c743820ab74ee46552c, type: 3}
+  - {fileID: 21300000, guid: 9009bbf34d92d8f42a9cb95211207b7b, type: 3}
+  - {fileID: 21300000, guid: f1194ab0aeb185e498e6d748471b80c9, type: 3}
+  - {fileID: 21300000, guid: e4f11a2ba5f26624ba7482d5119a0de4, type: 3}
+  - {fileID: 21300000, guid: 7eb7a019657be0744858907f1360b624, type: 3}
+  - {fileID: 21300000, guid: 9975bedbd04cf584c9af4abeeacd0317, type: 3}
+  - {fileID: 21300000, guid: e73eb8f98ae8bc943a53334dbfacb368, type: 3}
+  fps: 35.252308
+  loop: 1
+  eventFrame: -1

@@ -96,8 +96,8 @@ namespace DemonCastle
             StageManager stage = StageManager.Instance;
             if (sellChoice == null || selectedTower == null || stage == null) return;
             string refund = "+" + stage.SellValue(selectedTower);
-            if (SellArmed) sellChoice.Refresh(refund, stage.CanSell(selectedTower), SellConfirmColor, "확인", false, 22f);
-            else sellChoice.Refresh(refund, stage.CanSell(selectedTower), SellColor, "판매", false, 22f);
+            if (SellArmed) sellChoice.Refresh(selectedTower is GeneralTower ? "" : refund, stage.CanSell(selectedTower), SellConfirmColor, "확인", false, 22f);
+            else sellChoice.Refresh(selectedTower is GeneralTower ? "" : refund, stage.CanSell(selectedTower), SellColor, selectedTower is GeneralTower ? "거두기" : "판매", false, 22f);
         }
 
         void OnSellHovered(bool entered)
@@ -106,6 +106,12 @@ namespace DemonCastle
             if (selectedTower == null || StageManager.Instance == null) return;
             int refund = StageManager.Instance.SellValue(selectedTower);
             string how = SellArmed ? "<color=#FF7868>한 번 더 누르면 판다</color>" : "누르면 확인으로 바뀌고, 한 번 더 누르면 판다";
+            if (selectedTower is GeneralTower)
+            {
+                ShowTooltip("간부 거두기", "준비 시간에만",
+                    "자리를 비우고 다시 세울 수 있다 (골드 0).\n다른 빈 자리에 세우면 옮겨진다.\n" + how.Replace("판다", "거둔다"), upgradeRing, 113f, 150f);
+                return;
+            }
             ShowTooltip("타워 팔기", "골드 +" + refund,
                 $"쓴 골드(짓기, 강화, 진화)의 {Mathf.RoundToInt(StageManager.SellRate * 100f)}%를 돌려받는다.\n장비는 돌려받지 않는다.\n{how}", upgradeRing, 113f, 150f);
         }
@@ -119,7 +125,7 @@ namespace DemonCastle
 
         public void ShowBuildTooltip(TowerData data, RectTransform buildRing)
         {
-            string role = data.role == TowerRole.Summon ? "소환형" : "공격형";
+            string role = data.id.StartsWith("general_") ? "마왕 간부 (골드 0)" : data.RoleLabel;
             ShowTooltip(data.displayName, role, data.description, buildRing, 150f, 146f);
         }
 
@@ -286,6 +292,8 @@ namespace DemonCastle
             TowerUpgradeStat.Range => $"사거리 +{upgrade.bonus:0.##}칸",
             TowerUpgradeStat.BlastRadius => $"폭발 반경 +{upgrade.bonus:0.##}칸",
             TowerUpgradeStat.SummonHp => $"골렘 체력 +{Mathf.RoundToInt(upgrade.bonus)}",
+            TowerUpgradeStat.DrainRate => $"고치 체력 감소 +{Mathf.RoundToInt(upgrade.bonus * 100f)}%p",
+            TowerUpgradeStat.MinionPower => $"하수인 체력, 공격 +{Mathf.RoundToInt(upgrade.bonus * 100f)}%p",
             _ => ""
         };
     }

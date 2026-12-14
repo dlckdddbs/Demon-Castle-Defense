@@ -16,5 +16,7 @@ namespace DemonCastle
         public static StageData Current;
         // 로비에서 확정한 방어 덱 (기획서 3.1). 비어 있으면 스테이지 기본 타워로 (Game 씬을 바로 열 때·자동 테스트)
         public static List<TowerData> Deck;
+        // 덱 편성에서 고른 마왕 간부 (기획서 v2.3 8장). 없으면 간부 없이
+        public static GeneralData General;
     }
 }

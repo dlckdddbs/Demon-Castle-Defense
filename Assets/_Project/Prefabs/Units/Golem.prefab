@@ -82,7 +82,7 @@ SpriteRenderer:
   m_SortingLayer: 0
   m_SortingOrder: 0
   m_MaskInteraction: 0
-  m_Sprite: {fileID: 21300000, guid: 02265ecde84c9ed48b24fe5d3880c490, type: 3}
+  m_Sprite: {fileID: 21300000, guid: dbda568c1c4c89d4fa926648410c29d1, type: 3}
   m_Color: {r: 1, g: 1, b: 1, a: 1}
   m_FlipX: 0
   m_FlipY: 0
@@ -104,7 +104,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: e152efadc8f6a9945a17bf4b853a6544, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::DemonCastle.SpriteAnimator
-  startAnim: {fileID: 11400000, guid: fc39f2374b8e03b4d8ff8ddf761dde0b, type: 2}
+  startAnim: {fileID: 11400000, guid: 3b7f6481f226f294f9b14fcc69ce6170, type: 2}
   speed: 1
 --- !u!1 &1727727799459309002
 GameObject:
@@ -368,10 +368,18 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::DemonCastle.GolemUnit
   body: {fileID: 236062783883334283}
-  idle: {fileID: 11400000, guid: fc39f2374b8e03b4d8ff8ddf761dde0b, type: 2}
-  attack: {fileID: 11400000, guid: c5c3037cc29d3144dabab719de6d0ff6, type: 2}
+  idle: {fileID: 11400000, guid: 3b7f6481f226f294f9b14fcc69ce6170, type: 2}
+  attack: {fileID: 0}
+  walk: {fileID: 0}
   hpBar: {fileID: 2098398302958358785}
   hpFill: {fileID: 4245995442603448009}
   hpBarWidth: 0.7
   blockRadius: 0.6
   punchReach: 0.14
+  bodyHalfWidth: 0.42
+  aimHeight: 0.45
+  barHeight: 0.9
+  shadowSize: {x: 0.9, y: 0.28}
+  tint: {r: 1, g: 1, b: 1, a: 1}
+  barColor: {r: 0, g: 0, b: 0, a: 0}
+  isMinion: 0

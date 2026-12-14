@@ -1,0 +1,160 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 918835daf01c4494ba7b301ba9cf549a, type: 3}
+  m_Name: Tower_UndeadCrypt
+  m_EditorClassIdentifier: Assembly-CSharp::DemonCastle.TowerData
+  id: undead_crypt
+  displayName: "\uC5B8\uB370\uB4DC \uBB18\uC9C0"
+  description: "3\uCD08\uB9C8\uB2E4 \uC778\uAC04 \uD558\uB098\uC5D0 \uC800\uC8FC\uB97C
+    \uAC74\uB2E4. \uC800\uC8FC\uBC1B\uC740 \uC778\uAC04\uC774 \uC8FD\uC73C\uBA74
+    \uC6B0\uB9AC \uD3B8 \uD558\uC218\uC778\uC73C\uB85C \uC77C\uC5B4\uB098 \uAE38\uC744
+    \uAC70\uAFB8\uB85C \uAC78\uC73C\uBA70 \uC778\uAC04\uC744 \uB9C9\uB294\uB2E4."
+  role: 1
+  prefab: {fileID: 864852659969260699, guid: 6c1bd4ccff539c14bbbbc1e1afdcd897, type: 3}
+  buildCost: 95
+  upgradeCosts: 550000007d000000af000000
+  goldUpgrade:
+    displayName: "\uB9DD\uC790\uC758 \uD798"
+    stat: 5
+    bonus: 0.1
+  equipmentUpgrade:
+    displayName: 
+    stat: 0
+    bonus: 0
+  upgradeEquipment: {fileID: 0}
+  upgradeEquipmentCount: 3
+  range: 3
+  attackInterval: 3
+  damage: 0
+  summonInterval: 5
+  maxSummons: 3
+  respawnDelay: 12
+  summonMoveSpeed: 1.8
+  aoeRadius: 0.8
+  slowPercent: 0.3
+  slowDuration: 2
+  summonHp: 120
+  blockCount: 1
+  summonAttackInterval: 1
+  ignoreArmor: 0
+  eliteBonus: 0
+  poisonDps: 0
+  poisonDuration: 0
+  damageTakenBonus: 0
+  drainPercent: 0
+  minionRatio: 0.5
+  minionLifetime: 15
+  canSacrifice: 1
+  icon: {fileID: 21300000, guid: 5ff0ffe03cf654b4ba0a0ed81bc12f90, type: 3}
+  placeholderColor: {r: 0.49803922, g: 0.72156864, b: 0.84705883, a: 1}
+  evolutionA:
+    displayName: "\uB9DD\uC790\uC758 \uBB34\uB9AC"
+    description: "\uB354 \uB9CE\uC740 \uB9DD\uC790\uAC00 \uC77C\uC5B4\uB09C\uB2E4.\n\uD558\uC218\uC778
+      \uCD5C\uB300 5"
+    damageMultiplier: 1
+    intervalMultiplier: 1
+    rangeBonus: 0
+    ignoreArmor: 0
+    slowBonus: 0
+    slowDurationBonus: 0
+    poisonDps: 0
+    poisonDuration: 0
+    blockBonus: 0
+    summonHpMultiplier: 1
+    summonDamageTakenMultiplier: 1
+    blastRadiusBonus: 0
+    poisonMultiplier: 1
+    poisonDurationBonus: 0
+    vulnerableBonus: 0
+    armorShred: 0
+    focusStep: 0
+    focusMax: 0
+    chainCount: 0
+    chainFalloff: 0
+    projectileCount: 0
+    maxSummonBonus: 2
+    maxSummonOverride: 0
+    minionHpRatioOverride: 0
+    minionLifetimeOverride: 0
+    raiseElite: 0
+    pullBack: 0
+    executeThreshold: 0
+    targetLast: 0
+  evolutionB:
+    displayName: "\uC8FD\uC74C\uC758 \uAE30\uC0AC"
+    description: "\uAC15\uD55C \uD558\uC218\uC778 \uD558\uB098\uB9CC \uC77C\uC73C\uD0A8\uB2E4.\n\uD558\uC218\uC778
+      1\uBA85, \uCCB4\uB825 150%, 30\uCD08, \uC815\uC608\uB3C4 \uC0B4\uB9BC"
+    damageMultiplier: 1
+    intervalMultiplier: 1
+    rangeBonus: 0
+    ignoreArmor: 0
+    slowBonus: 0
+    slowDurationBonus: 0
+    poisonDps: 0
+    poisonDuration: 0
+    blockBonus: 0
+    summonHpMultiplier: 1
+    summonDamageTakenMultiplier: 1
+    blastRadiusBonus: 0
+    poisonMultiplier: 1
+    poisonDurationBonus: 0
+    vulnerableBonus: 0
+    armorShred: 0
+    focusStep: 0
+    focusMax: 0
+    chainCount: 0
+    chainFalloff: 0
+    projectileCount: 0
+    maxSummonBonus: 0
+    maxSummonOverride: 1
+    minionHpRatioOverride: 1.5
+    minionLifetimeOverride: 30
+    raiseElite: 1
+    pullBack: 0
+    executeThreshold: 0
+    targetLast: 0
+  equipmentMod:
+    displayName: "\uBC29\uD328 \uD558\uC218\uC778"
+    description: "\uD558\uC218\uC778\uC774 \uBC29\uD328\uB97C \uB4E4\uACE0 \uC77C\uC5B4\uB09C\uB2E4.\n\uB9C9\uB294
+      \uC778\uAC04 2\uBA85, \uBC1B\uB294 \uD53C\uD574 -30%"
+    damageMultiplier: 1
+    intervalMultiplier: 1
+    rangeBonus: 0
+    ignoreArmor: 0
+    slowBonus: 0
+    slowDurationBonus: 0
+    poisonDps: 0
+    poisonDuration: 0
+    blockBonus: 1
+    summonHpMultiplier: 1
+    summonDamageTakenMultiplier: 0.7
+    blastRadiusBonus: 0
+    poisonMultiplier: 1
+    poisonDurationBonus: 0
+    vulnerableBonus: 0
+    armorShred: 0
+    focusStep: 0
+    focusMax: 0
+    chainCount: 0
+    chainFalloff: 0
+    projectileCount: 0
+    maxSummonBonus: 0
+    maxSummonOverride: 0
+    minionHpRatioOverride: 0
+    minionLifetimeOverride: 0
+    raiseElite: 0
+    pullBack: 0
+    executeThreshold: 0
+    targetLast: 0
+  modEquipment: {fileID: 11400000, guid: 9491facb85fb28f42b0568abe2448218, type: 2}
+  modUnlockCost: 10
+  modCost: 3

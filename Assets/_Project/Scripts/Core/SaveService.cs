@@ -25,6 +25,7 @@ namespace DemonCastle
         public List<StageItemCount> extracted = new List<StageItemCount>(); // 스테이지별 누적 반출량
         public List<ResearchLevel> research = new List<ResearchLevel>();   // 마왕 연구
         public List<string> deck = new List<string>();                     // 방어 덱 (타워 id, 기획서 3.1)
+        public string general = "";                                         // 데려갈 마왕 간부 id (기획서 v2.3 8장, 빈 칸 = 없음)
         public List<string> unlockedMods = new List<string>();             // 봉인 해제한 장비 개조 (타워 id, 기획서 v2.2)
 
         public bool IsCleared(int stage) => clearedStages.Contains(stage);

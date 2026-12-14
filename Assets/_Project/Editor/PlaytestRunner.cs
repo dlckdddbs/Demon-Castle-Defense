@@ -60,6 +60,16 @@ namespace DemonCastle.EditorTools
         [MenuItem("Tools/자동 플레이 테스트/판매, 덱 바꾸기, 장비 떨어뜨리기")]
         static void MenuSell() => Begin("sell", false);
 
+        // 12/14 새 타워 5종 능력과 진화 A/B/C
+        [MenuItem("Tools/자동 플레이 테스트/새 타워 능력")]
+        static void MenuTowers() => Begin("towers", false);
+
+        [MenuItem("Tools/자동 플레이 테스트/스테이지·간부·시너지·연구")]
+        static void MenuContent() => Begin("content", false);
+
+        [MenuItem("Tools/자동 플레이 테스트/밸런스 (스테이지 5개 × 덱 3개)")]
+        static void MenuBalance() => Begin("balance", false);
+
         // 사진은 프로젝트 폴더 Temp/sizes_100.png, Temp/sizes_85.png
         [MenuItem("Tools/자동 플레이 테스트/새 화풍 크기 비교 (사진 2장)")]
         static void MenuSizes() => Begin("sizes", false);

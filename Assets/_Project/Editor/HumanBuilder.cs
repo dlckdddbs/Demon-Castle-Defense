@@ -5,8 +5,9 @@ using UnityEngine;
 
 namespace DemonCastle.EditorTools
 {
-    // 인간(적) 그림 적용: 몽둥이병·검병·방패병·궁수 걷기/공격 애니메이션 + 골렘 주먹 애니메이션.
-    //   - 프레임은 Tools/cut_humans.ps1(예전 픽셀아트), cut_sheets.ps1(골렘 공격), cut_newstyle.ps1(새 화풍: 방패병·몽둥이병·궁수)로 자른 것
+    // 인간(적) 그림 적용: 몽둥이병·검병·방패병·궁수·창병·총병 걷기/공격 애니메이션 + 골렘 주먹 애니메이션.
+    //   - 프레임은 Tools/cut_humans.ps1(예전 픽셀아트), cut_sheets.ps1(골렘 공격), cut_newstyle.ps1(새 화풍: 방패병·몽둥이병·궁수, 12/15 검병·창병·총병)로 자른 것
+    //   - 총병은 총알 프리팹(Bullet.prefab, 곧게 날아감)을 쏜다
     //   - 몽둥이병(가장 약한 병종) 데이터를 새로 만들고, 웨이브 1·2의 첫 무리를 몽둥이병으로 바꾼다
     // 메뉴: Tools > 인간 그림 적용
     // 배치: -executeMethod DemonCastle.EditorTools.HumanBuilder.Build
@@ -43,6 +44,19 @@ namespace DemonCastle.EditorTools
             ("Humans/Archer", "Archer_FrontWalk_", new Vector2(0.462f, 0.049f)),
             ("Humans/Archer", "Archer_BackWalk_", new Vector2(0.545f, 0.051f)),
             ("Humans/Archer", "Archer_NewAttack_", new Vector2(0.397f, 0.046f)),
+            // 12/15 검병·창병·총병 (같은 cut_newstyle.ps1, -only Swordsman,Spearman,Gunman)
+            ("Humans/Swordsman", "Swordsman_NewWalk_", new Vector2(0.328f, 0.046f)),
+            ("Humans/Swordsman", "Swordsman_FrontWalk_", new Vector2(0.398f, 0.050f)),
+            ("Humans/Swordsman", "Swordsman_BackWalk_", new Vector2(0.608f, 0.056f)),
+            ("Humans/Swordsman", "Swordsman_NewAttack_", new Vector2(0.401f, 0.033f)),
+            ("Humans/Spearman", "Spearman_NewWalk_", new Vector2(0.294f, 0.046f)),
+            ("Humans/Spearman", "Spearman_FrontWalk_", new Vector2(0.405f, 0.046f)),
+            ("Humans/Spearman", "Spearman_BackWalk_", new Vector2(0.596f, 0.050f)),
+            ("Humans/Spearman", "Spearman_NewAttack_", new Vector2(0.261f, 0.034f)),
+            ("Humans/Gunman", "Gunman_NewWalk_", new Vector2(0.318f, 0.040f)),
+            ("Humans/Gunman", "Gunman_FrontWalk_", new Vector2(0.474f, 0.050f)),
+            ("Humans/Gunman", "Gunman_BackWalk_", new Vector2(0.507f, 0.049f)),
+            ("Humans/Gunman", "Gunman_NewAttack_", new Vector2(0.317f, 0.032f)),
         };
 
         // 새 화풍 병종 하나 (2026-12-05 Ether 시트, 42px). 파일 이름 = {unit}_NewWalk_ / _FrontWalk_ / _BackWalk_ / _NewAttack_ + 시트 칸 번호.
@@ -100,6 +114,49 @@ namespace DemonCastle.EditorTools
             hit = 12,
         };
 
+        // ---------- 12/15 검병·창병·총병 (Ether 시트, 칸 고른 이유는 cut_newstyle.ps1) ----------
+        //   속도: 다른 병종이 새 그림으로 바뀔 때처럼 예전 값 × 0.69 (검병 1.1 → 0.76). 창병·총병은 HumanCatalogBuilder 값과 같게.
+        static readonly NewStyle SwordNew = new NewStyle
+        {
+            unit = "Swordsman",
+            side = Cells(19, 13), front = new[] { 17, 18, 19, 20, 21, 22, 23, 25, 26, 27, 28, 29, 30 }, back = new[] { 18, 19, 20, 22, 23, 24, 25, 26, 28, 29 },
+            stride = 0.01882f,
+            speed = 0.76f,
+            stand = 0,
+            // 서기 0 → 칼 들기 3·5 → 머리 뒤로 7~11 → 젖힘 12·13 → 내려벰 16(9번째, 맞는 순간) → 버팀 18·20 → 돌아옴 22~26 → 서기 28
+            attack = new[] { 0, 3, 5, 7, 9, 11, 12, 13, 16, 18, 20, 22, 24, 26, 28 },
+            hit = 8,
+        };
+
+        static readonly NewStyle SpearNew = new NewStyle
+        {
+            unit = "Spearman",
+            side = Cells(17, 14), front = Cells(19, 16), back = new[] { 2, 3, 4, 5, 6, 7, 8, 9, 10, 12, 13, 14, 15, 16, 17 },
+            stride = 0.01519f,
+            speed = 0.62f,
+            stand = 0,
+            // 서기 0 → 창 내리기 1·2 → 겨누며 한 발 3·5 → 당김 6 → 내지름 7·8 → 다 뻗음 9(9번째, 맞는 순간) → 버팀 12·15 → 거둠 17~20 → 서기 22
+            attack = new[] { 0, 1, 2, 3, 5, 6, 7, 8, 9, 12, 15, 17, 18, 19, 20, 22 },
+            hit = 8,
+        };
+
+        static readonly NewStyle GunNew = new NewStyle
+        {
+            unit = "Gunman",
+            side = Cells(16, 15), front = Cells(18, 16), back = new[] { 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 29, 30 },
+            stride = 0.01407f,
+            speed = 0.62f,
+            stand = 0,
+            // 서기 0 → 총 들기 2~6 → 조준 7·10·13 → 쏨 16(10번째, 총알이 나감) → 반동 18 → 버팀 20·22 → 내림 24·26 → 서기 28
+            attack = new[] { 0, 2, 3, 4, 5, 6, 7, 10, 13, 16, 18, 20, 22, 24, 26, 28 },
+            hit = 9,
+        };
+
+        // 총구: 공격 16번 그림의 총구 끝 (발 기준, 그림 1배 칸). 총알 = 곧게 16칸/초
+        static readonly Vector2 GunMuzzle = new Vector2(0.40f, 0.28f);
+        const string BulletPrefab = "Assets/_Project/Prefabs/Bullet.prefab";
+        const string BulletSprite = "Assets/_Project/Art/Sprites/Projectile_Bullet.png";
+
         // 새 그림 확인용: 모든 무리를 방패병으로 (false = 웨이브에 적힌 병종). 12/5 몽둥이병·궁수가 들어와서 끔
         const bool ShieldmanOnly = false;
 
@@ -128,6 +185,7 @@ namespace DemonCastle.EditorTools
             HumanData sword = HumanAsset("Human_Footman", null);
             sword.displayName = "검병";
             SetAnims(sword, "Swordsman", Swing, 8, 4, 1f);
+            ApplyNewStyle(sword, SwordNew);   // 12/15 새 그림 (옛 픽셀 Swordsman_Walk_/Attack_ 대신)
 
             HumanData shield = HumanAsset("Human_Shieldman", null);
             shield.displayName = "방패병";
@@ -141,12 +199,25 @@ namespace DemonCastle.EditorTools
             SetAnims(archer, "Archer", Bow, 10, 3, 1.2f);
             ApplyNewStyle(archer, ArcherNew);   // 화살은 HumanUnit.bowOffset(0.2, 0.28)에서 나간다 = 새 그림의 활(0.21, 0.27)과 같은 자리
 
+            // 12/15 창병(새 병종)·총병(궁수 그림을 칠해 쓰던 것). 수치·떨어뜨리는 장비는 HumanCatalogBuilder가 정한다 → 먼저 만들어 둔다.
+            HumanCatalogBuilder.Build();
+            HumanData spear = HumanAsset("Human_Spearman", null);
+            ApplyNewStyle(spear, SpearNew);
+            HumanData gunman = HumanAsset("Human_Gunman", null);
+            ApplyNewStyle(gunman, GunNew);
+            gunman.tint = Color.white;
+            gunman.shot = BuildBulletPrefab();
+            gunman.shotOffset = GunMuzzle;
+
             // ---------- 웨이브: 처음 두 웨이브는 마을 사람(몽둥이병)부터 ----------
             var stage = AssetDatabase.LoadAssetAtPath<StageData>(StagePath);
             if (stage != null && stage.waves.Count >= 2)
             {
                 stage.waves[0].groups[0].human = club;
                 stage.waves[1].groups[0].human = club;
+                // 12/14에 옛 픽셀 검병 대신 넣었던 몽둥이병(웨이브 3~5 첫 무리)을 원래대로 검병으로 (12/15 검병 새 그림)
+                for (int w = 2; w < Mathf.Min(5, stage.waves.Count); w++)
+                    if (stage.waves[w].groups.Count > 0 && stage.waves[w].groups[0].human == club) stage.waves[w].groups[0].human = sword;
                 EditorUtility.SetDirty(stage);
             }
             if (stage != null)
@@ -245,6 +316,22 @@ namespace DemonCastle.EditorTools
             unit.arrowPrefab = AssetDatabase.LoadAssetAtPath<Projectile>("Assets/_Project/Prefabs/Arrow.prefab");   // 인간 궁수 → 골렘
             PrefabUtility.SaveAsPrefabAsset(root, HumanPrefab);
             PrefabUtility.UnloadPrefabContents(root);
+        }
+
+        // 총병 총알: 화살 프리팹과 같은 짜임 (Projectile + 그림 자식). 그림은 앞 끝이 기준점 (ArtBuilder와 같은 설정).
+        static Projectile BuildBulletPrefab()
+        {
+            ArtBuilder.Import(BulletSprite, SpriteAlignment.RightCenter, Vector2.zero, 256);
+            Sprite art = AssetDatabase.LoadAssetAtPath<Sprite>(BulletSprite);
+            if (art == null) Debug.LogError("[Human] 총알 그림이 없습니다: " + BulletSprite);
+            var root = new GameObject("Bullet");
+            var shot = root.AddComponent<Projectile>();
+            shot.speed = 16f;
+            shot.straight = true;
+            SkeletonBuilder.AddSprite(root.transform, "Sprite", art, Vector2.zero, Vector2.one, Color.white, 40);
+            GameObject saved = PrefabUtility.SaveAsPrefabAsset(root, BulletPrefab);
+            Object.DestroyImmediate(root);
+            return saved.GetComponent<Projectile>();
         }
 
         static void UpdateGolemPrefab()

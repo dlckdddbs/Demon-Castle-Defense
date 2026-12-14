@@ -1,0 +1,34 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 670ae63cdbe7bab4793503b4f8c33a18, type: 3}
+  m_Name: Anim_Spearman_WalkDown
+  m_EditorClassIdentifier: Assembly-CSharp::DemonCastle.SpriteAnimData
+  frames:
+  - {fileID: 21300000, guid: 88d24a44c193b1147957fd8e4d2c0267, type: 3}
+  - {fileID: 21300000, guid: 08f1365a7a37bd446b591cd80c6b1bb5, type: 3}
+  - {fileID: 21300000, guid: ac8cbc370eb49494da837f16bf78f991, type: 3}
+  - {fileID: 21300000, guid: df5326037374b4140a5104534f1e9722, type: 3}
+  - {fileID: 21300000, guid: 6006823bb1f6ee24c80d41bf4547d55a, type: 3}
+  - {fileID: 21300000, guid: 0c29cf2890baaa043a86c4ae4d14a10f, type: 3}
+  - {fileID: 21300000, guid: 9131c6649190ab54cae3fbd48a1224b8, type: 3}
+  - {fileID: 21300000, guid: fc88f90d2999b854085cb7d9c28791a7, type: 3}
+  - {fileID: 21300000, guid: 5e2ae41c7cd2eff49b155738b0524d62, type: 3}
+  - {fileID: 21300000, guid: e9fe4ad8f6529774397e486127ccecda, type: 3}
+  - {fileID: 21300000, guid: 94351759639325f40b0215df27538e26, type: 3}
+  - {fileID: 21300000, guid: 8d0fc660e8bf2124e99c711f953b3128, type: 3}
+  - {fileID: 21300000, guid: 84516d0d0e124224bba181f1435f4ee4, type: 3}
+  - {fileID: 21300000, guid: 0401f023a5b3fa94ebaf17ab753908b8, type: 3}
+  - {fileID: 21300000, guid: d5f0ff860649c974e8a96233aebc2070, type: 3}
+  - {fileID: 21300000, guid: f50bbfa1cf1945b43a2db2c60f4a80fc, type: 3}
+  fps: 46.64723
+  loop: 1
+  eventFrame: -1

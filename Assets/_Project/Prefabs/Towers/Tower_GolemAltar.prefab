@@ -59,11 +59,15 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: ff0c15fee963e9047adc8731376914bd, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::DemonCastle.GolemAltarTower
+  shadowSize: {x: 1.65, y: 0.66}
+  shadowY: -0.099999994
+  shadowX: 0.12
+  shadowAlpha: 0.5
   body: {fileID: 3965083371706976069}
-  idle: {fileID: 11400000, guid: 59c2323e496101c46878a9afab911ef3, type: 2}
-  summon: {fileID: 11400000, guid: 160e53a6167238e45815c5212b1848e3, type: 2}
+  idle: {fileID: 11400000, guid: 533913a406ac1f94fa6e535515b80d77, type: 2}
+  summon: {fileID: 11400000, guid: d020445e654112340a94399e0eae2596, type: 2}
   golemPrefab: {fileID: 6409295105038224141, guid: 20c400e03de40c240b430b921bbb9006, type: 3}
-  crystalOffset: {x: 0, y: 0.33}
+  crystalOffset: {x: -0.039, y: 0.57}
   beamSprite: {fileID: 21300000, guid: e51d4c04b49bf4e4b95899a70a14248c, type: 3}
   glowSprite: {fileID: 21300000, guid: 5793c004fbed2354fa3b2c29e2d7a2a3, type: 3}
   beamColor: {r: 0.45, g: 1, b: 0.95, a: 0.9}
@@ -94,7 +98,7 @@ Transform:
   m_GameObject: {fileID: 2199844033235685803}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0, y: -0.36, z: 0}
+  m_LocalPosition: {x: 0, y: -0.32, z: 0}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -149,7 +153,7 @@ SpriteRenderer:
   m_SortingLayer: 0
   m_SortingOrder: 0
   m_MaskInteraction: 0
-  m_Sprite: {fileID: 21300000, guid: 0f99f9bc74ccae34f81b5b0d23216b14, type: 3}
+  m_Sprite: {fileID: 21300000, guid: 85f1354bba52d054e8161772569a4cd1, type: 3}
   m_Color: {r: 1, g: 1, b: 1, a: 1}
   m_FlipX: 0
   m_FlipY: 0
@@ -171,5 +175,5 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: e152efadc8f6a9945a17bf4b853a6544, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::DemonCastle.SpriteAnimator
-  startAnim: {fileID: 11400000, guid: 59c2323e496101c46878a9afab911ef3, type: 2}
+  startAnim: {fileID: 11400000, guid: 533913a406ac1f94fa6e535515b80d77, type: 2}
   speed: 1

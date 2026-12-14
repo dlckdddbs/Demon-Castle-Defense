@@ -44,15 +44,13 @@ MonoBehaviour:
   blockCount: 3
   summonAttackInterval: 1
   ignoreArmor: 0
+  eliteBonus: 0
   poisonDps: 0
   poisonDuration: 0
   damageTakenBonus: 0
-  bindDuration: 0
-  bindMaxTargets: 0
-  bindImmunity: 0
-  trapLifetime: 0
-  stackDamage: 0
-  maxStacks: 0
+  drainPercent: 0
+  minionRatio: 0.5
+  minionLifetime: 15
   canSacrifice: 0
   icon: {fileID: 21300000, guid: 6eb80b100580de94ca0900f27cfa6ded, type: 3}
   placeholderColor: {r: 0.9098039, g: 0.8862745, b: 0.8156863, a: 1}
@@ -72,6 +70,23 @@ MonoBehaviour:
     summonHpMultiplier: 1
     summonDamageTakenMultiplier: 1
     blastRadiusBonus: 0
+    poisonMultiplier: 1
+    poisonDurationBonus: 0
+    vulnerableBonus: 0
+    armorShred: 0
+    focusStep: 0
+    focusMax: 0
+    chainCount: 0
+    chainFalloff: 0
+    projectileCount: 0
+    maxSummonBonus: 0
+    maxSummonOverride: 0
+    minionHpRatioOverride: 0
+    minionLifetimeOverride: 0
+    raiseElite: 0
+    pullBack: 0
+    executeThreshold: 0
+    targetLast: 0
   evolutionB:
     displayName: "\uAD00\uD1B5 \uD654\uC0B4"
     description: "\uBC29\uD328\uB97C \uB6AB\uB294 \uBB34\uAC70\uC6B4 \uD654\uC0B4.\n\uD53C\uD574
@@ -88,6 +103,23 @@ MonoBehaviour:
     summonHpMultiplier: 1
     summonDamageTakenMultiplier: 1
     blastRadiusBonus: 0
+    poisonMultiplier: 1
+    poisonDurationBonus: 0
+    vulnerableBonus: 0
+    armorShred: 0
+    focusStep: 0
+    focusMax: 0
+    chainCount: 0
+    chainFalloff: 0
+    projectileCount: 0
+    maxSummonBonus: 0
+    maxSummonOverride: 0
+    minionHpRatioOverride: 0
+    minionLifetimeOverride: 0
+    raiseElite: 0
+    pullBack: 0
+    executeThreshold: 0
+    targetLast: 0
   equipmentMod:
     displayName: "\uCD1D\uC7A1\uC774 \uD574\uACE8"
     description: "\uBE7C\uC557\uC740 \uCD1D\uC73C\uB85C \uBA40\uB9AC\uC11C \uC800\uACA9\uD55C\uB2E4.\n\uC0AC\uAC70\uB9AC
@@ -104,6 +136,23 @@ MonoBehaviour:
     summonHpMultiplier: 1
     summonDamageTakenMultiplier: 1
     blastRadiusBonus: 0
+    poisonMultiplier: 1
+    poisonDurationBonus: 0
+    vulnerableBonus: 0
+    armorShred: 0
+    focusStep: 0
+    focusMax: 0
+    chainCount: 0
+    chainFalloff: 0
+    projectileCount: 0
+    maxSummonBonus: 0
+    maxSummonOverride: 0
+    minionHpRatioOverride: 0
+    minionLifetimeOverride: 0
+    raiseElite: 0
+    pullBack: 0
+    executeThreshold: 0
+    targetLast: 0
   modEquipment: {fileID: 11400000, guid: 2c4de3a5c9d8a4d43b4fad7f9aa84921, type: 2}
   modUnlockCost: 10
   modCost: 3

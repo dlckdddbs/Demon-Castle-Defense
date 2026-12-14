@@ -7,7 +7,9 @@ namespace DemonCastle
     //   Bind       : 속박 = 걷기·공격 모두 멈춤. 세기 1                        ← 거미줄 함정, 여왕 거미
     //   Poison     : 독 = 초당 피해, 방어 무시. 세기 = 초당 피해               ← 독버섯, 독거미, 점액 지대
     //   Vulnerable : 받는 피해 증가. 세기 = 늘어나는 비율 (0.15 = 15% 더 받음)  ← 독버섯 포자, (나중에) 표식
-    public enum StatusKind { Slow, Bind, Poison, Vulnerable }
+    //   Shred      : 방어 감소. 세기 = 줄어드는 방어 (2 = 방어 -2)            ← 독칼 포자 (독버섯 개조 C)
+    //   (거미 고치는 시간이 아니라 "죽거나 풀릴 때까지"라 상태이상이 아니라 HumanUnit.IsCocooned로 따로 둔다)
+    public enum StatusKind { Slow, Bind, Poison, Vulnerable, Shred }
 
     // 한 인간의 상태이상 묶음. 규칙 (기획서 4.3 둔화 규칙을 모든 종류에 넓힘):
     //   - 종류가 다르면 함께 걸린다 (둔화 + 독 + 피해 증가를 동시에).
@@ -15,7 +17,7 @@ namespace DemonCastle
     //   - 속박이 풀리면 그 속박이 정한 시간(immunityAfter) 동안은 다시 묶이지 않는다 (거미줄로 계속 묶어 두기 방지).
     public class StatusEffects
     {
-        public const int KindCount = 4;
+        public const int KindCount = 5;
         const float Same = 0.001f;   // 이 차이 안이면 같은 세기
 
         readonly float[] strength = new float[KindCount];

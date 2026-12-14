@@ -39,6 +39,60 @@ namespace DemonCastle
             return s;
         }
 
+        // ---------- 12/14 새 타워 임시 효과 그림 (진짜 그림이 오면 바꾼다) ----------
+        static Sprite cocoon, flame, skull, orb, glow, square;
+
+        // 1 x 1칸 흰 네모 (선, 막대)
+        public static Sprite Square => square != null ? square : square = Make("FxSquare", 4, 4, (x, y) => 1f);
+
+        // 거미 고치: 흰 타원 + 비스듬한 실 줄무늬 + 얇은 테두리. 1 x 1칸 (고치를 감을 때 인간 키에 맞춰 늘린다)
+        public static Sprite Cocoon => cocoon != null ? cocoon : cocoon = MakeColor("FxCocoon", 48, (x, y) =>
+        {
+            float d = Mathf.Sqrt(x * x / 0.62f + y * y);
+            if (d > 1f) return Color.clear;
+            bool strand = Mathf.Repeat((y + x * 0.35f) * 6f, 1f) < 0.22f;
+            Color c = d > 0.9f ? new Color32(120, 118, 136, 255) : strand ? new Color32(205, 206, 220, 255) : new Color32(244, 244, 250, 255);
+            if (d <= 0.9f && x - y > 0.6f) c *= 0.88f;   // 아래 오른쪽 그늘
+            c.a = Mathf.Clamp01((1f - d) * 24f) * 0.95f;
+            return c;
+        });
+
+        // 저주 불꽃: 아래가 둥글고 위가 뾰족한 물방울 (흰색, 색은 SpriteRenderer에서)
+        public static Sprite Flame => flame != null ? flame : flame = Make("FxFlame", 24, 32, (x, y) =>
+        {
+            float w = y < 0f ? Mathf.Sqrt(Mathf.Max(0f, 1f - y * y)) : 1f - y;   // 아래 반원 + 위 삼각
+            float a = w <= 0f ? 0f : Mathf.Clamp01((w - Mathf.Abs(x)) * 6f);
+            return a;
+        });
+
+        // 투석기가 던지는 해골 (임시): 뼈색 머리 + 눈구멍 둘 + 턱
+        public static Sprite Skull => skull != null ? skull : skull = MakeColor("FxSkull", 32, (x, y) =>
+        {
+            float head = Mathf.Sqrt(x * x + (y - 0.12f) * (y - 0.12f) * 1.2f);
+            bool jaw = y < -0.35f && y > -0.85f && Mathf.Abs(x) < 0.45f;
+            if (head > 0.85f && !jaw) return Color.clear;
+            bool eye = Mathf.Sqrt((Mathf.Abs(x) - 0.32f) * (Mathf.Abs(x) - 0.32f) + (y - 0.05f) * (y - 0.05f)) < 0.2f;
+            if (eye) return new Color32(58, 36, 48, 255);
+            bool edge = head > 0.72f && !jaw;
+            Color c = edge ? new Color32(58, 36, 48, 255) : y > 0.35f ? new Color32(246, 240, 222, 255) : new Color32(222, 212, 188, 255);
+            if (jaw && Mathf.Repeat(x * 4f, 1f) < 0.18f) c = new Color32(150, 138, 120, 255);   // 이빨 사이
+            return c;
+        });
+
+        // 마법탄: 가운데가 하얗고 바깥이 흐린 빛 (색은 SpriteRenderer에서)
+        public static Sprite Orb => orb != null ? orb : orb = Make("FxOrb", 32, 32, (x, y) =>
+        {
+            float d = Mathf.Sqrt(x * x + y * y);
+            return Mathf.Clamp01(1f - d) * Mathf.Clamp01(1.6f - d * 1.6f);
+        });
+
+        // 범위 표시용 부드러운 원 (포자 구름, 폭발 먼지)
+        public static Sprite Glow => glow != null ? glow : glow = Make("FxGlow", 64, 64, (x, y) =>
+        {
+            float d = Mathf.Sqrt(x * x + y * y);
+            return d > 1f ? 0f : Mathf.Clamp01((1f - d) * 3f) * (0.55f + 0.45f * d);
+        });
+
         static Color ShieldPixel(float x, float y)
         {
             float d = Mathf.Sqrt(x * x + y * y);

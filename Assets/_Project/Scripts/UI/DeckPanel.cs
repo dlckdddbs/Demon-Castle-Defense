@@ -27,6 +27,14 @@ namespace DemonCastle
         public Button recommendButton;
         public Button closeButton;
 
+        [Header("마왕 간부 (기획서 v2.3 8장)")]
+        public GeneralData[] generals = new GeneralData[0];
+        public Button generalButton;       // 누를 때마다 열린 간부를 차례로 (없음 포함)
+        public Image generalIcon;
+        public TMP_Text generalLabel;
+        public GeneralData SelectedGeneral => general;
+        GeneralData general;
+
         public event Action Saved;
         public IReadOnlyList<TowerData> Deck => deck;
         public bool IsOpen => gameObject.activeSelf;
@@ -42,6 +50,7 @@ namespace DemonCastle
             confirmButton.onClick.AddListener(Confirm);
             recommendButton.onClick.AddListener(UseRecommended);
             closeButton.onClick.AddListener(Close);
+            if (generalButton) generalButton.onClick.AddListener(NextGeneral);
             cardTemplate.gameObject.SetActive(false);
         }
 
@@ -58,6 +67,8 @@ namespace DemonCastle
             stageInfoText.text = StageInfo();
             gameObject.SetActive(true);
             ShowDetail(deck.Count > 0 ? deck[0] : roster.FirstOrDefault());
+            general = FindUnlocked(SaveService.Profile.general);
+            if (generalButton) generalButton.gameObject.SetActive(generals != null && generals.Length > 0);
             Refresh();
         }
 
@@ -118,6 +129,7 @@ namespace DemonCastle
             stageInfoText.text = NextWaveInfo();
             gameObject.SetActive(true);
             ShowDetail(deck.Count > 0 ? deck[0] : roster.FirstOrDefault());
+            if (generalButton) generalButton.gameObject.SetActive(false);   // 간부는 판 도중에 못 바꾼다
             Refresh();
         }
 
@@ -147,10 +159,12 @@ namespace DemonCastle
                 return;
             }
             SaveService.Profile.deck = DeckRules.ToIds(deck);
+            SaveService.Profile.general = general != null ? general.id : "";   // 저장 전에 (12/14)
             SaveService.Save();
             StageSession.Deck = new List<TowerData>(deck);
+            StageSession.General = general;
             Saved?.Invoke();
-            GameEvents.Track(GameEvents.DeckConfirm, "stage=" + (stage != null ? stage.stageNumber : 0) + " deck=" + string.Join("+", SaveService.Profile.deck));
+            GameEvents.Track(GameEvents.DeckConfirm, "stage=" + (stage != null ? stage.stageNumber : 0) + " deck=" + string.Join("+", SaveService.Profile.deck) + " general=" + SaveService.Profile.general);
             if (!startAfter) { Close(); return; }
             StageSession.Current = stage;
             SceneManager.LoadScene(SceneNames.Game);
@@ -174,7 +188,8 @@ namespace DemonCastle
                 slotLabels[i].color = t != null ? Color.white : new Color(0.6f, 0.56f, 0.66f);
             }
             int need = DeckRules.RequiredSize(roster);
-            countText.text = deck.Count + " / " + need + (battle != null ? "  (지금 덱과 달라야 바꿀 수 있다)" : need < DeckRules.Size ? "  (새 타워가 완성되면 4칸)" : "");
+            countText.text = deck.Count + " / " + need + (battle != null ? "  (지금 덱과 달라야 바꿀 수 있다)" : need < DeckRules.Size ? "  (새 타워가 완성되면 4칸)" : "") + SynergyLine();
+            RefreshGeneral();
             confirmButton.interactable = CanConfirm;
         }
 
@@ -183,19 +198,93 @@ namespace DemonCastle
             if (t == null) { detailText.text = ""; return; }
             var sb = new StringBuilder();
             sb.Append("<size=120%><b>").Append(t.displayName).Append("</b></size>   ")
-              .Append(t.role == TowerRole.Summon ? "소환형" : "공격형").Append(", ").Append(t.buildCost).Append(" 골드\n");
+              .Append(t.RoleLabel).Append(", ").Append(t.buildCost).Append(" 골드\n");
             if (!string.IsNullOrEmpty(t.description)) sb.Append(t.description.Trim()).Append('\n');
-            if (t.role == TowerRole.Summon) sb.Append("<color=#C9B8E8>사거리 ").Append(t.range.ToString("0.#")).Append("칸, 동시에 ").Append(t.maxSummons).Append("마리까지</color>\n");
+            if (t.role == TowerRole.Special) sb.Append("<color=#C9B8E8>사거리 ").Append(t.range.ToString("0.#")).Append("칸, ").Append(t.attackInterval.ToString("0.#")).Append("초마다 고치, 최대 ").Append(t.maxSummons).Append("개</color>\n");
+            else if (t.role == TowerRole.Summon) sb.Append("<color=#C9B8E8>사거리 ").Append(t.range.ToString("0.#")).Append("칸, 동시에 ").Append(t.maxSummons).Append("마리까지</color>\n");
             else sb.Append("<color=#C9B8E8>사거리 ").Append(t.range.ToString("0.#")).Append("칸, ").Append(t.attackInterval.ToString("0.0#")).Append("초마다 피해 ").Append(t.damage)
                    .Append(t.ignoreArmor ? " (방어 무시)" : "").Append("</color>\n");
             if (t.HasEvolutions) sb.Append("<color=#FFD166>Lv3 진화: A ").Append(t.evolutionA.displayName).Append(" / B ").Append(t.evolutionB.displayName).Append("</color>\n");
             if (t.HasMod) sb.Append("<color=#ADE6EA>장비 개조 C: ").Append(t.equipmentMod.displayName).Append(" (").Append(t.modEquipment.displayName).Append(" ").Append(t.modCost).Append(EquipmentRules.IsUnlocked(SaveService.Profile, t) ? ", 해제됨" : ", 잠김").Append(")</color>\n");
+            foreach (Buffs.SynergyInfo s in Buffs.Synergies)
+                if (s.towerA == t.id || s.towerB == t.id) sb.Append("<color=#FFD166>시너지 ").Append(s.name).Append(": ").Append(s.effect).Append("</color>\n");
             if (t.canSacrifice) sb.Append("<color=#FF9E8C>제물 가능: 이번 웨이브에만 강한 효과, 바친 타워는 이 스테이지에서 사라진다</color>\n");
             if (!DeckRules.IsPlayable(t)) sb.Append("<color=#D9A07A>준비 중: 그림과 동작을 만드는 중이라 아직 고를 수 없다</color>");
             detailText.text = sb.ToString().TrimEnd();
         }
 
         // 기획서 3.3: 적 병종, 약탈 가능 장비, 설치 슬롯 수, 추천 역할
+        // ---------- 마왕 간부 ----------
+
+        public static bool IsGeneralUnlocked(GeneralData g) => g != null && SaveService.Profile.IsCleared(g.unlockStage);
+
+        GeneralData FindUnlocked(string id)
+        {
+            if (generals == null || string.IsNullOrEmpty(id)) return null;
+            foreach (GeneralData g in generals)
+                if (g != null && g.id == id && IsGeneralUnlocked(g)) return g;
+            return null;
+        }
+
+        // 없음 → 열린 간부 차례로 → 없음
+        public void NextGeneral()
+        {
+            if (generals == null || generals.Length == 0) return;
+            int start = general == null ? -1 : System.Array.IndexOf(generals, general);
+            GeneralData next = null;
+            for (int i = start + 1; i < generals.Length; i++)
+                if (IsGeneralUnlocked(generals[i])) { next = generals[i]; break; }
+            general = next;
+            ShowGeneralDetail();
+            Refresh();
+        }
+
+        void RefreshGeneral()
+        {
+            if (generalButton == null) return;
+            if (generalIcon)
+            {
+                generalIcon.enabled = general != null;
+                if (general != null)
+                {
+                    generalIcon.sprite = general.icon != null ? general.icon : generalIcon.sprite;
+                    generalIcon.color = general.icon != null ? Color.white : general.placeholderColor;
+                }
+            }
+            int open = generals == null ? 0 : generals.Count(IsGeneralUnlocked);
+            if (generalLabel) generalLabel.text = general != null ? general.displayName
+                : open == 0 ? "<color=#8F86A0>간부 잠김</color>" : "간부 없음";
+        }
+
+        void ShowGeneralDetail()
+        {
+            var sb = new StringBuilder();
+            if (general == null)
+            {
+                sb.Append("<size=120%><b>마왕 간부</b></size>\n");
+                sb.Append("한 판에 1명을 데려가 준비 시간에 빈 타워 자리에 세운다 (골드 0). 준비 시간에는 거두었다 다시 세워 옮길 수 있다.\n");
+            }
+            else
+            {
+                sb.Append("<size=120%><b>").Append(general.displayName).Append("</b></size>   마왕 간부\n");
+                if (!string.IsNullOrEmpty(general.description)) sb.Append(general.description.Trim()).Append('\n');
+                sb.Append("<color=#C9B8E8>").Append(general.EffectText).Append("</color>\n");
+            }
+            if (generals != null)
+                foreach (GeneralData g in generals)
+                    if (g != null && !IsGeneralUnlocked(g))
+                        sb.Append("<color=#8F86A0>").Append(g.displayName).Append(": 스테이지 ").Append(g.unlockStage).Append("을 지켜 내면 열린다</color>\n");
+            detailText.text = sb.ToString().TrimEnd();
+        }
+
+        // 고른 덱으로 켤 수 있는 시너지 (기획서 v2.3 9장)
+        string SynergyLine()
+        {
+            var list = Buffs.PossibleWith(deck);
+            if (list.Count == 0) return "";
+            return "   <color=#FFD166>시너지: " + string.Join(", ", list.Select(s => s.name)) + "</color>";
+        }
+
         string StageInfo()
         {
             if (stage == null) return "";
@@ -213,7 +302,8 @@ namespace DemonCastle
             sb.Append("<size=115%><b>스테이지 ").Append(stage.stageNumber).Append(" : ").Append(stage.displayName).Append("</b></size>\n");
             sb.Append("적: ").Append(string.Join(", ", humans.Select(h => h.displayName))).Append('\n');
             sb.Append("약탈 장비: ").Append(stage.loot.Count > 0 ? string.Join(", ", stage.loot.Where(e => e != null).Select(e => e.displayName)) : "없음").Append('\n');
-            sb.Append("타워 자리 ").Append(slots).Append("곳, 웨이브 ").Append(stage.waves.Count).Append(", 성 체력 ").Append(stage.castleHp).Append('\n');
+            sb.Append("타워 자리 ").Append(slots).Append("곳, 웨이브 ").Append(stage.waves.Count).Append(", 성 체력 ").Append(stage.castleHp)
+              .Append(stage.humanHpScale > 1.01f ? ", 인간 체력 x" + stage.humanHpScale.ToString("0.0#") : "").Append('\n');
             sb.Append("추천: ").Append(string.Join(" / ", roles));
             return sb.ToString();
         }

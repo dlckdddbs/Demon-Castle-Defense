@@ -40,7 +40,7 @@ namespace DemonCastle
                 icon.preserveAspect = true;
             }
             bool playable = DeckRules.IsPlayable(data);
-            string kind = data.role == TowerRole.Summon ? "소환" : "공격";
+            string kind = data.RoleLabel.TrimEnd('형');
             if (data.canSacrifice) kind += ", 제물 가능";
             tagText.text = playable ? kind : "준비 중";
         }

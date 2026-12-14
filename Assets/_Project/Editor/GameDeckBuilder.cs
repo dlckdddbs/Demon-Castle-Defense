@@ -60,6 +60,40 @@ namespace DemonCastle.EditorTools
             view.panel.transform.SetAsLastSibling();   // 다른 HUD 위에
             view.roster = LobbyBuilder.LoadRoster();
 
+            // 건설 메뉴 (12/14): 덱 4종 + 마왕 간부 1칸 = 5칸을 오각형으로 (예전 3칸이라 덱 4번째 타워가 안 보였다)
+            BuildMenuView menu = Object.FindFirstObjectByType<BuildMenuView>(FindObjectsInactive.Include);
+            if (menu != null && menu.ring != null)
+            {
+                foreach (BuildOption o in menu.ring.GetComponentsInChildren<BuildOption>(true)) Object.DestroyImmediate(o.gameObject);
+                const int count = DeckRules.Size + 1;
+                menu.options = new BuildOption[count];
+                for (int i = 0; i < count; i++)
+                {
+                    float a = (90f + i * 360f / count) * Mathf.Deg2Rad;
+                    menu.options[i] = Phase1Builder.MakeOption(menu.ring, "Option" + (i + 1), new Vector2(Mathf.Cos(a), Mathf.Sin(a)) * 110f);
+                }
+                menu.edgeMargin = 170f;
+                EditorUtility.SetDirty(menu);
+            }
+
+            // 시너지·간부 안내 (12/14): 왼쪽 아래 (위쪽은 인간이 들어오는 길이라 가린다)
+            foreach (BattleBuffsView old in canvas.GetComponentsInChildren<BattleBuffsView>(true)) Object.DestroyImmediate(old.gameObject);
+            var buffsRoot = SB.UIObject(canvas, "BattleBuffs");
+            SB.Anchor(buffsRoot, Vector2.zero, Vector2.zero, Vector2.zero, new Vector2(276f, 92f), new Vector2(560f, 56f));   // 덱 막대 바로 위 (왼쪽 '광고 보고 골드' 버튼과 안 겹치게)
+            var buffs = buffsRoot.gameObject.AddComponent<BattleBuffsView>();
+            var buffsBox = SB.Panel(buffsRoot, "Box", new Color(0.08f, 0.06f, 0.11f, 0.62f));
+            SB.Stretch(buffsBox);
+            buffsBox.GetComponent<Image>().raycastTarget = false;
+            buffs.box = buffsBox.gameObject;
+            buffs.text = SB.Text(buffsBox, "Text", "", 19, Color.white, TextAlignmentOptions.MidlineLeft);
+            SB.Stretch(buffs.text.rectTransform);
+            buffs.text.margin = new Vector4(10f, 4f, 10f, 4f);
+            buffs.text.enableAutoSizing = true;
+            buffs.text.fontSizeMin = 13f;
+            buffs.text.fontSizeMax = 19f;
+            buffs.text.raycastTarget = false;
+            buffsRoot.SetSiblingIndex(view.transform.GetSiblingIndex());   // 덱 편성 화면보다 아래
+
             EditorUtility.SetDirty(view);
             EditorSceneManager.MarkSceneDirty(scene);
             EditorSceneManager.SaveScene(scene);

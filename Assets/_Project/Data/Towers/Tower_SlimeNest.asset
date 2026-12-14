@@ -45,17 +45,15 @@ MonoBehaviour:
   blockCount: 3
   summonAttackInterval: 1
   ignoreArmor: 0
+  eliteBonus: 0
   poisonDps: 0
   poisonDuration: 0
   damageTakenBonus: 0
-  bindDuration: 0
-  bindMaxTargets: 0
-  bindImmunity: 0
-  trapLifetime: 0
-  stackDamage: 0
-  maxStacks: 0
+  drainPercent: 0
+  minionRatio: 0.5
+  minionLifetime: 15
   canSacrifice: 1
-  icon: {fileID: 21300000, guid: ab37d63476460cb4cb382f13077bf319, type: 3}
+  icon: {fileID: 21300000, guid: 09658f6e48d9af44293c12a09df990d1, type: 3}
   placeholderColor: {r: 0.54509807, g: 0.827451, b: 0.27450982, a: 1}
   evolutionA:
     displayName: "\uB048\uB048\uD55C \uC810\uC561"
@@ -73,6 +71,23 @@ MonoBehaviour:
     summonHpMultiplier: 1
     summonDamageTakenMultiplier: 1
     blastRadiusBonus: 0
+    poisonMultiplier: 1
+    poisonDurationBonus: 0
+    vulnerableBonus: 0
+    armorShred: 0
+    focusStep: 0
+    focusMax: 0
+    chainCount: 0
+    chainFalloff: 0
+    projectileCount: 0
+    maxSummonBonus: 0
+    maxSummonOverride: 0
+    minionHpRatioOverride: 0
+    minionLifetimeOverride: 0
+    raiseElite: 0
+    pullBack: 0
+    executeThreshold: 0
+    targetLast: 0
   evolutionB:
     displayName: "\uC0B0\uC131 \uC2AC\uB77C\uC784"
     description: "\uD130\uC9C4 \uC790\uB9AC\uC5D0 \uC0B0\uC131 \uC810\uC561\uC774
@@ -90,6 +105,23 @@ MonoBehaviour:
     summonHpMultiplier: 1
     summonDamageTakenMultiplier: 1
     blastRadiusBonus: 0
+    poisonMultiplier: 1
+    poisonDurationBonus: 0
+    vulnerableBonus: 0
+    armorShred: 0
+    focusStep: 0
+    focusMax: 0
+    chainCount: 0
+    chainFalloff: 0
+    projectileCount: 0
+    maxSummonBonus: 0
+    maxSummonOverride: 0
+    minionHpRatioOverride: 0
+    minionLifetimeOverride: 0
+    raiseElite: 0
+    pullBack: 0
+    executeThreshold: 0
+    targetLast: 0
   equipmentMod:
     displayName: "\uCE7C\uB0A0 \uC2AC\uB77C\uC784"
     description: "\uBAB8\uC5D0 \uCE7C\uB0A0\uC744 \uD488\uACE0 \uD130\uC9C4\uB2E4.\n\uD3ED\uBC1C
@@ -106,6 +138,23 @@ MonoBehaviour:
     summonHpMultiplier: 1
     summonDamageTakenMultiplier: 1
     blastRadiusBonus: 0.4
+    poisonMultiplier: 1
+    poisonDurationBonus: 0
+    vulnerableBonus: 0
+    armorShred: 0
+    focusStep: 0
+    focusMax: 0
+    chainCount: 0
+    chainFalloff: 0
+    projectileCount: 0
+    maxSummonBonus: 0
+    maxSummonOverride: 0
+    minionHpRatioOverride: 0
+    minionLifetimeOverride: 0
+    raiseElite: 0
+    pullBack: 0
+    executeThreshold: 0
+    targetLast: 0
   modEquipment: {fileID: 11400000, guid: cd5bf580a414df64e918c495ddeff8af, type: 2}
   modUnlockCost: 10
   modCost: 3

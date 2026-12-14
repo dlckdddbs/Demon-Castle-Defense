@@ -4,10 +4,30 @@ using UnityEngine;
 
 namespace DemonCastle
 {
-    // 골렘 제단이 부른 골렘 (기획서 v2.1 골렘): 길 위 고정 지점에 서서 인간을 blockCount명까지 막고 한 명씩 주먹으로 때린다.
-    // 쓰러지면 막혀 있던 인간이 다시 걷고, 제단이 respawnDelay 뒤에 다시 부른다.
-    // 주먹은 공격 시트(내려찍기)로, 시트가 없으면 몸을 앞으로 내밀었다 돌아오는 움직임으로 대신한다.
-    // 웨이브가 끝나면 (기획서 5.1) 옅어지며 사라지고, 제단이 곧바로 새 골렘(체력 가득)을 다시 부른다.
+    // 길을 막는 우리 편 유닛의 수치. 주인(골렘 제단, 언데드 묘지, 전투 간부)이 정해서 준다.
+    public struct BlockerStats
+    {
+        public int maxHp, damage, blockCount;
+        public float punchInterval;
+        public float damageTaken;   // 받는 피해 배율 (0.6 = 40% 덜 받음)
+        public float lifetime;      // 0이 아니면 매초 최대 체력의 1/lifetime을 잃는다 (언데드 하수인)
+    }
+
+    // 막는 유닛을 부른 쪽. 수치를 주고, 사라지면 알림을 받는다.
+    public interface IBlockerOwner
+    {
+        BlockerStats GetBlockerStats(GolemUnit unit);
+        void OnBlockerGone(GolemUnit unit, bool waveEnded);
+    }
+
+    // 길을 막는 우리 편 유닛 (처음엔 골렘만 있어서 이름이 GolemUnit).
+    //   골렘 (골렘 제단): 길 위 고정 지점에 서서 인간을 blockCount명까지 막고 한 명씩 주먹으로 때린다.
+    //   언데드 하수인 (언데드 묘지, 12/14): 죽은 인간의 그림을 회녹색으로 칠해 쓴다. 길을 거꾸로 걸어가다 인간을 만나면 서서 막는다.
+    //                                     매초 체력이 줄어 lifetime초 뒤 쓰러진다. 하수인이 죽인 인간은 다시 일어나지 않는다.
+    //   전투 간부 (12/14): 골렘처럼 서서 막는다. 쓰러지면 간부가 다시 부른다.
+    // 쓰러지면 막혀 있던 인간이 다시 걷고, 주인이 다시 부른다.
+    // 주먹은 공격 시트로, 시트가 없으면 몸을 앞으로 내밀었다 돌아오는 움직임으로 대신한다.
+    // 웨이브가 끝나면 (기획서 5.1) 옅어지며 사라진다.
     public class GolemUnit : MonoBehaviour, IWaveScoped
     {
         public static readonly List<GolemUnit> Active = new List<GolemUnit>();
@@ -15,35 +35,50 @@ namespace DemonCastle
         public SpriteAnimator body;
         public SpriteAnimData idle;
         public SpriteAnimData attack;        // 주먹 내려찍기. eventFrame에 피해 (없으면 몸을 내미는 움직임으로 대신)
+        public SpriteAnimData walk;          // 하수인이 길을 거꾸로 걸을 때 (없으면 idle)
         public Transform hpBar;
         public Transform hpFill;
         public float hpBarWidth = 0.7f;
         public float blockRadius = 0.6f;     // 인간이 이 거리 안으로 오면 막힌다 (칸). 옆으로는 1.05칸으로 더 넓다 (InBlockRange)
         public float punchReach = 0.14f;
         public float bodyHalfWidth = 0.42f;  // 몸통·팔 반폭 (칸). 막힌 인간은 여기서 무기 길이만큼 떨어진 옆자리에 선다
+        public float aimHeight = 0.45f;      // 인간 궁수의 화살이 노리는 높이 (몸 가운데)
+        public float barHeight = 0.86f;      // 체력바 높이
+        public Vector2 shadowSize = new Vector2(0.9f, 0.28f);
+        public Color tint = Color.white;     // 몸 색 (하수인 = 회녹색)
+        public Color barColor = new Color(0f, 0f, 0f, 0f);   // 체력바 색 (투명 = 프리팹 그대로)
+        public bool isMinion;                // 언데드 하수인: 이 유닛이 죽인 인간은 일어나지 않는다
 
         public bool IsAlive { get; private set; }
         public int Hp { get; private set; }
-        public Vector3 AimPoint => transform.position + Vector3.up * 0.45f;   // 인간 궁수의 화살이 노리는 곳 (몸 가운데)
+        public int MaxHp => maxHp;
+        public Vector3 AimPoint => transform.position + Vector3.up * aimHeight;
         public bool CanBlock => IsAlive && blocked.Count < blockCount;
         public int BlockedCount => blocked.Count;
         public IReadOnlyList<HumanUnit> Blocked => blocked;
         public bool Punching => punching;
         public HumanUnit PunchTarget => punchTarget;
         public bool FacingLeft => body.Renderer.flipX;
+        public bool Marching => marchRoute != null;
+        public IBlockerOwner Owner => owner;
 
         readonly List<HumanUnit> blocked = new List<HumanUnit>();
-        GolemAltarTower altar;
-        int maxHp, blockCount;
-        float attackInterval, cooldown, flinch;
+        IBlockerOwner owner;
+        int maxHp, blockCount, damage;
+        float attackInterval, cooldown, flinch, damageTaken = 1f, lifetime, decayCarry;
         bool punching, appearing;
         HumanUnit punchTarget;
-        Vector3 bodyHome;
+        Vector3 bodyHome, bodyBase = Vector3.one;
         SpriteRenderer shadow;
+        // 길을 거꾸로 걷기 (하수인)
+        PathRoute marchRoute;
+        int marchNext;
+        float marchSpeed;
 
         const float BarWidth = 0.56f;    // 화면 기준 폭 약 36px
         const float BarHeight = 0.05f;
         const float FlinchTime = 0.1f;
+        const float MarchStopDistance = 0.9f;   // 걷는 하수인 앞 이 거리 안에 인간이 오면 서서 막는다
 
         void OnEnable() => Active.Add(this);
         void OnDisable() => Active.Remove(this);
@@ -64,7 +99,8 @@ namespace DemonCastle
         void HitHuman(HumanUnit target)
         {
             HitSpark.Spawn(target.AimPoint + new Vector3(0f, -0.05f, 0f), HitSpark.Punch, 0.5f);
-            target.TakeDamage(altar.Damage);
+            if (isMinion) target.MarkMinionHit();
+            target.TakeDamage(damage);
         }
 
         void OnAnimFinished(SpriteAnimData clip)
@@ -74,22 +110,50 @@ namespace DemonCastle
             body.Play(idle, true);
         }
 
-        public void Init(GolemAltarTower owner, TowerData data)
+        public void Init(IBlockerOwner by)
         {
-            altar = owner;
-            maxHp = altar.SummonHp;
-            Hp = maxHp;
-            blockCount = altar.BlockCount;
-            attackInterval = altar.PunchInterval;
+            owner = by;
+            ReadStats(true);
             cooldown = 0.5f;
             IsAlive = true;
             bodyHome = body.transform.localPosition;
-            body.Play(idle, true, Random.value * idle.Duration);
-            shadow = FxSprites.AddShadow(transform, new Vector2(0.9f, 0.28f), 0.4f);
+            bodyBase = body.transform.localScale;
+            body.Renderer.color = tint;
+            if (idle != null) body.Play(idle, true, Random.value * idle.Duration);
+            shadow = FxSprites.AddShadow(transform, shadowSize, 0.4f);
             SetupHpBar();
             UpdateHpBar();
             StartCoroutine(Appear());
             WaveScope.Add(this);
+        }
+
+        void ReadStats(bool fill)
+        {
+            BlockerStats s = owner.GetBlockerStats(this);
+            int previousMaxHp = maxHp;
+            maxHp = Mathf.Max(1, s.maxHp);
+            Hp = fill ? maxHp : Mathf.Clamp(Hp + maxHp - previousMaxHp, 1, maxHp);
+            blockCount = Mathf.Max(1, s.blockCount);
+            attackInterval = Mathf.Max(0.1f, s.punchInterval);
+            damage = Mathf.Max(0, s.damage);
+            damageTaken = s.damageTaken > 0f ? s.damageTaken : 1f;
+            lifetime = s.lifetime;
+        }
+
+        // 길을 거꾸로 걷기 시작한다 (언데드 하수인). nextIndex = 죽은 인간이 향하던 다음 지점 → 그 앞 지점부터 거꾸로
+        public void StartMarch(PathRoute route, int nextIndex, float speed)
+        {
+            if (route == null || route.Count < 2) return;
+            marchRoute = route;
+            marchNext = Mathf.Clamp(nextIndex - 1, 0, route.Count - 1);
+            marchSpeed = speed;
+        }
+
+        void StopMarch()
+        {
+            if (marchRoute == null) return;
+            marchRoute = null;
+            if (!punching && idle != null) body.Play(idle, true);
         }
 
         void OnDestroy() => WaveScope.Remove(this);
@@ -100,15 +164,11 @@ namespace DemonCastle
             Vanish(waveEnded: true);
         }
 
-        // 강화·진화 직후: 체력(늘어난 만큼 회복), 막는 수, 주먹 간격을 다시 읽는다
+        // 강화·진화·간부 효과가 바뀐 직후: 체력(늘어난 만큼 회복), 막는 수, 주먹 간격을 다시 읽는다
         public void RefreshStats()
         {
             if (!IsAlive) return;
-            int previousMaxHp = maxHp;
-            maxHp = altar.SummonHp;
-            Hp = Mathf.Clamp(Hp + maxHp - previousMaxHp, 1, maxHp);
-            blockCount = altar.BlockCount;
-            attackInterval = altar.PunchInterval;
+            ReadStats(false);
             UpdateHpBar();
         }
 
@@ -119,13 +179,16 @@ namespace DemonCastle
             Transform back = hpBar.Find("Back");
             if (back) back.localScale = new Vector3(BarWidth + 0.03f, BarHeight + 0.03f, 1f);
             hpFill.localScale = new Vector3(BarWidth, BarHeight, 1f);
-            hpBar.localPosition = new Vector3(0f, 0.86f, 0f);
+            hpBar.localPosition = new Vector3(0f, barHeight, 0f);
             var group = hpBar.GetComponent<UnityEngine.Rendering.SortingGroup>();
             if (group == null) group = hpBar.gameObject.AddComponent<UnityEngine.Rendering.SortingGroup>();
             group.sortingOrder = 50;
             if (back) back.GetComponent<SpriteRenderer>().sortingOrder = 0;
-            hpFill.GetComponent<SpriteRenderer>().sortingOrder = 1;
-            hpBar.gameObject.SetActive(false);
+            var fill = hpFill.GetComponent<SpriteRenderer>();
+            fill.sortingOrder = 1;
+            if (barColor.a > 0f) fill.color = barColor;
+            // 하수인은 처음부터 체력이 줄어드니 바로 보인다
+            hpBar.gameObject.SetActive(lifetime > 0f);
         }
 
         // 소환 빛이 닿은 자리에서 솟아오르듯 커진다
@@ -136,13 +199,13 @@ namespace DemonCastle
             for (float time = 0f; time < 0.35f; time += Time.deltaTime)
             {
                 float k = time / 0.35f;
-                t.localScale = new Vector3(Mathf.Lerp(1.25f, 1f, k), Mathf.Lerp(0.2f, 1f, k), 1f);
-                body.Renderer.color = new Color(1f, 1f, 1f, k);
+                t.localScale = Vector3.Scale(bodyBase, new Vector3(Mathf.Lerp(1.25f, 1f, k), Mathf.Lerp(0.2f, 1f, k), 1f));
+                body.Renderer.color = new Color(tint.r, tint.g, tint.b, tint.a * k);
                 if (shadow) shadow.color = new Color(0f, 0f, 0f, 0.4f * k);
                 yield return null;
             }
-            t.localScale = Vector3.one;
-            body.Renderer.color = Color.white;
+            t.localScale = bodyBase;
+            body.Renderer.color = tint;
             if (shadow) shadow.color = new Color(0f, 0f, 0f, 0.4f);   // 배속이 빨라 마지막 프레임을 건너뛰어도 끝까지 진하게
             appearing = false;
         }
@@ -199,6 +262,7 @@ namespace DemonCastle
         public bool TryBlock(HumanUnit human)
         {
             if (!CanBlock || blocked.Contains(human)) return false;
+            StopMarch();   // 걷던 하수인은 그 자리에 서서 막는다
             spots[human] = PickSpot(human);
             blocked.Add(human);
             return true;
@@ -233,17 +297,35 @@ namespace DemonCastle
             {
                 flinch -= Time.deltaTime;
                 float k = Mathf.Clamp01(flinch / FlinchTime);
-                body.transform.localScale = new Vector3(1f + 0.07f * k, 1f - 0.07f * k, 1f);
+                body.transform.localScale = Vector3.Scale(bodyBase, new Vector3(1f + 0.07f * k, 1f - 0.07f * k, 1f));
             }
 
             StageManager stage = StageManager.Instance;
             if (stage == null || stage.IsOver) return;
 
+            // 하수인: 매초 최대 체력의 1/lifetime을 잃는다
+            if (lifetime > 0f)
+            {
+                decayCarry += maxHp / lifetime * Time.deltaTime;
+                int loss = Mathf.FloorToInt(decayCarry);
+                if (loss > 0)
+                {
+                    decayCarry -= loss;
+                    Hp -= loss;
+                    UpdateHpBar();
+                    if (Hp <= 0) { Vanish(waveEnded: false); return; }
+                }
+            }
+
             blocked.RemoveAll(h => h == null || !h.IsAlive);
             if (spots.Count != blocked.Count)
                 foreach (HumanUnit gone in new List<HumanUnit>(spots.Keys))
                     if (!blocked.Contains(gone)) spots.Remove(gone);
-            if (blocked.Count == 0) return;
+            if (blocked.Count == 0)
+            {
+                if (marchRoute != null) March(stage);
+                return;
+            }
 
             // 때릴 상대(자리에 도착한 인간)를 본다. 아직 걸어오는 중이면 가장 먼저 막은 인간 쪽을 보고 기다린다.
             HumanUnit target = PickTarget();
@@ -261,6 +343,31 @@ namespace DemonCastle
                     body.Play(attack, true);
                 }
                 else StartCoroutine(Punch(target));
+            }
+        }
+
+        // 길을 거꾸로 걷다가 앞에 막을 수 있는 인간이 오면 선다 (막히는 건 인간 쪽에서 TryBlock으로)
+        void March(StageManager stage)
+        {
+            foreach (HumanUnit h in stage.Humans)
+            {
+                if (h == null || !h.IsAlive || h.Blocker != null || h.IsCocooned) continue;
+                if (((Vector2)(h.transform.position - transform.position)).sqrMagnitude < MarchStopDistance * MarchStopDistance)
+                {
+                    StopMarch();
+                    return;
+                }
+            }
+            Vector3 target = marchRoute.GetPoint(marchNext);
+            Vector3 before = transform.position;
+            transform.position = Vector3.MoveTowards(before, new Vector3(target.x, target.y, before.z), marchSpeed * Time.deltaTime);
+            float dx = transform.position.x - before.x;
+            if (Mathf.Abs(dx) > 0.0005f) body.Renderer.flipX = dx < 0f;
+            if (walk != null && body.Current != walk) body.Play(walk, true);
+            if (((Vector2)(transform.position - target)).sqrMagnitude < 0.0004f)
+            {
+                if (marchNext == 0) StopMarch();   // 길 처음까지 왔으면 그 자리에서 기다린다
+                else marchNext--;
             }
         }
 
@@ -289,7 +396,7 @@ namespace DemonCastle
         public void TakeDamage(int amount)
         {
             if (!IsAlive) return;
-            Hp -= Mathf.Max(1, Mathf.RoundToInt(amount * (altar != null ? altar.GolemDamageTaken : 1f)));
+            Hp -= Mathf.Max(1, Mathf.RoundToInt(amount * damageTaken));
             flinch = FlinchTime;
             if (!hpBar.gameObject.activeSelf) hpBar.gameObject.SetActive(true);   // 처음 맞을 때부터 체력바를 보인다
             UpdateHpBar();
@@ -300,11 +407,12 @@ namespace DemonCastle
         void Vanish(bool waveEnded)
         {
             IsAlive = false;
+            marchRoute = null;
             foreach (HumanUnit h in blocked)
                 if (h != null) h.ReleaseBlock(this);
             blocked.Clear();
             spots.Clear();
-            if (altar != null) altar.OnGolemDied(this, waveEnded);
+            if (owner != null && !(owner is Object o && o == null)) owner.OnBlockerGone(this, waveEnded);
             StopAllCoroutines();
             body.transform.localPosition = bodyHome;
             StartCoroutine(FadeOut());
@@ -313,18 +421,18 @@ namespace DemonCastle
         IEnumerator FadeOut()
         {
             hpBar.gameObject.SetActive(false);
-            body.transform.localScale = Vector3.one;
+            body.transform.localScale = bodyBase;
             for (float time = 0f; time < 0.4f; time += Time.deltaTime)
             {
                 float k = time / 0.4f;
-                body.Renderer.color = new Color(1f, 1f, 1f, 1f - k);
+                body.Renderer.color = new Color(tint.r, tint.g, tint.b, tint.a * (1f - k));
                 if (shadow) shadow.color = new Color(0f, 0f, 0f, 0.4f * (1f - k));
                 yield return null;
             }
             Destroy(gameObject);
         }
 
-        // 제단이 사라질 때 (제물 등) 바로 치운다
+        // 주인이 사라질 때 (판매, 제물 등) 바로 치운다
         public void Dismiss()
         {
             if (IsAlive)

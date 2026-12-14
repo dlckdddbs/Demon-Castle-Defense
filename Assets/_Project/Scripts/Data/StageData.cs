@@ -39,6 +39,7 @@ namespace DemonCastle
         public GameObject mapPrefab;
         [Min(1)] public int castleHp = 20;
         [Min(0)] public int startGold = 250;
+        [Tooltip("인간 체력 배율 (난이도, 12/14). 1 = 병종 체력 그대로")] [Min(0.1f)] public float humanHpScale = 1f;
         public List<TowerData> towers = new List<TowerData>();
         public List<WaveData> waves = new List<WaveData>();
         public List<EquipmentData> loot = new List<EquipmentData>();

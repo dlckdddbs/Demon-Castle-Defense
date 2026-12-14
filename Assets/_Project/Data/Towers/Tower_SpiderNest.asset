@@ -14,17 +14,18 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::DemonCastle.TowerData
   id: spider_nest
   displayName: "\uAC70\uBBF8 \uB465\uC9C0"
-  description: "6\uCD08\uB9C8\uB2E4 \uAE38\uC5D0 \uAC70\uBBF8\uC904 \uD568\uC815\uC744
-    \uAE50\uB2E4 (\uCD5C\uB300 2\uAC1C). \uCC98\uC74C \uBC1F\uC740 \uC778\uAC04 3\uBA85\uC744
-    1.2\uCD08 \uB3D9\uC548 \uBB36\uB294\uB2E4."
-  role: 1
-  prefab: {fileID: 0}
+  description: "3\uCD08\uB9C8\uB2E4 \uC778\uAC04 \uD558\uB098\uB97C \uACE0\uCE58\uB85C
+    \uAC10\uB294\uB2E4 (\uCD5C\uB300 2). \uACE0\uCE58 \uC18D \uC778\uAC04\uC740 \uC6C0\uC9C1\uC774\uC9C0
+    \uBABB\uD558\uACE0 \uCC9C\uCC9C\uD788 \uBA39\uD78C\uB2E4. \uACE0\uCE58\uC5D0\uC11C
+    \uC8FD\uC73C\uBA74 \uC7A5\uBE44 \uD655\uC815, \uACE8\uB4DC 2\uBC30."
+  role: 2
+  prefab: {fileID: 1809794644247791072, guid: 1191ff364039b8a48bfb97bda297f529, type: 3}
   buildCost: 95
   upgradeCosts: 550000007d000000af000000
   goldUpgrade:
-    displayName: "\uB113\uC740 \uAC70\uBBF8\uC904"
-    stat: 2
-    bonus: 0.2
+    displayName: "\uBE68\uB9AC \uBA39\uAE30"
+    stat: 4
+    bonus: 0.02
   equipmentUpgrade:
     displayName: 
     stat: 0
@@ -32,8 +33,8 @@ MonoBehaviour:
   upgradeEquipment: {fileID: 0}
   upgradeEquipmentCount: 3
   range: 3
-  attackInterval: 1.2
-  damage: 8
+  attackInterval: 3
+  damage: 0
   summonInterval: 6
   maxSummons: 2
   respawnDelay: 0
@@ -45,21 +46,20 @@ MonoBehaviour:
   blockCount: 3
   summonAttackInterval: 1
   ignoreArmor: 0
+  eliteBonus: 0
   poisonDps: 0
   poisonDuration: 0
   damageTakenBonus: 0
-  bindDuration: 1.2
-  bindMaxTargets: 3
-  bindImmunity: 2
-  trapLifetime: 10
-  stackDamage: 0
-  maxStacks: 0
-  canSacrifice: 1
-  icon: {fileID: 0}
+  drainPercent: 0.04
+  minionRatio: 0.5
+  minionLifetime: 15
+  canSacrifice: 0
+  icon: {fileID: 21300000, guid: e6c25ac6229336940b994396d8a4deef, type: 3}
   placeholderColor: {r: 0.41960785, g: 0.35686275, b: 0.4509804, a: 1}
   evolutionA:
-    displayName: "\uB048\uB048\uC774"
-    description: "\uD568\uC815 3\uAC1C, \uC18D\uBC15 1.8\uCD08"
+    displayName: "\uB418\uAC10\uAE30"
+    description: "\uAC00\uC7A5 \uC55E\uC120 \uC778\uAC04\uC744 \uAE38 \uB4A4\uB85C
+      \uB04C\uACE0 \uC640\uC11C \uAC10\uB294\uB2E4.\n2\uCE78 \uB04C\uC5B4\uC624\uAE30"
     damageMultiplier: 1
     intervalMultiplier: 1
     rangeBonus: 0
@@ -72,9 +72,28 @@ MonoBehaviour:
     summonHpMultiplier: 1
     summonDamageTakenMultiplier: 1
     blastRadiusBonus: 0
+    poisonMultiplier: 1
+    poisonDurationBonus: 0
+    vulnerableBonus: 0
+    armorShred: 0
+    focusStep: 0
+    focusMax: 0
+    chainCount: 0
+    chainFalloff: 0
+    projectileCount: 0
+    maxSummonBonus: 0
+    maxSummonOverride: 0
+    minionHpRatioOverride: 0
+    minionLifetimeOverride: 0
+    raiseElite: 0
+    pullBack: 2
+    executeThreshold: 0
+    targetLast: 0
   evolutionB:
-    displayName: "\uB3C5\uAC70\uBBF8"
-    description: "\uC18D\uBC15\uB41C \uC801\uC5D0\uAC8C \uCD08\uB2F9 4 \uB3C5"
+    displayName: "\uCC98\uD615"
+    description: "\uC57D\uD574\uC9C4 \uACE0\uCE58\uB294 \uBC14\uB85C \uBA39\uC5B4
+      \uCE58\uC6B4\uB2E4.\n\uACE0\uCE58 \uCCB4\uB825 30% \uC774\uD558\uBA74 \uCC98\uCE58
+      (\uC7A5\uBE44 \uD655\uC815, \uACE8\uB4DC 2\uBC30)"
     damageMultiplier: 1
     intervalMultiplier: 1
     rangeBonus: 0
@@ -87,13 +106,30 @@ MonoBehaviour:
     summonHpMultiplier: 1
     summonDamageTakenMultiplier: 1
     blastRadiusBonus: 0
+    poisonMultiplier: 1
+    poisonDurationBonus: 0
+    vulnerableBonus: 0
+    armorShred: 0
+    focusStep: 0
+    focusMax: 0
+    chainCount: 0
+    chainFalloff: 0
+    projectileCount: 0
+    maxSummonBonus: 0
+    maxSummonOverride: 0
+    minionHpRatioOverride: 0
+    minionLifetimeOverride: 0
+    raiseElite: 0
+    pullBack: 0
+    executeThreshold: 0.3
+    targetLast: 0
   equipmentMod:
-    displayName: "\uBC29\uD328 \uAC70\uBBF8\uC904"
-    description: "\uBC29\uD328\uB85C \uC5EE\uC740 \uB2E8\uB2E8\uD55C \uAC70\uBBF8\uC904.\n\uC18D\uBC15\uC774
-      \uD480\uB9B0 \uB4A4 \uBA74\uC5ED \uC2DC\uAC04 -50%"
+    displayName: "\uC6D0\uAC70\uB9AC \uC2E4"
+    description: "\uBA40\uB9AC\uAE4C\uC9C0 \uC2E4\uC744 \uC3DC\uB2E4.\n\uC0AC\uAC70\uB9AC
+      +1.5\uCE78, \uB9E8 \uB4A4 \uC778\uAC04\uC744 \uBA3C\uC800 \uAC10\uB294\uB2E4"
     damageMultiplier: 1
     intervalMultiplier: 1
-    rangeBonus: 0
+    rangeBonus: 1.5
     ignoreArmor: 0
     slowBonus: 0
     slowDurationBonus: 0
@@ -103,6 +139,23 @@ MonoBehaviour:
     summonHpMultiplier: 1
     summonDamageTakenMultiplier: 1
     blastRadiusBonus: 0
-  modEquipment: {fileID: 11400000, guid: 9491facb85fb28f42b0568abe2448218, type: 2}
+    poisonMultiplier: 1
+    poisonDurationBonus: 0
+    vulnerableBonus: 0
+    armorShred: 0
+    focusStep: 0
+    focusMax: 0
+    chainCount: 0
+    chainFalloff: 0
+    projectileCount: 0
+    maxSummonBonus: 0
+    maxSummonOverride: 0
+    minionHpRatioOverride: 0
+    minionLifetimeOverride: 0
+    raiseElite: 0
+    pullBack: 0
+    executeThreshold: 0
+    targetLast: 1
+  modEquipment: {fileID: 11400000, guid: 198880d49b129fc43b2466b003c36c74, type: 2}
   modUnlockCost: 10
   modCost: 3

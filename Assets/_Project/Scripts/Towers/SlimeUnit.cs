@@ -50,10 +50,52 @@ namespace DemonCastle
         static readonly Vector2 ShadowSize = new Vector2(0.55f, 0.17f);
         const float ShadowAlpha = 0.35f;
 
+        // 그림이 한 장뿐일 때 (12/14 새 화풍 슬라임, Ether 애니메이션 전까지) 코드가 움직임을 낸다:
+        //   뛰기 = 몸을 포물선으로 띄우며 착지 때 납작해지고, 대기 = 천천히 숨 쉬듯 출렁인다.
+        const float StillHopTime = 0.36f;     // 한 번 뛰는 시간 (초)
+        const float StillHopHeight = 0.16f;   // 뛰는 높이 (칸)
+        const float StillBreathTime = 1.4f;   // 대기 출렁임 한 번 (초)
+        Vector3 bodyScale;
+        float wobble;
+        const float PopTime = 0.2f;           // 둥지 꼭대기에서 작게 튀어나와 제 크기가 되는 시간 (초)
+        float age;
+
         void Awake()
         {
             body.EventFrame += OnEventFrame;
             body.Finished += OnFinished;
+            bodyScale = body.transform.localScale;
+        }
+
+        static bool IsStill(SpriteAnimData anim) => anim != null && anim.frames != null && anim.frames.Length == 1;
+
+        void Wobble(bool hopping)
+        {
+            wobble += Time.deltaTime;
+            age += Time.deltaTime;
+            float pop = age >= PopTime ? 1f : Mathf.Lerp(0.3f, 1f, 1f - Mathf.Pow(1f - age / PopTime, 2f));   // 태어날 때만 작게 시작
+            Transform t = body.transform;
+            if (hopping)
+            {
+                float lift = Mathf.Abs(Mathf.Sin(wobble * Mathf.PI / StillHopTime));   // 0 = 땅, 1 = 꼭대기
+                float land = Mathf.Pow(1f - lift, 3f);                                  // 땅에 닿을 때만 납작
+                t.localPosition = new Vector3(0f, StillHopHeight * lift, 0f);
+                t.localScale = Vector3.Scale(bodyScale, new Vector3(1f + 0.12f * land - 0.04f * lift, 1f - 0.12f * land + 0.06f * lift, 1f)) * pop;
+                if (shadow) shadow.transform.localScale = new Vector3(ShadowSize.x, ShadowSize.y * 2f, 1f) * (1f - 0.25f * lift) * pop;
+            }
+            else
+            {
+                float s = Mathf.Sin(wobble * Mathf.PI * 2f / StillBreathTime);
+                t.localPosition = Vector3.zero;
+                t.localScale = Vector3.Scale(bodyScale, new Vector3(1f + 0.03f * s, 1f - 0.03f * s, 1f));
+            }
+        }
+
+        void ResetWobble()
+        {
+            body.transform.localPosition = Vector3.zero;
+            body.transform.localScale = bodyScale;
+            if (shadow) shadow.transform.localScale = new Vector3(ShadowSize.x, ShadowSize.y * 2f, 1f);
         }
 
         public void Init(SlimeNestTower owner, TowerData towerData, Vector2 guardPoint)
@@ -101,10 +143,11 @@ namespace DemonCastle
             {
                 case Mode.ToGuard:
                     if (TryFindTarget()) break;
-                    if (HopTo(guard)) { mode = Mode.Guard; body.speed = 1f; body.Play(idle, true); }
+                    if (HopTo(guard)) { mode = Mode.Guard; body.speed = 1f; body.Play(idle, true); ResetWobble(); }
                     break;
 
                 case Mode.Guard:
+                    if (IsStill(idle)) Wobble(false);
                     retarget -= Time.deltaTime;
                     if (retarget <= 0f) { retarget = 0.2f; TryFindTarget(); }
                     break;
@@ -142,7 +185,8 @@ namespace DemonCastle
             Vector2 pos = transform.position;
             Face(point.x - pos.x, 0.1f);
             float speed = data.summonMoveSpeed;
-            if (body.Current == move)
+            if (body.Current == move && IsStill(move)) Wobble(true);   // 그림 한 장: 같은 속도로 가며 코드가 통통 띄운다
+            else if (body.Current == move)
             {
                 body.speed = hopAnimSpeed;
                 int f = body.FrameIndex;
@@ -169,6 +213,7 @@ namespace DemonCastle
             lastTargetPos = target.transform.position;
             leapTimer = 0f;
             Face(lastTargetPos.x - leapStart.x, 0.05f);
+            ResetWobble();
             body.speed = 1f;
             body.Renderer.sortingOrder = 2;   // 날아가는 동안은 인간 위에 그린다
             body.Play(leap, true);

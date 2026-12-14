@@ -24,7 +24,7 @@ namespace DemonCastle
         {
             Data = data;
             nameText.text = data.displayName;
-            costText.text = data.buildCost.ToString();
+            costText.text = data.buildCost > 0 || !data.id.StartsWith("general_") ? data.buildCost.ToString() : "간부";
             if (data.icon != null)
             {
                 icon.sprite = data.icon;

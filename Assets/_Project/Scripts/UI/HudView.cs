@@ -137,7 +137,12 @@ namespace DemonCastle
             lootText.fontSizeMax = LootMaxSize;
             lootText.fontSizeMin = LootMinSize;
             lootText.enableAutoSizing = true;
-            Place(lootText, x, Mathf.Max(60f, Mathf.Min(lootWidth, waveLeft - x)));
+            // 12/14: 장비가 3종(방패·검·활)이면 가장 작은 글자로도 모자랄 수 있다 → 모자란 만큼 웨이브 글자를 오른쪽으로 민다
+            float avail = waveLeft - x;
+            float shift = Mathf.Max(0f, lootWidth * LootMinSize / LootMaxSize - avail);
+            Vector2 wavePos = waveText.rectTransform.anchoredPosition;
+            waveText.rectTransform.anchoredPosition = new Vector2(shift, wavePos.y);
+            Place(lootText, x, Mathf.Max(60f, Mathf.Min(lootWidth, avail + shift)));
         }
 
         static float PreferredWidth(TMP_Text t) => Mathf.Ceil(t.GetPreferredValues(t.text).x) + 2f;

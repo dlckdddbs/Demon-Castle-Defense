@@ -14,7 +14,7 @@ namespace DemonCastle
     //   archers : 골드가 될 때마다 길을 많이 덮는 슬롯부터 해골 궁수를 짓는다 → 실제 타워로 깰 수 있는지(밸런스 확인)
     //   sizes   : 새 화풍 방패병 정지 그림을 길 위에 세우고 100% / 85% 크기로 1920x1080 사진 두 장 (웨이브는 시작하지 않음)
     //   golemlab: 골렘 제단을 슬롯마다(+ 세로 길 옆 임시 자리) 옮겨 가며 인간 8명씩 보내고, 붙는 거리·방향·겹침·화살을 숫자와 확대 사진으로 기록
-    public class PlaytestDriver : MonoBehaviour
+    public partial class PlaytestDriver : MonoBehaviour
     {
         public const string ModeKey = "DC_PlaytestMode";
         public const string ShotKey = "DC_PlaytestShot";
@@ -79,7 +79,7 @@ namespace DemonCastle
             if (mode == "lobby") { StartCoroutine(LobbyLab()); return; }
             GameSpeed.SetSpeed(8f);
             startRealTime = Time.realtimeSinceStartup;
-            if (mode == "archers" || mode == "mixed") PrepareBuildOrder();
+            if (mode == "archers" || mode == "mixed" || mode == "mages") PrepareBuildOrder();
             Log("start mode=" + mode);
             if (mode == "sizes") StartCoroutine(SizeCompare(StageManager.Instance));
             if (mode == "golemlab") { GameSpeed.SetSpeed(4f); StartCoroutine(GolemLab(StageManager.Instance)); }
@@ -88,6 +88,9 @@ namespace DemonCastle
             if (mode == "equip") { GameSpeed.SetSpeed(2f); StartCoroutine(EquipLab(StageManager.Instance)); }
             if (mode == "sell") { GameSpeed.SetSpeed(2f); StartCoroutine(SellLab(StageManager.Instance)); }
             if (mode == "artref") StartCoroutine(ArtRefShot(StageManager.Instance));
+            if (mode == "artref_empty") StartCoroutine(ArtRefShot(StageManager.Instance, false));   // 탑 없이 빈 돌 원만 (새 탑 그림 기준)
+            if (mode == "summons") StartCoroutine(ArtRefShot(StageManager.Instance, true, true));   // 소환된 골렘·슬라임이 대기하는 화면
+            StartLab(StageManager.Instance);   // 12/14 새 실험 (PlaytestLabs.cs)
             StageManager.Instance.WaveEnded += OnWaveEnded;
         }
 
@@ -250,26 +253,52 @@ namespace DemonCastle
 
         // ---------- artref: 그림 기준용 깨끗한 게임 화면 (탑 3개, 위쪽 바와 인간 없이, 소환물도 숨김) ----------
         // Docs/ArtStyleGuide.md 1장, 7장: 새 탑을 뽑을 때 GPT/제미나이에 첨부하는 그림
-        IEnumerator ArtRefShot(StageManager stage)
+        // summons: 같은 화면에서 소환물을 숨기지 않고, 골렘·슬라임이 자리에 가서 대기하는 모습을 찍는다 (12/14 새 화풍 골렘·슬라임 확인)
+        IEnumerator ArtRefShot(StageManager stage, bool withTowers = true, bool withSummons = false)
         {
             string shot = SessionState.GetString(ShotKey, "");
             stage.AddGold(10000);
-            var plan = new (string id, Vector2 pos)[] { ("skeleton_archer", new Vector2(-6.56f, 0.73f)), ("slime_nest", new Vector2(-3.02f, 2.19f)), ("golem_altar", new Vector2(3.13f, -1.72f)) };
-            foreach (var (id, pos) in plan)
+            var plan = new (string id, Vector2 pos)[] { ("skeleton_archer", new Vector2(-6.56f, 0.73f)), ("slime_nest", new Vector2(-3.02f, 2.19f)), ("golem_altar", new Vector2(2.71f, -1.09f)), ("mage", new Vector2(1f, 1.6f)) };   // 마법사 = 5번 자리, 제단 = 7번 자리 (12/14 다리 아래 넓은 풀밭으로 옮김)
+            // 1스테이지 덱에 없는 탑(마법사)은 덱에 넣고 짓는다
+            var deck = new List<TowerData>(stage.Towers);
+            foreach (var (id, _) in plan) if (!deck.Any(t => t.id == id) && LoadTower(id) != null) deck.Add(LoadTower(id));
+            stage.DevSetDeck(deck);
+            foreach (var (id, pos) in withTowers ? plan : new (string, Vector2)[0])
             {
                 BuildSlot s = stage.Map.slots.Where(x => x.IsEmpty).OrderBy(x => ((Vector2)x.transform.position - pos).sqrMagnitude).First();
                 Check("artref-build-" + id, stage.TryBuild(s, stage.Towers.First(t => t.id == id)));
             }
-            yield return new WaitForSeconds(0.5f);
+            // 소환물: 골렘이 길 위 자리에 서고, 둥지가 슬라임 2마리를 낳아 길가 자리에 갈 때까지 (둥지 4초마다 1마리)
+            if (!withSummons) yield return new WaitForSeconds(0.5f);
+            // 둥지가 몸을 위로 쭉 솟구며 아기 슬라임을 내놓는 순간 한 장 (확대)
+            for (float waited = 0f, shots = 0; withSummons && waited < 11f; waited += Time.deltaTime)
+            {
+                foreach (SlimeNestTower n in FindObjectsByType<SlimeNestTower>(FindObjectsSortMode.None))
+                {
+                    float pt = n.body.PlayTime;
+                    if (shot == "" || shots >= 2 || !n.Summoning || n.body.Current != n.summon || pt < 0.4f + 0.12f * shots || pt > 0.62f + 0.12f * shots) continue;
+                    Log("nest summon shot playTime=" + pt.ToString("0.00") + " jellyScale=" + (n.jelly != null ? n.jelly.localScale.ToString("0.00") : "-"));
+                    Capture(shot.Replace(".png", "_nestsummon" + shots + ".png"), null, 960, 600, (Vector2)n.transform.position + new Vector2(0f, 0.3f), 1.6f);
+                    shots++;
+                }
+                yield return null;
+            }
             Camera cam = Camera.main;
             Vector3 home = cam.transform.position;
+            string ScreenPos(Vector3 p) => "(" + Mathf.RoundToInt(960f + (p.x - home.x) * 96f) + "," + Mathf.RoundToInt(540f - (p.y - home.y) * 96f) + ")";
             foreach (BuildSlot s in stage.Map.slots)
+                Log("artref slot " + s.name + " screen=" + ScreenPos(s.transform.position) + " tower=" + (s.Tower != null ? s.Tower.Data.id : "-"));
+            if (withSummons)
             {
-                Vector3 p = s.transform.position;
-                Log("artref slot " + s.name + " screen=(" + Mathf.RoundToInt(960f + (p.x - home.x) * 96f) + "," + Mathf.RoundToInt(540f - (p.y - home.y) * 96f) + ") tower=" + (s.Tower != null ? s.Tower.Data.id : "-"));
+                foreach (GolemUnit g in FindObjectsByType<GolemUnit>(FindObjectsSortMode.None))
+                    Log("summons golem screen=" + ScreenPos(g.transform.position) + " anim=" + (g.body.Current != null ? g.body.Current.name : "-") + " punching=" + g.Punching);
+                foreach (SlimeUnit u in FindObjectsByType<SlimeUnit>(FindObjectsSortMode.None))
+                    Log("summons slime screen=" + ScreenPos(u.transform.position) + " anim=" + (u.body.Current != null ? u.body.Current.name : "-") + " bodyY=" + u.body.transform.localPosition.y.ToString("0.00"));
+                Check("summons-golem", FindObjectsByType<GolemUnit>(FindObjectsSortMode.None).Length >= 1);
+                Check("summons-slimes", FindObjectsByType<SlimeUnit>(FindObjectsSortMode.None).Length >= 2);
             }
             if (shot != "")
-                Capture(shot, () =>
+                Capture(shot, withSummons ? null : () =>
                 {
                     foreach (GolemUnit g in FindObjectsByType<GolemUnit>(FindObjectsSortMode.None)) g.gameObject.SetActive(false);
                     foreach (SlimeUnit u in FindObjectsByType<SlimeUnit>(FindObjectsSortMode.None)) u.gameObject.SetActive(false);
@@ -364,8 +393,48 @@ namespace DemonCastle
             var lobby = FindFirstObjectByType<LobbyUI>();
             yield return new WaitForSeconds(0.3f);
             if (shot != "") Capture(shot.Replace(".png", "_lobby.png"), null, 1920, 1080);
-            Check("lobby-roster", lobby.roster.Length == 7, "towers=" + string.Join(",", lobby.roster.Select(t => t.id)));
-            Check("lobby-research-locked", lobby.researchButton != null && !lobby.researchButton.interactable && lobby.warehouseButton.interactable);
+            Check("lobby-roster", lobby.roster.Length == 8, "towers=" + string.Join(",", lobby.roster.Select(t => t.id)));
+
+            // 스테이지 고르기 (12/14): 5개, 앞 스테이지를 지켜 내야 열린다
+            PlayerProfile clears = SaveService.Profile;
+            clears.clearedStages.Clear();
+            Check("lobby-stages-5", lobby.stages.Length == 5 && lobby.prevStageButton != null && lobby.nextStageButton != null);
+            lobby.SelectStage(1);
+            Check("lobby-stage2-locked", !lobby.startButton.interactable && lobby.infoText.text.Contains("열린다"), lobby.infoText.text);
+            if (shot != "") Capture(shot.Replace(".png", "_lobby_locked.png"), null, 1920, 1080);
+            clears.clearedStages.Add(1);
+            lobby.SelectStage(1);
+            Check("lobby-stage2-open", lobby.startButton.interactable && lobby.stageTitleText.text.Contains("2"), lobby.stageTitleText.text);
+            lobby.SelectStage(0);
+            // 마왕 연구 (12/14): 장비 연구 8줄 + 마왕의 계약 (테스트 결제)
+            PlayerProfile rp = SaveService.Profile;
+            rp.research.Clear();
+            Check("lobby-research-open-button", lobby.researchButton != null && lobby.researchButton.interactable && lobby.warehouseButton.interactable);
+            EquipmentRules.SetCount(rp, "shield", 9);
+            lobby.researchButton.onClick.Invoke();
+            yield return null;
+            TowerData golemForResearch = lobby.roster.First(t => t.id == "golem_altar");
+            Check("research-open", ResearchOverlay.IsOpen && ResearchOverlay.RowCount == 8, "rows=" + ResearchOverlay.RowCount);
+            Check("research-golem", ResearchOverlay.DevResearch(golemForResearch) && ResearchOverlay.DevResearch(golemForResearch)
+                && ResearchRules.TowerLevel(rp, golemForResearch) == 2 && EquipmentRules.Count(rp, "shield") == 1 && !ResearchOverlay.DevResearch(golemForResearch));
+            ResearchOverlay.Grant(ResearchRules.GoldContract);
+            ResearchOverlay.Grant(ResearchRules.DeckContract);
+            ResearchOverlay.Grant(ResearchRules.DeckContract);
+            Check("research-contract", ResearchRules.StartGoldBonus(rp) == 30 && ResearchRules.ExtraDeckChanges(rp) == 1
+                && rp.purchases.Count(x => x.productId.StartsWith("contract_")) == 2);
+            yield return null;
+            if (shot != "") Capture(shot.Replace(".png", "_research.png"), null, 1920, 1080);
+            ResearchOverlay.Close();
+            rp.research.Clear();
+            rp.purchases.RemoveAll(x => x.productId.StartsWith("contract_"));
+            EquipmentRules.SetCount(rp, "shield", 0);
+
+            // 역침공: 준비 중 버튼 → 설명 창
+            Check("invasion-button", lobby.invasionButton != null && lobby.invasionPopup != null && !lobby.invasionPopup.activeSelf);
+            lobby.invasionButton.onClick.Invoke();
+            Check("invasion-popup", lobby.invasionPopup.activeSelf);
+            if (shot != "") Capture(shot.Replace(".png", "_invasion.png"), null, 1920, 1080);
+            lobby.invasionPopup.SetActive(false);
 
             // 봉인 해제 화면: 방패 12개 → 골렘 제단 C 풀기 → 2개 남음 (테스트 중엔 저장 안 됨)
             PlayerProfile profile = SaveService.Profile;
@@ -393,6 +462,13 @@ namespace DemonCastle
             int playable = lobby.roster.Count(DeckRules.IsPlayable);
             Check("deck-open", deck.IsOpen && cards == lobby.roster.Length, "cards=" + cards);
             Check("deck-default-complete", deck.CanConfirm && deck.Deck.Count == Mathf.Min(4, playable), "deck=" + string.Join(",", deck.Deck.Select(t => t.id)));
+            // 마왕 간부 칸: 스테이지 1만 지켰으면 악마의 눈만 열려 있다 (없음 → 악마의 눈 → 없음)
+            Check("deck-general-slot", deck.generalButton != null && deck.generalButton.gameObject.activeSelf && deck.generals.Length == 3);
+            deck.generalButton.onClick.Invoke();
+            GeneralData firstGeneral = deck.SelectedGeneral;
+            deck.generalButton.onClick.Invoke();
+            Check("deck-general-cycle", firstGeneral != null && firstGeneral.id == "demon_eye" && deck.SelectedGeneral == null, firstGeneral != null ? firstGeneral.id : "none");
+            deck.generalButton.onClick.Invoke();
             if (shot != "")
             {
                 DeckCard golemCard = deck.grid.GetComponentsInChildren<DeckCard>(false).FirstOrDefault(c => c.Data.id == "golem_altar");
@@ -414,6 +490,7 @@ namespace DemonCastle
             Check("game-loaded", stage != null);
             if (stage == null) { Log("done lobby"); yield break; }
             Check("game-towers=deck", stage.Towers.Select(t => t.id).SequenceEqual(chosen), "towers=" + string.Join(",", stage.Towers.Select(t => t.id)));
+            Check("game-general", stage.General != null && stage.General.id == "demon_eye" && stage.BuildOptions.Contains(stage.GeneralPlace), stage.General != null ? stage.General.id : "none");
             BuildSlot slot = stage.Map.slots[0];
             Check("build-locked-refused", locked == null || !stage.TryBuild(slot, locked));
             stage.AddGold(1000);
@@ -933,6 +1010,17 @@ namespace DemonCastle
                 if (slime == null || golem == null) Log("summon towers are still locked");
                 else buildPlan = new List<TowerData> { golem, archer, slime, archer, golem, slime, archer, archer, slime, archer };
             }
+            // mages: 마법사 탑을 궁수와 번갈아 (12/14 새 마법사 그림이 쏘는 모습 확인)
+            if (mode == "mages")
+            {
+                TowerData mage = LoadTower("mage");   // 1스테이지 덱에 없어서 덱에 넣는다
+                if (mage == null) Log("mage tower is missing");
+                else
+                {
+                    stage.DevSetDeck(new List<TowerData>(stage.Towers) { mage });
+                    buildPlan = new List<TowerData> { mage, archer, mage, archer, mage, archer, mage, archer, mage, archer };
+                }
+            }
 
             var samples = new List<Vector2>();
             foreach (PathRoute route in stage.Map.routes)
@@ -961,6 +1049,22 @@ namespace DemonCastle
                     builtCount++;
                     Log("built " + next.id + " at " + slot.name + " wave=" + stage.WaveIndex);
                 }
+            }
+        }
+
+        // 마법사 탑: 쏘는 순간 한 장 (확대: 탑 주변), 쏜 횟수는 끝날 때 로그에
+        bool mageShotTaken;
+        void WatchMages(StageManager stage, string shot)
+        {
+            if (shot == "" || mageShotTaken) return;
+            foreach (MageTower m in FindObjectsByType<MageTower>(FindObjectsSortMode.None))
+            {
+                if (!m.Casting || m.caster == null) continue;
+                mageShotTaken = true;
+                Log("mage cast shot at " + m.transform.position + " faceLeft=" + m.caster.flipX);
+                Capture(shot.Replace(".png", "_cast.png"));
+                Capture(shot.Replace(".png", "_cast_zoom.png"), null, 960, 600, (Vector2)m.transform.position + new Vector2(0f, 0.3f), 1.6f);
+                return;
             }
         }
 
@@ -1005,7 +1109,7 @@ namespace DemonCastle
         void Update()
         {
             StageManager stage = StageManager.Instance;
-            if (stage == null || mode == "sizes" || mode == "golemlab" || mode == "status" || mode == "lobby" || mode == "evolve" || mode == "equip" || mode == "sell" || mode == "artref") return;
+            if (stage == null || mode == "sizes" || mode == "golemlab" || mode == "status" || mode == "lobby" || mode == "evolve" || mode == "equip" || mode == "sell" || mode == "artref" || mode == "artref_empty" || mode == "summons" || LabModes.Contains(mode)) return;
 
             if (stage.State != lastState || stage.WaveIndex != lastWave)
             {
@@ -1140,7 +1244,8 @@ namespace DemonCastle
                 input.Select(null);
             }
 
-            if (mode == "archers" || mode == "mixed") BuildWhatWeCan(stage);
+            if (mode == "archers" || mode == "mixed" || mode == "mages") BuildWhatWeCan(stage);
+            WatchMages(stage, shot);
             WatchSummons(stage, shot);
 
             // 세로 길을 걷는 앞모습·뒷모습이 화면 안에 들어왔을 때 병종마다 한 장씩 (방향 전환 확인용, 위치는 로그에)

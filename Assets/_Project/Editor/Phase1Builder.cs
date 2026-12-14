@@ -183,7 +183,7 @@ namespace DemonCastle.EditorTools
             return view;
         }
 
-        static BuildOption MakeOption(Transform parent, string name, Vector2 position)
+        internal static BuildOption MakeOption(Transform parent, string name, Vector2 position)
         {
             Vector2 mid = new Vector2(0.5f, 0.5f);
             var rt = SB.UIObject(parent, name);

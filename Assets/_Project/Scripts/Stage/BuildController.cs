@@ -61,7 +61,7 @@ namespace DemonCastle
 
             if (slot.IsEmpty)
             {
-                menu.Show(slot.transform.position, stage.Towers, stage.Gold);
+                menu.Show(slot.transform.position, stage.BuildOptions, stage.Gold);
             }
             else
             {

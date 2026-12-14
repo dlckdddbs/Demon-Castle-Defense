@@ -43,6 +43,7 @@ namespace DemonCastle
         public int RemainingSpawns { get; private set; }   // 이번 웨이브에서 아직 나오지 않은 인간 수
         public int Kills { get; private set; }             // 이번 판 처치 수
         public int Leaks { get; private set; }             // 이번 판 성에 도착한 수
+        public int CocoonKills { get; private set; }       // 이번 판 거미 고치 속에서 죽은 수
         public bool ReviveUsed { get; private set; }       // 부활은 판당 1회
         public bool GoldAdUsed { get; private set; }       // 골드 광고도 판당 1회
 
@@ -64,6 +65,7 @@ namespace DemonCastle
             Instance = this;
             GameSpeed.ResetAll();
             WaveScope.Reset();
+            GeneralTower.Placed.Clear();
 
             Stage = StageSession.Current != null ? StageSession.Current : defaultStage;
             StageSession.Current = Stage;
@@ -79,7 +81,9 @@ namespace DemonCastle
                 equipment[c.itemId] = carriedIn[c.itemId];
             }
             CastleHp = Stage.castleHp;
-            Gold = Stage.startGold;
+            Gold = Stage.startGold + ResearchRules.StartGoldBonus(SaveService.Profile);   // 마왕의 계약: 시작 골드
+            DeckChangesLeft = DeckChangesPerRun + ResearchRules.ExtraDeckChanges(SaveService.Profile);   // 마왕의 계약: 덱 바꾸기 +1
+            SetupGeneral(StageSession.General);
             State = StageState.Prep;
             GameEvents.Track(GameEvents.StageStart, "stage=" + Stage.stageNumber);
         }
@@ -147,10 +151,14 @@ namespace DemonCastle
             if (killed)
             {
                 Kills++;
-                Gold += unit.Data.goldReward;
-                Popup("+" + unit.Data.goldReward, unit.transform.position + Vector3.up * 0.3f, goldPopupColor);
+                // 거미 고치 속에서 죽으면 골드 2배 + 장비 확정 (기획서 v2.3 1.2)
+                bool cocoon = unit.DiedInCocoon;
+                int reward = unit.Data.goldReward * (cocoon ? 2 : 1);
+                Gold += reward;
+                Popup("+" + reward, unit.transform.position + Vector3.up * 0.3f, goldPopupColor);
+                if (cocoon) CocoonKills++;
                 EquipmentData item = unit.Data.dropItem;
-                float chance = unit.Data.dropChance;
+                float chance = cocoon ? 1f : unit.Data.dropChance;
                 if (item != null && (chance >= 1f || UnityEngine.Random.value < chance))
                     AddLoot(item, unit.transform.position + Vector3.up * 0.65f);
             }
@@ -165,14 +173,15 @@ namespace DemonCastle
         public void Popup(string message, Vector3 position, Color color)
         {
             if (floatingTextPrefab == null) return;
-            Instantiate(floatingTextPrefab, position, Quaternion.identity).Show(message, color);
+            ObjectPool.Get(floatingTextPrefab, position, Quaternion.identity).Show(message, color);   // 돌려 쓴다 (ObjectPool)
         }
 
         // 빈 슬롯에 타워 건설. 골드가 모자라거나 판이 끝났으면 false (기획서 4.1: 전투 중에도 건설 가능)
         public bool TryBuild(BuildSlot slot, TowerData data)
         {
             if (IsOver || slot == null || !slot.IsEmpty || data == null || data.prefab == null) return false;
-            if (!Towers.Contains(data)) return false;   // 덱에서 뺀 타워는 이 스테이지에서 지을 수 없다
+            bool general = data == GeneralPlace;
+            if (general ? !CanPlaceGeneral : !Towers.Contains(data)) return false;   // 덱에서 뺀 타워는 이 스테이지에서 지을 수 없다
             if (!TrySpendGold(data.buildCost)) return false;
 
             TowerBase tower = Instantiate(data.prefab, slot.transform.position, Quaternion.identity, slot.transform);
@@ -181,6 +190,7 @@ namespace DemonCastle
             tower.AddGoldSpent(data.buildCost);
             slot.SetTower(tower);
             GameEvents.Track(GameEvents.TowerBuild, "tower=" + data.id + " slot=" + slot.name + " wave=" + WaveIndex);
+            if (general) Buffs.RefreshSummons();
             Changed?.Invoke();
             return true;
         }
@@ -259,6 +269,19 @@ namespace DemonCastle
         // 자동 테스트용
         public void DevSetEquipment(EquipmentData item, int count, int carried) { equipment[item.id] = count; carriedIn[item.id] = carried; Changed?.Invoke(); }
         public void DevEndStage(bool cleared) => EndStage(cleared);
+        public void DevSetDeck(IList<TowerData> deck) { Towers = new List<TowerData>(deck); Changed?.Invoke(); }
+#if UNITY_EDITOR
+        // 자동 테스트: 웨이브 없이 인간 하나를 길 위 distance 지점에 세운다 (타워가 보는 목록에도 들어간다)
+        public HumanUnit DevSpawn(HumanData data, int route, float distance)
+        {
+            HumanUnit unit = Instantiate(humanPrefab, unitsRoot);
+            unit.name = data.id;
+            unit.Init(data, Map.GetRoute(route), this);
+            unit.DevAdvance(distance);
+            humans.Add(unit);
+            return unit;
+        }
+#endif
         public void DevAddLoot(EquipmentData item, int count) { for (int i = 0; i < count; i++) AddLoot(item, Vector3.zero); Changed?.Invoke(); }
 #endif
 
@@ -301,7 +324,8 @@ namespace DemonCastle
         public int SellValue(TowerBase tower) => tower == null ? 0 : Mathf.RoundToInt(tower.GoldSpent * SellRate);
 
         public bool CanSell(TowerBase tower) =>
-            !IsOver && State != StageState.ReviveOffer && tower != null && tower.Slot != null && tower.Slot.Tower == tower;
+            !IsOver && State != StageState.ReviveOffer && tower != null && tower.Slot != null && tower.Slot.Tower == tower
+            && (!(tower is GeneralTower) || State == StageState.Prep);   // 간부는 준비 시간에만 거둔다 (옮기기)
 
         public bool TrySell(TowerBase tower)
         {
@@ -310,16 +334,56 @@ namespace DemonCastle
             BuildSlot slot = tower.Slot;
             Gold += refund;
             slot.SetTower(null);
-            Popup("+" + refund, slot.transform.position + Vector3.up * 0.5f, goldPopupColor);
+            if (refund > 0) Popup("+" + refund, slot.transform.position + Vector3.up * 0.5f, goldPopupColor);
             GameEvents.Track(GameEvents.TowerSell, "tower=" + tower.Data.id + " level=" + tower.Level + " refund=" + refund + " wave=" + WaveIndex);
             Destroy(tower.gameObject);   // 골렘·슬라임은 타워의 OnDestroy가 함께 치운다
             Changed?.Invoke();
             return true;
         }
 
+        // ---------- 마왕 간부 (기획서 v2.3 8장) ----------
+        // 덱 편성에서 고른 간부 1명. 준비 시간에 빈 타워 자리에 세운다 (건설 메뉴 맨 끝 칸, 골드 0).
+        // 옮기기 = 준비 시간에 거두기(판매 버튼, 0골드) 뒤 다시 세우기. 웨이브 중에는 세우지도 거두지도 못한다.
+        public GeneralData General { get; private set; }
+        public TowerData GeneralPlace { get; private set; }   // 건설 메뉴에 보이는 간부 칸 (이번 판에만 쓰는 임시 데이터)
+        public GeneralTower PlacedGeneral => GeneralTower.Placed.Count > 0 ? GeneralTower.Placed[0] : null;
+        public bool CanPlaceGeneral => GeneralPlace != null && !IsOver && State == StageState.Prep && PlacedGeneral == null;
+
+        // 건설 메뉴에 보일 것: 덱 타워 + (세울 수 있으면) 간부
+        public List<TowerData> BuildOptions
+        {
+            get
+            {
+                var list = new List<TowerData>(Towers);
+                if (CanPlaceGeneral) list.Add(GeneralPlace);
+                return list;
+            }
+        }
+
+        public void SetupGeneral(GeneralData general)
+        {
+            General = general != null && general.prefab != null ? general : null;
+            GeneralPlace = null;
+            if (General == null) return;
+            var d = ScriptableObject.CreateInstance<TowerData>();
+            d.name = "General_" + General.id;
+            d.id = "general_" + General.id;
+            d.displayName = General.displayName;
+            d.description = General.description + "\n" + General.EffectText;
+            d.role = TowerRole.Special;
+            d.prefab = General.prefab;
+            d.buildCost = 0;
+            d.upgradeCosts = new int[0];
+            d.range = General.auraRadius;
+            d.icon = General.icon;
+            d.placeholderColor = General.placeholderColor;
+            GeneralPlace = d;
+        }
+
         // ---------- 웨이브 사이 덱 바꾸기 (기획서 v2.2 5.2) ----------
         public const int DeckChangesPerRun = 3;
         public int DeckChangesLeft { get; private set; } = DeckChangesPerRun;
+        public int DeckChangesMax => DeckChangesPerRun + ResearchRules.ExtraDeckChanges(SaveService.Profile);
 
         // 웨이브가 하나 이상 끝난 뒤의 준비 시간에만 (마지막 웨이브가 끝나면 판이 끝나므로 없음)
         public bool CanChangeDeck => !IsOver && State == StageState.Prep && WaveIndex >= 1 && WaveIndex < WaveCount && DeckChangesLeft > 0;

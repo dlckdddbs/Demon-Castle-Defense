@@ -10,6 +10,9 @@ namespace DemonCastle
         public TowerArcher[] archers;
         public Projectile arrowPrefab;
 
+        // 시너지(죽음의 군단): 공격 속도 +10%
+        public override float AttackInterval => base.AttackInterval * Buffs.ArcherInterval(this);
+
         public override void Init(TowerData data, BuildSlot slot)
         {
             base.Init(data, slot);
@@ -19,7 +22,7 @@ namespace DemonCastle
 
         public void Shoot(Vector2 from, HumanUnit target)
         {
-            Projectile arrow = Instantiate(arrowPrefab, from, Quaternion.identity);
+            Projectile arrow = ObjectPool.Get(arrowPrefab, from, Quaternion.identity);   // 화살은 돌려 쓴다 (ObjectPool)
             arrow.Launch(target, Damage, IgnoreArmor);
         }
 

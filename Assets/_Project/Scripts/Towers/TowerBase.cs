@@ -19,15 +19,45 @@ namespace DemonCastle
         public bool CanEvolveNow => Evolution == null && Level == TowerData.EvolveLevel && (Data.HasEvolutions || Data.HasMod);
 
         public virtual float Range => Data.range + UpgradeBonus(TowerUpgradeStat.Range) + (Evolution?.rangeBonus ?? 0f);
-        public int Damage => Mathf.RoundToInt((Data.damage + UpgradeBonus(TowerUpgradeStat.Damage)) * (Evolution?.damageMultiplier ?? 1f));
-        public float AttackInterval => Data.attackInterval * (Evolution?.intervalMultiplier ?? 1f);
+        // 공격력: 기본 + 골드 강화, x 진화 배율, x 밖에서 오는 강화 (간부·연구, Buffs)
+        public int Damage => Mathf.RoundToInt((Data.damage + UpgradeBonus(TowerUpgradeStat.Damage)) * (Evolution?.damageMultiplier ?? 1f) * Buffs.TowerDamage(this));
+        public virtual float AttackInterval => Data.attackInterval * (Evolution?.intervalMultiplier ?? 1f);
         public bool IgnoreArmor => Data.ignoreArmor || (Evolution?.ignoreArmor ?? false);
         protected StageManager Stage => StageManager.Instance;
+
+        // 사거리 안에서 고른다: 가장 앞선(성에 가까운) 인간, last면 가장 뒤 인간. accept가 있으면 그 조건을 만족하는 인간만
+        protected HumanUnit FindHuman(Vector2 origin, float range, bool last = false, System.Func<HumanUnit, bool> accept = null)
+        {
+            if (Stage == null) return null;
+            HumanUnit best = null;
+            float sqr = range * range;
+            foreach (HumanUnit h in Stage.Humans)
+            {
+                if (h == null || !h.IsAlive) continue;
+                if (((Vector2)h.transform.position - origin).sqrMagnitude > sqr) continue;
+                if (accept != null && !accept(h)) continue;
+                if (best == null || (last ? h.Progress < best.Progress : h.Progress > best.Progress)) best = h;
+            }
+            return best;
+        }
+
+        // 지점 둘레 radius 안의 살아 있는 인간들 (폭발, 포자). 몸 반폭만큼 조금 넉넉하게
+        protected static readonly List<HumanUnit> Hits = new List<HumanUnit>();
+        protected List<HumanUnit> HumansAround(Vector2 at, float radius)
+        {
+            Hits.Clear();
+            if (Stage == null) return Hits;
+            float r = radius + 0.12f;
+            foreach (HumanUnit h in Stage.Humans)
+                if (h != null && h.IsAlive && ((Vector2)h.transform.position - at).sqrMagnitude <= r * r) Hits.Add(h);
+            return Hits;
+        }
 
         // 탑 밑 그림자 (빈 자리 돌 원 대신 땅에 붙어 보이게). 모든 탑 그림의 바닥은 슬롯 중심 아래 0.36칸.
         [Header("땅 그림자")]
         [SerializeField] Vector2 shadowSize = new Vector2(1.15f, 0.4f);
         [SerializeField] float shadowY = -0.27f;
+        [SerializeField] float shadowX = 0f;      // 맵의 빛이 왼쪽 위에서 오므로 그림자를 오른쪽으로 조금 밀 때 (12/14 해골 망루)
         [SerializeField, Range(0f, 1f)] float shadowAlpha = 0.35f;
 
         readonly Dictionary<TowerUpgradeStat, float> upgradeBonuses = new Dictionary<TowerUpgradeStat, float>();
@@ -46,7 +76,7 @@ namespace DemonCastle
                 if (sprite.enabled && sprite.sprite != null) clickBounds.Encapsulate(sprite.bounds);
 
             SpriteRenderer shadow = FxSprites.AddShadow(transform, shadowSize, shadowAlpha);
-            shadow.transform.localPosition = new Vector3(0f, shadowY, 0f);
+            shadow.transform.localPosition = new Vector3(shadowX, shadowY, 0f);
         }
 
         public bool ContainsPoint(Vector2 point) =>

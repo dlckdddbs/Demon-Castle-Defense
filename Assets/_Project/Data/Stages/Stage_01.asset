@@ -17,6 +17,7 @@ MonoBehaviour:
   mapPrefab: {fileID: 1272852265685397603, guid: 91f5b117bb873444eba1b1b7f2760a2f, type: 3}
   castleHp: 20
   startGold: 250
+  humanHpScale: 1
   towers:
   - {fileID: 11400000, guid: ed52d5930f7fe3347ac61f08263bf510, type: 2}
   - {fileID: 11400000, guid: 9d709e01b82fdd34993ebd5ad87bf27a, type: 2}
@@ -84,6 +85,8 @@ MonoBehaviour:
       route: 0
   loot:
   - {fileID: 11400000, guid: 9491facb85fb28f42b0568abe2448218, type: 2}
+  - {fileID: 11400000, guid: cd5bf580a414df64e918c495ddeff8af, type: 2}
+  - {fileID: 11400000, guid: 198880d49b129fc43b2466b003c36c74, type: 2}
   extractionLimits:
   - item: {fileID: 11400000, guid: 9491facb85fb28f42b0568abe2448218, type: 2}
     limit: 7

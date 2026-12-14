@@ -19,7 +19,7 @@ MonoBehaviour:
     \uBB34\uC2DC\uD558\uB294 \uD53C\uD574\uB97C \uC785\uACE0, \uBC1B\uB294 \uD53C\uD574\uAC00
     15% \uB298\uC5B4\uB09C\uB2E4."
   role: 0
-  prefab: {fileID: 0}
+  prefab: {fileID: 2225375144923943123, guid: b1b93941f84fbed46a30fc22e4c5bf85, type: 3}
   buildCost: 75
   upgradeCosts: 41000000690000009b000000
   goldUpgrade:
@@ -46,21 +46,20 @@ MonoBehaviour:
   blockCount: 3
   summonAttackInterval: 1
   ignoreArmor: 1
+  eliteBonus: 0
   poisonDps: 3
   poisonDuration: 4
   damageTakenBonus: 0.15
-  bindDuration: 0
-  bindMaxTargets: 0
-  bindImmunity: 0
-  trapLifetime: 0
-  stackDamage: 0
-  maxStacks: 0
+  drainPercent: 0
+  minionRatio: 0.5
+  minionLifetime: 15
   canSacrifice: 0
-  icon: {fileID: 0}
+  icon: {fileID: 21300000, guid: cfd162e4452d3ad4eb69d1e69f109885, type: 3}
   placeholderColor: {r: 0.6901961, g: 0.2901961, b: 0.47843137, a: 1}
   evolutionA:
     displayName: "\uB9F9\uB3C5"
-    description: "\uB3C5 \uD53C\uD574 2\uBC30, 6\uCD08 \uC9C0\uC18D"
+    description: "\uD6E8\uC52C \uB3C5\uD55C \uD3EC\uC790.\n\uB3C5 \uD53C\uD574 2\uBC30,
+      6\uCD08 \uC9C0\uC18D"
     damageMultiplier: 1
     intervalMultiplier: 1
     rangeBonus: 0
@@ -73,9 +72,28 @@ MonoBehaviour:
     summonHpMultiplier: 1
     summonDamageTakenMultiplier: 1
     blastRadiusBonus: 0
+    poisonMultiplier: 2
+    poisonDurationBonus: 2
+    vulnerableBonus: 0
+    armorShred: 0
+    focusStep: 0
+    focusMax: 0
+    chainCount: 0
+    chainFalloff: 0
+    projectileCount: 0
+    maxSummonBonus: 0
+    maxSummonOverride: 0
+    minionHpRatioOverride: 0
+    minionLifetimeOverride: 0
+    raiseElite: 0
+    pullBack: 0
+    executeThreshold: 0
+    targetLast: 0
   evolutionB:
     displayName: "\uC57D\uD654 \uD3EC\uC790"
-    description: "\uBC1B\uB294 \uD53C\uD574 +30%, \uBC94\uC704 +0.5\uCE78"
+    description: "\uBAB8\uC744 \uBB34\uB974\uAC8C \uD558\uB294 \uD3EC\uC790\uB97C
+      \uB113\uAC8C \uBFDC\uB294\uB2E4.\n\uBC1B\uB294 \uD53C\uD574 +30%, \uBC94\uC704
+      +0.5\uCE78"
     damageMultiplier: 1
     intervalMultiplier: 1
     rangeBonus: 0.5
@@ -88,6 +106,23 @@ MonoBehaviour:
     summonHpMultiplier: 1
     summonDamageTakenMultiplier: 1
     blastRadiusBonus: 0
+    poisonMultiplier: 1
+    poisonDurationBonus: 0
+    vulnerableBonus: 0.15
+    armorShred: 0
+    focusStep: 0
+    focusMax: 0
+    chainCount: 0
+    chainFalloff: 0
+    projectileCount: 0
+    maxSummonBonus: 0
+    maxSummonOverride: 0
+    minionHpRatioOverride: 0
+    minionLifetimeOverride: 0
+    raiseElite: 0
+    pullBack: 0
+    executeThreshold: 0
+    targetLast: 0
   equipmentMod:
     displayName: "\uB3C5\uCE7C \uD3EC\uC790"
     description: "\uCE7C\uB0A0 \uAC19\uC740 \uD3EC\uC790.\n\uB3C5\uC5D0 \uAC78\uB9B0
@@ -104,6 +139,23 @@ MonoBehaviour:
     summonHpMultiplier: 1
     summonDamageTakenMultiplier: 1
     blastRadiusBonus: 0
+    poisonMultiplier: 1
+    poisonDurationBonus: 0
+    vulnerableBonus: 0
+    armorShred: 2
+    focusStep: 0
+    focusMax: 0
+    chainCount: 0
+    chainFalloff: 0
+    projectileCount: 0
+    maxSummonBonus: 0
+    maxSummonOverride: 0
+    minionHpRatioOverride: 0
+    minionLifetimeOverride: 0
+    raiseElite: 0
+    pullBack: 0
+    executeThreshold: 0
+    targetLast: 0
   modEquipment: {fileID: 11400000, guid: cd5bf580a414df64e918c495ddeff8af, type: 2}
   modUnlockCost: 10
   modCost: 3

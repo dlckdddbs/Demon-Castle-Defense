@@ -15,6 +15,7 @@ namespace DemonCastle
 
         public void Show(string message, Color color)
         {
+            age = 0f;   // 풀에서 다시 나온 글자
             text.text = message;
             baseColor = color;
             text.color = color;
@@ -27,7 +28,7 @@ namespace DemonCastle
             Color c = baseColor;
             c.a = Mathf.Clamp01(1f - age / lifetime);
             text.color = c;
-            if (age >= lifetime) Destroy(gameObject);
+            if (age >= lifetime) ObjectPool.Release(this);
         }
     }
 }

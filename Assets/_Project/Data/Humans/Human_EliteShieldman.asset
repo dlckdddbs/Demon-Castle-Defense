@@ -1,0 +1,39 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: f79425c57db42444b8742f123117f619, type: 3}
+  m_Name: Human_EliteShieldman
+  m_EditorClassIdentifier: Assembly-CSharp::DemonCastle.HumanData
+  id: elite_shieldman
+  displayName: "\uC815\uC608 \uBC29\uD328\uBCD1"
+  maxHp: 160
+  armor: 4
+  moveSpeed: 0.42
+  castleDamage: 3
+  goldReward: 25
+  elite: 1
+  ranged: 0
+  attackDamage: 9
+  attackInterval: 1.2
+  attackRange: 2.2
+  shot: {fileID: 0}
+  shotOffset: {x: 0, y: 0}
+  dropItem: {fileID: 11400000, guid: 9491facb85fb28f42b0568abe2448218, type: 2}
+  dropChance: 1
+  walk: {fileID: 11400000, guid: 475d4c830b4d3fe4287070a7b2cb3b9d, type: 2}
+  walkUp: {fileID: 11400000, guid: 06a25318be9b20641a658715abf0a359, type: 2}
+  walkDown: {fileID: 11400000, guid: 6c59ebd6fc5ab874280c70421f7cf0a6, type: 2}
+  attack: {fileID: 11400000, guid: aa0774647afd2804fab966660dbf6016, type: 2}
+  idle: {fileID: 11400000, guid: 422c288ac0666a649ae8037a8d5ef8a4, type: 2}
+  tint: {r: 1, g: 0.86, b: 0.55, a: 1}
+  sizeScale: 1.2
+  placeholderColor: {r: 0.85, g: 0.7, b: 0.35, a: 1}
+  placeholderSize: 0.62

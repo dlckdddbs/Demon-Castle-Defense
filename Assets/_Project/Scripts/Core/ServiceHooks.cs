@@ -20,6 +20,8 @@ namespace DemonCastle
         public const string DeckConfirm = "deck_confirm";   // 덱 편성 확정 (어떤 조합을 많이 쓰는지)
         public const string TowerEvolve = "tower_evolve";   // Lv3 진화·장비 개조 (어느 갈래를 많이 고르는지)
         public const string ModUnlock = "mod_unlock";       // 장비 개조 봉인 해제 (전투 중/로비)
+        public const string ResearchUp = "research_up";     // 장비 연구 한 단계 (12/14)
+        public const string Contract = "contract";          // 마왕의 계약 (테스트 모드 결제)
 
         public static void Track(string name, string detail = "")
         {

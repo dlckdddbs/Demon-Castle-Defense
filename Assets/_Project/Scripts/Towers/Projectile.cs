@@ -3,11 +3,14 @@ using UnityEngine;
 namespace DemonCastle
 {
     // 화살. 대상이 먼저 죽으면 마지막 위치까지 날아가 사라진다.
-    //   Launch   : 해골 궁수 → 인간 (움직이는 대상을 따라가는 직선)
+    //   Launch   : 해골 궁수 → 인간 (움직이는 대상을 따라가는 낮은 포물선, 12/14 — 예전엔 직선)
     //   LaunchAt : 인간 궁수 → 골렘 (포물선: 활이 보는 쪽으로 나가서 골렘 몸에 꽂힌다)
+    //              총병 총알(straight, 12/15)은 곧게 speed로 날아가고, 쏠 때 총구에서 불꽃이 번쩍인다
     public class Projectile : MonoBehaviour
     {
         public float speed = 12f;   // 칸/초 (직선)
+        [Tooltip("총알: 포물선 없이 곧게 날아간다 (LaunchAt만). 쏘는 곳에 총구 불꽃")]
+        public bool straight;
 
         // 포물선: 거리 2칸이면 약 0.33초, 꼭대기 높이 약 0.3칸
         const float ArcSpeed = 6.5f;
@@ -21,25 +24,47 @@ namespace DemonCastle
         bool arcing;
         Vector3 arcStart, arcControl;
         float arcTime, arcT;
+        // 해골 궁수 화살: 쏜 곳 → 대상(움직임)까지 정해진 시간에 날아가며 위로 살짝 솟는다
+        float homeTime, homeT, homeLift;
 
         public void Launch(HumanUnit t, int dmg, bool pierceArmor = false)
         {
             target = t;
+            golemTarget = null;   // 풀에서 다시 나온 화살: 예전 상태를 지운다
+            arcing = false;
             damage = dmg;
             ignoreArmor = pierceArmor;
             lastTargetPosition = t.AimPoint;
-            FaceTarget();
+            arcStart = transform.position;
+            float dist = Vector3.Distance(arcStart, lastTargetPosition);
+            homeTime = Mathf.Max(0.12f, dist / speed);
+            homeT = 0f;
+            homeLift = 0.08f + dist * 0.05f;
+            transform.rotation = Rotation(HomeTangent(0f));
         }
 
         // facing: 궁수가 보는 쪽 (오른쪽 1, 왼쪽 -1)
         public void LaunchAt(GolemUnit g, int dmg, float facing)
         {
             golemTarget = g;
+            target = null;
+            ignoreArmor = false;
             damage = dmg;
             lastTargetPosition = g.AimPoint;
             arcStart = transform.position;
             Vector3 d = lastTargetPosition - arcStart;
             float dist = d.magnitude;
+            if (straight)
+            {
+                // 제어점이 가운데면 2차 베지어가 곧은 선이 된다 (맞는 처리는 화살과 같은 UpdateArc)
+                arcControl = (arcStart + lastTargetPosition) * 0.5f;
+                arcTime = Mathf.Max(0.05f, dist / speed);
+                arcT = 0f;
+                arcing = true;
+                transform.rotation = Rotation(d);
+                HitSpark.Spawn(arcStart, HitSpark.Muzzle, 0.4f);
+                return;
+            }
             arcTime = Mathf.Clamp(dist / ArcSpeed, ArcMinTime, ArcMaxTime);
             // 2차 베지어의 제어점: 가운데에서 위로 (꼭대기 = 들어 올린 양의 절반)
             float lift = 0.1f + dist * 0.1f;
@@ -57,12 +82,7 @@ namespace DemonCastle
         Vector3 ArcTangent(float t) => 2f * (1f - t) * (arcControl - arcStart) + 2f * t * (lastTargetPosition - arcControl);
         static Quaternion Rotation(Vector3 dir) => Quaternion.Euler(0f, 0f, Mathf.Atan2(dir.y, dir.x) * Mathf.Rad2Deg);
 
-        // 첫 프레임부터 대상 쪽을 보게
-        void FaceTarget()
-        {
-            Vector3 dir = lastTargetPosition - transform.position;
-            transform.rotation = Quaternion.Euler(0f, 0f, Mathf.Atan2(dir.y, dir.x) * Mathf.Rad2Deg);
-        }
+        Vector3 HomeTangent(float t) => (lastTargetPosition - arcStart) + Vector3.up * homeLift * 4f * (1f - 2f * t);
 
         void Update()
         {
@@ -72,19 +92,18 @@ namespace DemonCastle
             if (humanAlive) lastTargetPosition = target.AimPoint;
             if (golemAlive) lastTargetPosition = golemTarget.AimPoint;
 
-            Vector3 toTarget = lastTargetPosition - transform.position;
-            float step = speed * Time.deltaTime;
-            if (toTarget.magnitude <= step)
+            homeT += Time.deltaTime / homeTime;
+            if (homeT >= 1f)
             {
                 if (humanAlive || golemAlive) HitSpark.Spawn(lastTargetPosition, golemAlive ? HitSpark.Stone : HitSpark.Arrow, 0.35f);
                 if (humanAlive) target.TakeDamage(damage, ignoreArmor);
                 if (golemAlive) golemTarget.TakeDamage(damage);
-                Destroy(gameObject);
+                ObjectPool.Release(this);
                 return;
             }
 
-            transform.position += toTarget.normalized * step;
-            transform.rotation = Quaternion.Euler(0f, 0f, Mathf.Atan2(toTarget.y, toTarget.x) * Mathf.Rad2Deg);
+            transform.position = Vector3.Lerp(arcStart, lastTargetPosition, homeT) + Vector3.up * homeLift * 4f * homeT * (1f - homeT);
+            transform.rotation = Rotation(HomeTangent(homeT));
         }
 
         // 골렘은 제자리에 서 있으므로 쏜 순간 정한 곡선을 그대로 날아간다
@@ -98,7 +117,7 @@ namespace DemonCastle
                     HitSpark.Spawn(lastTargetPosition, HitSpark.Stone, 0.35f);
                     golemTarget.TakeDamage(damage);
                 }
-                Destroy(gameObject);
+                ObjectPool.Release(this);
                 return;
             }
             transform.position = ArcPoint(arcT);
