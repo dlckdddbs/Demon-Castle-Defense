@@ -55,7 +55,9 @@ namespace DemonCastle
 
             statusText.text = message + "  기록 불러오는 중...";
             yield return SaveService.SyncOnLogin();
-            GameEvents.Track(GameEvents.Login, "name=" + AuthService.Name);
+            statusText.text = message + "  마석·구매 기록 불러오는 중...";
+            yield return Payments.Restore();   // 13강: 서버 지갑과 구매 기록으로 마석·광고 제거·계약을 되살린다
+            Analytics.StartSession();          // 14강: 세션 시작 (session_start)
             SceneManager.LoadScene(SceneNames.Lobby);
         }
 

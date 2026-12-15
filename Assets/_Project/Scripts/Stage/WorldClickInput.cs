@@ -29,6 +29,7 @@ namespace DemonCastle
                 Vector2 world = cam.ScreenToWorldPoint(mouse.position.ReadValue());
                 Collider2D hit = Physics2D.OverlapPoint(world);
                 slot = hit ? hit.GetComponentInParent<BuildSlot>() : null;
+                if (slot != null && slot.Reserved) slot = null;   // 제물 효과가 쓰는 중인 자리
                 if (slot == null && clicked) slot = FindTowerAt(world);
             }
             SetHovered(slot != null && slot.IsEmpty ? slot : null);
@@ -41,7 +42,7 @@ namespace DemonCastle
             StageManager stage = StageManager.Instance;
             if (stage == null) return null;
             foreach (BuildSlot slot in stage.Map.slots)
-                if (slot != null && !slot.IsEmpty && slot.Tower.ContainsPoint(point)) return slot;
+                if (slot != null && slot.Tower != null && slot.Tower.ContainsPoint(point)) return slot;
             return null;
         }
 

@@ -30,11 +30,13 @@ namespace DemonCastle.EditorTools
         const string Forest4BackgroundPath = "Assets/_Project/Art/Maps/StageForest4_Background.png";   // 2752x1536 원본을 1920x1080으로 줄이고 워터마크 제거
         const string SRoadBackgroundPath = "Assets/_Project/Art/Maps/StageSRoad_Background.png";   // 제미나이 2720x1530 원본을 1920x1080으로 줄이고 로고 제거 (Tools/road_touchup/gemini_background.ps1, 12/8)
         const string RiverBackgroundPath = "Assets/_Project/Art/Maps/StageRiver_Background.png";   // 1670x941 원본을 1920x1080으로 확대 (Tools/road_touchup/river_background.ps1, 12/13)
-        const string SlotMarkerPath = "Assets/_Project/Art/Maps/Slot_StoneCircle.png";
+        // 12/16 사용자 그림 "흰 바탕의 열 개 보라 깃발" 중 하나 (Tools/cut_slot.ps1). 예전 돌 원 = Slot_StoneCircle.png
+        const string SlotMarkerPath = "Assets/_Project/Art/Maps/Slot_FlagPad.png";
+        static readonly Vector2 SlotMarkerPivot = new Vector2(0.500f, 0.356f);   // 흙 원(타원) 가운데 = 자리 가운데 (cut_slot.ps1 출력)
         const string MapPrefab = "Assets/_Project/Prefabs/Stage01_Map.prefab";
         const string StagePath = "Assets/_Project/Data/Stages/Stage_01.asset";
         const float BackgroundPpu = 1920f / 20f;    // 그림 가로 = 화면 20칸
-        const float SlotMarkerPpu = 1672f / 20f;    // 돌 원은 예전 배경(1672px = 20칸) 크기 그대로
+        const float SlotMarkerPpu = 1672f / 20f;    // 돌 원·깃발 흙 원 모두 맵 원본(1672px = 20칸) 크기 그대로
         const float RouteWidth = 0.8f;              // 흙길 폭 (칸)
         const float SRoadWidth = 1.45f;             // S자 길 흙길 폭 (칸, 그림에서 잰 중앙값)
         const float RiverWidth = 1.7f;              // 강 다리 배경 흙길 폭 (칸, 곧은 구간에서 잰 값)
@@ -237,7 +239,7 @@ namespace DemonCastle.EditorTools
         static void Apply(bool resetSlots, Layout layout)
         {
             Sprite background = ImportSprite(BackgroundOf(layout), BackgroundPpu, 2048);
-            Sprite marker = ImportSprite(SlotMarkerPath, SlotMarkerPpu, 256);
+            Sprite marker = ImportSprite(SlotMarkerPath, SlotMarkerPpu, 256, SlotMarkerPivot);
             UpdateMap(background, marker, resetSlots, layout);
             AssignWaveRoutes(layout);
             AssetDatabase.SaveAssets();
@@ -251,7 +253,25 @@ namespace DemonCastle.EditorTools
             return all.ToArray();
         }
 
-        static Sprite ImportSprite(string path, float ppu, int maxSize)
+        // 빈 자리 표시 그림만 바꾼다 (자리 위치·배경·길은 그대로). ArtBuilder.Build가 부른다 (12/16 깃발 흙 원)
+        public static void ApplySlotMarker()
+        {
+            Sprite marker = ImportSprite(SlotMarkerPath, SlotMarkerPpu, 256, SlotMarkerPivot);
+            GameObject root = PrefabUtility.LoadPrefabContents(MapPrefab);
+            foreach (BuildSlot slot in root.GetComponentsInChildren<BuildSlot>(true))
+            {
+                Transform baseT = slot.transform.Find("Base");
+                if (baseT == null) continue;
+                var sr = baseT.GetComponent<SpriteRenderer>();
+                sr.sprite = marker;
+                sr.color = Color.white;
+                sr.sortingOrder = -20;
+            }
+            PrefabUtility.SaveAsPrefabAsset(root, MapPrefab);
+            PrefabUtility.UnloadPrefabContents(root);
+        }
+
+        static Sprite ImportSprite(string path, float ppu, int maxSize, Vector2? pivot = null)
         {
             var importer = (TextureImporter)AssetImporter.GetAtPath(path);
             if (importer == null) { AssetDatabase.ImportAsset(path); importer = (TextureImporter)AssetImporter.GetAtPath(path); }
@@ -266,7 +286,8 @@ namespace DemonCastle.EditorTools
             importer.maxTextureSize = maxSize;
             var settings = new TextureImporterSettings();
             importer.ReadTextureSettings(settings);
-            settings.spriteAlignment = (int)SpriteAlignment.Center;
+            settings.spriteAlignment = pivot.HasValue ? (int)SpriteAlignment.Custom : (int)SpriteAlignment.Center;
+            if (pivot.HasValue) settings.spritePivot = pivot.Value;
             importer.SetTextureSettings(settings);
             importer.SaveAndReimport();
             return AssetDatabase.LoadAssetAtPath<Sprite>(path);

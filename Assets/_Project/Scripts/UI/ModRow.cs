@@ -19,7 +19,8 @@ namespace DemonCastle
         static readonly Color LockedFrame = new Color32(43, 34, 54, 255);
         static readonly Color OpenFrame = new Color32(34, 52, 58, 255);
 
-        public void Show(PlayerProfile profile)
+        // have·canUnlock: 로비면 계정 보유 수, 전투 중이면 이번 판 장비 수 (ModPanel이 넘겨준다)
+        public void Show(PlayerProfile profile, int have, bool canUnlock)
         {
             TowerData t = Tower;
             icon.sprite = t.icon;
@@ -39,7 +40,6 @@ namespace DemonCastle
 
             string item = t.modEquipment.displayName;
             bool open = EquipmentRules.IsUnlocked(profile, t);
-            int have = EquipmentRules.Count(profile, t.modEquipment.id);
             titleText.text = t.displayName + "  <color=#ADE6EA>C " + t.equipmentMod.displayName + "</color>";
             bodyText.text = t.equipmentMod.description.Replace(".\n", ". ").Replace("\n", ", ")
                 + (open
@@ -47,13 +47,13 @@ namespace DemonCastle
                     : "\n<color=#C4BAD6>잠김: " + item + " " + t.modUnlockCost + "개로 봉인 해제 (지금 " + have + "개)</color>");
             frame.color = open ? OpenFrame : LockedFrame;
             if (open) SetButton("해제됨", false);
-            else SetButton("봉인 해제\n<size=70%>" + item + " " + t.modUnlockCost + "</size>", EquipmentRules.CanUnlockInLobby(profile, t));
+            else SetButton("봉인 해제\n<size=70%>" + item + " " + t.modUnlockCost + "</size>", canUnlock);
         }
 
         void SetButton(string label, bool interactable)
         {
             buttonLabel.text = label;
-            button.interactable = interactable;
+            UIKit.SetAffordable(button, interactable);
         }
     }
 }

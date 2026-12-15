@@ -14,14 +14,17 @@ namespace DemonCastle
         public static void NotifyRunEnded() => runsEnded++;
 
         // 전면 광고: 판과 판 사이에서만. 첫 판 뒤 X, 쿨다운 안 X, 광고 없으면 그냥 진행 (11강 2.7)
+        // "광고 제거"를 샀으면 전면 광고만 끈다. 보상형은 손님이 골라서 보는 것이라 그대로 (13강)
         public static void ShowInterstitialBetweenRuns(Action next)
         {
+            if (Payments.HasNoAds) { next?.Invoke(); return; }
             bool enoughRuns = runsEnded >= 2;
             bool enoughTime = Time.realtimeSinceStartup - lastInterstitial > interstitialCooldown;
             if (enoughRuns && enoughTime && DummyAds.Instance.IsInterstitialReady())
             {
                 lastInterstitial = Time.realtimeSinceStartup;
-                Count("interstitial", "between_runs");
+                GameEvents.Track(GameEvents.AdShow, "kind=interstitial placement=between_runs");
+                Count("interstitial");
                 DummyAds.Instance.ShowInterstitial(next);
             }
             else next?.Invoke();
@@ -32,21 +35,25 @@ namespace DemonCastle
 
         public static void ShowRewarded(string placement, Action<bool> onClosed)
         {
+            if (IsRewardedReady) GameEvents.Track(GameEvents.AdShow, "kind=rewarded placement=" + placement);
             DummyAds.Instance.ShowRewarded(earned =>
             {
-                if (earned) Count("rewarded", placement);   // 보상 기준은 '끝까지 봤는가' (11강 2.9)
+                if (earned)   // 보상 기준은 '끝까지 봤는가' (11강 2.9). 중간에 닫으면 ad_reward 없음
+                {
+                    GameEvents.Track(GameEvents.AdReward, "placement=" + placement);
+                    Count("rewarded");
+                }
                 onClosed?.Invoke(earned);
             });
         }
 
         // 광고 횟수: 계정 데이터에 누적 + Firebase dcd/adstats/{uid}/{kind} (11강 실습 12~14)
-        static void Count(string kind, string placement)
+        static void Count(string kind)
         {
             PlayerProfile profile = SaveService.Profile;
             int n = kind == "rewarded" ? ++profile.adRewarded : ++profile.adInterstitial;
             SaveService.Save();
             RemoteStore.PutValue("adstats", "/" + kind, n.ToString());
-            GameEvents.Track(GameEvents.AdView, "kind=" + kind + " placement=" + placement + " total=" + n);
         }
     }
 }

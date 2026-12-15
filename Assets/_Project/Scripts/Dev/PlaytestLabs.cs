@@ -12,13 +12,17 @@ namespace DemonCastle
     //   content: 스테이지 5개, 마왕 간부 3명, 덱 시너지 4개, 마왕 연구(장비 연구·계약) 확인 + 사진
     public partial class PlaytestDriver
     {
-        static readonly HashSet<string> LabModes = new HashSet<string> { "towers", "content", "balance" };
+        static readonly HashSet<string> LabModes = new HashSet<string> { "towers", "content", "balance", "fx", "watch", "audit", "sacrifice" };
 
         void StartLab(StageManager stage)
         {
+            if (mode == "watch") StartCoroutine(WatchLab());   // 12/15 실제 판 관찰 (PlaytestWatchLab.cs)
+            if (mode == "fx") StartCoroutine(FxLab(stage));   // 12/15 이펙트 사진 (PlaytestFxLab.cs)
             if (mode == "towers") { GameSpeed.SetSpeed(2f); StartCoroutine(TowerLab(stage)); }
             if (mode == "content") { GameSpeed.SetSpeed(2f); StartCoroutine(ContentLab(stage)); }
             if (mode == "balance") StartCoroutine(BalanceLab());
+            if (mode == "audit") StartCoroutine(AuditLab(stage));   // 12/15 밤 게임 점검 사진 (PlaytestAuditLab.cs)
+            if (mode == "sacrifice") StartCoroutine(SacrificeLab(stage));   // 12/16 골렘·슬라임 새 움직임 + 제물 (PlaytestSacrificeLab.cs)
         }
 
         static TowerData LoadTower(string id) =>
@@ -236,6 +240,8 @@ namespace DemonCastle
             HumanUnit u1 = Put(club, s0, true);
             for (float t = 0f; t < 2f && !u1.IsCursed; t += Time.deltaTime) yield return null;
             Check("crypt-curse", u1.IsCursed);
+            Check("crypt-flame-lit", crypt.FlameLit && u1.BurnTimeLeft > 0f && u1.BurnTimeLeft <= UndeadCryptTower.BurnSeconds,
+                "lit=" + crypt.FlameLit + " burn=" + u1.BurnTimeLeft.ToString("F2"));
             u1.TakeDamage(99999, true);
             yield return null;
             GolemUnit minion = crypt.Minions.FirstOrDefault();
@@ -261,7 +267,26 @@ namespace DemonCastle
                 u.TakeDamage(99999, true);
                 yield return null;
             }
-            Check("crypt-max-3", crypt.MinionCount == 3, "count=" + crypt.MinionCount);
+            // 12/15 밤: 시너지가 덱 기준이 되어, 덱에 해골 궁수가 있으면 죽음의 군단 +1 (3 → 4)
+            Check("crypt-max-3", crypt.MinionCount == crypt.MaxMinions && crypt.MaxMinions == crypt.Data.maxSummons + Buffs.ExtraMinions(crypt),
+                "count=" + crypt.MinionCount + " max=" + crypt.MaxMinions + " synergy=" + Buffs.ExtraMinions(crypt));
+
+            // 유령불 (12/15): 한 번에 최대 3명, 불은 약한 피해를 준다, 사거리에 아무도 없으면 묘비 불이 꺼진다
+            ClearHumans(stage);
+            for (float t = 0f; t < 1.5f && crypt.FlameLit; t += Time.deltaTime) yield return null;
+            Check("crypt-flame-off", !crypt.FlameLit);
+            HumanData tough = Clone(club, "fire_test", 3000);
+            var four = new List<HumanUnit>();
+            for (int i = 0; i < 4; i++) four.Add(Put(tough, s0 + i * 0.2f, true));
+            for (float t = 0f; t < 4f && four.Count(h => h.IsCursed) < 3; t += Time.deltaTime) yield return null;
+            int burning = four.Count(h => h.IsCursed);
+            Check("crypt-fire-3", burning == UndeadCryptTower.FireTargets, "burning=" + burning);
+            HumanUnit burnt = four.FirstOrDefault(h => h.IsCursed);
+            int hp0 = burnt != null ? burnt.Hp : 0;
+            yield return new WaitForSeconds(2f);
+            // 2초 동안 초당 1.5 = 3 (하수인이 와서 때리면 더 깎일 수 있어 아래만 본다)
+            Check("crypt-burn-damage", burnt != null && burnt.Hp <= hp0 - 2, "hp " + hp0 + "->" + (burnt != null ? burnt.Hp : -1));
+            ClearHumans(stage);
             stage.TrySell(crypt);
             yield return null;
             Check("crypt-sold-dismissed", !GolemUnit.Active.Any(g => g.isMinion && g.IsAlive));

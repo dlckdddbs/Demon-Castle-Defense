@@ -55,6 +55,63 @@ namespace DemonCastle
             modChoice.Hovered += OnModHovered;
             modChoice.gameObject.SetActive(false);
             CreateSellButton();
+            CreateSacrificeButton();
+        }
+
+        // ---------- 제물 (12/16): 판매처럼 한 번 누르면 "확인", 2.5초 안에 한 번 더 누르면 바친다. 웨이브 중에만 ----------
+        public event Action SacrificeChosen;
+        TowerUpgradeOption sacrificeChoice;
+        TowerBase sacrificeArmedFor;
+        float sacrificeArmedUntil;
+        static readonly Color SacrificeColor = new Color32(255, 158, 140, 255);
+        public TowerUpgradeOption SacrificeChoice => sacrificeChoice;
+
+        void CreateSacrificeButton()
+        {
+            sacrificeChoice = Instantiate(goldChoice, upgradeRing);
+            sacrificeChoice.name = "SacrificeChoice";
+            sacrificeChoice.transform.localScale = Vector3.one * 0.82f;
+            sacrificeChoice.button.onClick.RemoveAllListeners();
+            sacrificeChoice.button.onClick.AddListener(OnSacrificeClicked);
+            sacrificeChoice.Hovered += OnSacrificeHovered;
+            sacrificeChoice.gameObject.SetActive(false);
+        }
+
+        bool SacrificeArmed => selectedTower != null && sacrificeArmedFor == selectedTower && Time.unscaledTime < sacrificeArmedUntil;
+        bool ShowsSacrifice => selectedTower != null && selectedTower.Data != null && selectedTower.Data.canSacrifice && selectedTower.HasSacrifice;
+
+        void OnSacrificeClicked()
+        {
+            if (selectedTower == null || StageManager.Instance == null || !StageManager.Instance.CanSacrifice(selectedTower)) return;
+            if (SacrificeArmed) { sacrificeArmedFor = null; SacrificeChosen?.Invoke(); return; }
+            sacrificeArmedFor = selectedTower;
+            sacrificeArmedUntil = Time.unscaledTime + SellConfirmTime;
+            RefreshSacrifice();
+            OnSacrificeHovered(true);
+        }
+
+        void RefreshSacrifice()
+        {
+            StageManager stage = StageManager.Instance;
+            if (sacrificeChoice == null || stage == null) return;
+            bool show = ShowsSacrifice;
+            sacrificeChoice.gameObject.SetActive(show);
+            if (!show) return;
+            bool can = stage.CanSacrifice(selectedTower);
+            if (SacrificeArmed) sacrificeChoice.Refresh(selectedTower.SacrificeName, can, SellConfirmColor, "확인", false, 22f);
+            else sacrificeChoice.Refresh(selectedTower.SacrificeName, can, SacrificeColor, "제물", false, 22f);
+        }
+
+        void OnSacrificeHovered(bool entered)
+        {
+            if (!entered) { HideTooltip(); return; }
+            if (!ShowsSacrifice || StageManager.Instance == null) return;
+            string blocker = StageManager.Instance.SacrificeBlocker(selectedTower);
+            string how = blocker != null ? $"<color=#C4BAD6>{blocker}</color>"
+                : SacrificeArmed ? "<color=#FF7868>한 번 더 누르면 바친다</color>" : "두 번 누르면 바친다";
+            string body = selectedTower.SacrificeText + "\n" + how;
+            // 높이 = 제목 + 줄 수 (한 줄 17, 12/16 사진: 9줄이 190에 꼭 맞음)
+            ShowTooltip("제물: " + selectedTower.SacrificeName, "이번 웨이브만", body, upgradeRing, 113f, 40f + 17f * body.Split('\n').Length);
         }
 
         public TowerUpgradeOption ModChoice => modChoice;
@@ -120,6 +177,9 @@ namespace DemonCastle
         {
             if (selectedTower != null) PositionUpgradeRing();
             if (sellArmedFor != null && !SellArmed) { sellArmedFor = null; RefreshSell(); }
+            if (sacrificeArmedFor != null && !SacrificeArmed) { sacrificeArmedFor = null; RefreshSacrifice(); }
+            // 웨이브가 시작·끝나거나 사거리 안에 인간이 들어오면 제물 버튼이 켜지고 꺼진다
+            if (selectedTower != null && ShowsSacrifice && Time.frameCount % 10 == 0) RefreshSacrifice();
             if (tooltipOrigin != null) PositionTooltip();
         }
 
@@ -137,7 +197,7 @@ namespace DemonCastle
 
         public void ShowUpgrades(TowerBase tower, StageManager stage, Camera camera)
         {
-            if (selectedTower != tower) sellArmedFor = null;
+            if (selectedTower != tower) { sellArmedFor = null; sacrificeArmedFor = null; }
             if (selectedTower != tower || displayedLevel != tower.Level) HideTooltip();
             selectedTower = tower;
             displayedLevel = tower.Level;
@@ -160,8 +220,9 @@ namespace DemonCastle
             {
                 string price = data.GetGoldUpgradeCost(tower.Level).ToString();
                 bool can = stage.CanEvolve(tower);
-                goldChoice.Refresh(price, can, EvolveColor, "A");
-                equipmentChoice.Refresh(price, can, EvolveColor, "B");
+                // 12/16 점검 "A/B/C 글자뿐이라 올려 봐야 뭐가 다른지 안다" → 진화 이름 첫 낱말 (속사·관통, 철벽·분쇄 ...)
+                goldChoice.Refresh(price, can, EvolveColor, BranchWord(data, 0, "A"), letterSize: 20f);
+                equipmentChoice.Refresh(price, can, EvolveColor, BranchWord(data, 1, "B"), letterSize: 20f);
             }
             if (showMod)
             {
@@ -169,9 +230,10 @@ namespace DemonCastle
                 int have = stage.GetEquipmentCount(data.modEquipment);
                 bool unlocked = stage.IsModUnlocked(data);
                 if (unlocked)
-                    modChoice.Refresh($"{data.modEquipment.displayName} {have}/{data.modCost}", stage.CanEquipMod(tower), EquipmentColor, "C");
+                    modChoice.Refresh($"{data.modEquipment.displayName} {have}/{data.modCost}", stage.CanEquipMod(tower), EquipmentColor, "개조", letterSize: 20f);
                 else
-                    modChoice.Refresh($"봉인 {have}/{data.modUnlockCost}", stage.CanUnlockMod(data), LockedColor, "C", locked: true);
+                    // 12/16 점검 "봉인 0/10 뜻을 모르겠다" → 무엇을 몇 개 모아야 하는지 ("방패 6/10") + 동그라미에 "잠김"
+                    modChoice.Refresh($"{data.modEquipment.displayName} {have}/{data.modUnlockCost}", stage.CanUnlockMod(data), LockedColor, "잠김", locked: true, letterSize: 20f);
             }
             else if (showGold)
                 goldChoice.Refresh(data.GetGoldUpgradeCost(tower.Level).ToString(),
@@ -183,6 +245,7 @@ namespace DemonCastle
 
             sellChoice.gameObject.SetActive(true);
             RefreshSell();
+            RefreshSacrifice();
 
             upgradeRing.gameObject.SetActive(true);
             PositionUpgradeRing();
@@ -192,8 +255,18 @@ namespace DemonCastle
         {
             selectedTower = null;
             sellArmedFor = null;
+            sacrificeArmedFor = null;
             HideTooltip();
             upgradeRing.gameObject.SetActive(false);
+        }
+
+        // 진화 갈래 이름의 첫 낱말 ("속사 궁수" → "속사"). 이름이 없으면 글자(A/B)
+        static string BranchWord(TowerData data, int branch, string fallback)
+        {
+            TowerEvolution e = data.GetEvolution(branch);
+            if (e == null || string.IsNullOrWhiteSpace(e.displayName)) return fallback;
+            string word = e.displayName.Trim().Split(' ')[0];
+            return word.Length > 3 ? word.Substring(0, 3) : word;
         }
 
         void OnUpgradeHovered(TowerUpgradePath path, bool entered)
@@ -233,7 +306,11 @@ namespace DemonCastle
             tooltipTitle.text = title;
             tooltipTag.text = tag;
             tooltipDescription.text = description;
-            tooltip.SetSizeWithCurrentAnchors(RectTransform.Axis.Vertical, height);
+            // 12/15: 글이 짧으면 상자를 글에 맞게 줄인다 (두 줄짜리 진화 설명 밑이 텅 비어 보였다).
+            //   설명 칸은 상자에 늘어 붙어 있고 위 48·아래 10·좌우 13씩 띄워져 있다 (Game 씬)
+            float textWidth = Mathf.Max(60f, tooltip.rect.width - 26f);
+            float fit = 48f + tooltipDescription.GetPreferredValues(description, textWidth, 0f).y + 16f;
+            tooltip.SetSizeWithCurrentAnchors(RectTransform.Axis.Vertical, Mathf.Clamp(fit, 84f, Mathf.Max(height, 260f)));   // 길면 넘치지 않게 늘린다
             tooltipOrigin = origin;
             tooltipGap = gap;
             tooltip.gameObject.SetActive(true);
@@ -269,6 +346,8 @@ namespace DemonCastle
             levelBadge.anchoredPosition = below ? new Vector2(72f, 52f) : new Vector2(0f, hasOptions ? -78f : -48f);
             // 판매 버튼: 레벨 표시 옆 (아래쪽 오른편, 메뉴가 아래로 펼쳐질 때는 위쪽 왼편)
             ((RectTransform)sellChoice.transform).anchoredPosition = below ? new Vector2(-74f, 52f) : new Vector2(80f, hasOptions ? -70f : -44f);
+            // 제물 버튼: 레벨 표시의 판매 반대편 (아래쪽 왼편, 메뉴가 아래로 펼쳐질 때는 판매 위)
+            ((RectTransform)sacrificeChoice.transform).anchoredPosition = below ? new Vector2(-74f, 104f) : new Vector2(-80f, hasOptions ? -70f : -44f);
         }
 
         void PositionTooltip()

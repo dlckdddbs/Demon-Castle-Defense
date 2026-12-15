@@ -19,7 +19,77 @@ namespace DemonCastle
         //   jelly는 원래 크기(1)보다 작아지지 않는다: 아래 통째 그림이 삐져나오지 않게.
         public Transform jelly;
 
+        [Header("제물: 거대 슬라임 (12/16)")]
+        public SpriteAnimData giantSquash;   // 웅크림 (끝나면 뛴다)
+        public SpriteAnimData giantFly;      // 공중 (길게 늘어난 몸)
+        public SpriteAnimData giantLand;     // 착지 (납작)
+        public SpriteAnimData giantBurst;    // 터짐. eventFrame = 피해
+        // 임시 수치 (12/16, 사용자 확인 전): 사거리 +1칸 안 가장 큰 무리, 반경 1.8칸, 피해 = 슬라임 x8, 둔화 50% 3초, 점액 4초 동안 30%
+        public const float GiantRadius = 1.8f, GiantDamageScale = 8f, GiantSlow = 0.5f, GiantSlowTime = 3f, PoolTime = 4f, PoolSlow = 0.3f;
+        public float SacrificeRange => Range + 1f;
+        int GiantDamage => Mathf.RoundToInt(Damage * GiantDamageScale);
+
+        public override bool HasSacrifice => giantSquash != null && giantFly != null && giantBurst != null;
+        public override string SacrificeName => "거대 슬라임";
+        public override string SacrificeText =>
+            // 설명 창 한 줄 = 한글 18자 안쪽 (넘으면 단어 중간에서 끊긴다, 12/16 사진)
+            $"둥지가 터지며 거대 슬라임이 나와\n사거리 {SacrificeRange:0.#}칸 안 가장 큰 무리로\n뛰어들어 터진다\n반경 {GiantRadius:0.#}칸 안 모두 피해 {GiantDamage}\n둔화 {GiantSlowNow * 100f:0}% {GiantSlowTimeNow:0.#}초" +
+            (PoisonDps > 0f ? $", 독 {PoisonDuration:0.#}초" : "") +
+            $"\n점액이 {PoolTime:0.#}초 동안 {PoolSlow * 100f:0}% 둔화\n웨이브가 끝나면 사라진다 (둥지도)";
+        // 둥지 자체 둔화(진화·강화)가 더 세면 그쪽을 쓴다
+        float GiantSlowNow => Mathf.Max(GiantSlow, SlowPercent);
+        float GiantSlowTimeNow => Mathf.Max(GiantSlowTime, SlowDuration);
+
+        public override string SacrificeBlocker() =>
+            FindCluster(transform.position, SacrificeRange, GiantRadius, out _) ? null : "사거리 안에 인간이 없다";
+
+        protected internal override bool BeginSacrifice()
+        {
+            FindCluster(transform.position, SacrificeRange, GiantRadius, out Vector2 target);
+            GiantSlimeLeap.Begin(this, target, new GiantSlimeLeap.Stats
+            {
+                damage = GiantDamage,
+                radius = GiantRadius,
+                slow = GiantSlowNow,
+                slowTime = GiantSlowTimeNow,
+                poolTime = PoolTime,
+                poolSlow = PoolSlow,
+                poisonDps = PoisonDps,
+                poisonTime = PoisonDuration,
+                range = SacrificeRange,
+                nest = transform.position,
+            });
+            return true;
+        }
+
+        // 둥지에서 range 안의 인간 중, 둘레 radius 안에 인간이 가장 많은 사람을 고르고 그 무리의 가운데를 돌려준다
+        // (같으면 성에 더 가까운 쪽). 아무도 없으면 false
+        public static bool FindCluster(Vector2 nest, float range, float radius, out Vector2 center)
+        {
+            center = nest;
+            StageManager stage = StageManager.Instance;
+            if (stage == null) return false;
+            HumanUnit best = null;
+            int bestCount = 0;
+            foreach (HumanUnit h in stage.Humans)
+            {
+                if (h == null || !h.IsAlive || ((Vector2)h.transform.position - nest).sqrMagnitude > range * range) continue;
+                int count = 0;
+                foreach (HumanUnit o in stage.Humans)
+                    if (o != null && o.IsAlive && ((Vector2)(o.transform.position - h.transform.position)).sqrMagnitude <= radius * radius) count++;
+                if (count > bestCount || (count == bestCount && best != null && h.Progress > best.Progress)) { best = h; bestCount = count; }
+            }
+            if (best == null) return false;
+            Vector2 sum = Vector2.zero;
+            int n = 0;
+            foreach (HumanUnit o in stage.Humans)
+                if (o != null && o.IsAlive && ((Vector2)(o.transform.position - best.transform.position)).sqrMagnitude <= radius * radius) { sum += (Vector2)o.transform.position; n++; }
+            center = n > 0 ? sum / n : (Vector2)best.transform.position;
+            return true;
+        }
+
         public Vector2 GuardPoint { get; private set; }
+        int guardSide = 1;   // 12/15 두 마리가 한 자리에 겹쳐 서 있지 않게 번갈아 왼쪽·오른쪽
         public float BlastRadius => Data.aoeRadius + UpgradeBonus(TowerUpgradeStat.BlastRadius) + (Evolution?.blastRadiusBonus ?? 0f);
         // 진화: 끈끈한 점액(둔화 세게·오래) / 산성 슬라임(터질 때 독)
         public float SlowPercent => Mathf.Min(0.9f, Data.slowPercent + (Evolution?.slowBonus ?? 0f));
@@ -103,7 +173,8 @@ namespace DemonCastle
         {
             if (anim != summon) return;
             Vector2 from = (Vector2)transform.position + mouthOffset;
-            Vector2 guard = GuardPoint + Random.insideUnitCircle * 0.25f;   // 두 마리가 겹치지 않게
+            guardSide = -guardSide;
+            Vector2 guard = GuardPoint + new Vector2(guardSide * Random.Range(0.26f, 0.34f), Random.Range(-0.08f, 0.08f));   // 두 마리가 겹치지 않게 양옆으로
             SlimeUnit slime = Instantiate(slimePrefab, from, Quaternion.identity);
             slime.Init(this, Data, guard);
             slimes.Add(slime);

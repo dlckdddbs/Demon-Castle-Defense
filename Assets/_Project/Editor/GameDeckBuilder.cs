@@ -26,10 +26,11 @@ namespace DemonCastle.EditorTools
 
             foreach (BattleDeckView old in canvas.GetComponentsInChildren<BattleDeckView>(true)) Object.DestroyImmediate(old.gameObject);
             foreach (DeckPanel old in canvas.GetComponentsInChildren<DeckPanel>(true)) Object.DestroyImmediate(old.gameObject);
+            foreach (ModPanel old in canvas.GetComponentsInChildren<ModPanel>(true)) Object.DestroyImmediate(old.gameObject);
 
-            // 아래 막대: "침공 시작" 버튼(왼쪽 아래 20~260) 오른쪽
+            // 아래 막대: "침공 시작" 버튼(왼쪽 아래 20~260) 오른쪽. 12/15 밤: 봉인 해제 버튼을 더해 넓혔다 (436 → 624)
             var root = SB.UIObject(canvas, "BattleDeck");
-            SB.Anchor(root, Vector2.zero, Vector2.zero, Vector2.zero, new Vector2(276f, 20f), new Vector2(436f, 60f));
+            SB.Anchor(root, Vector2.zero, Vector2.zero, Vector2.zero, new Vector2(276f, 20f), new Vector2(624f, 60f));
             var view = root.gameObject.AddComponent<BattleDeckView>();
             var bar = SB.Panel(root, "Bar", new Color(0.08f, 0.06f, 0.11f, 0.88f));
             SB.Stretch(bar);
@@ -48,7 +49,7 @@ namespace DemonCastle.EditorTools
                 view.icons[i] = icon;
             }
             view.changeButton = SB.Button(bar, "ChangeButton", "덱 바꾸기", 22, SB.C("#4B3470"), out TMP_Text label, out _);
-            SB.Anchor((RectTransform)view.changeButton.transform, new Vector2(1f, 0.5f), new Vector2(1f, 0.5f), new Vector2(1f, 0.5f), new Vector2(-6f, 0f), new Vector2(206f, 50f));
+            SB.Anchor((RectTransform)view.changeButton.transform, new Vector2(1f, 0.5f), new Vector2(1f, 0.5f), new Vector2(1f, 0.5f), new Vector2(-182f, 0f), new Vector2(206f, 50f));
             label.textWrappingMode = TextWrappingModes.Normal;
             label.lineSpacing = -16f;
             view.changeLabel = label;
@@ -56,8 +57,18 @@ namespace DemonCastle.EditorTools
             colors.disabledColor = new Color(0.5f, 0.5f, 0.5f, 0.7f);
             view.changeButton.colors = colors;
 
+            // 봉인 해제 (12/15 밤 사용자: 장비 버튼도 웨이브 사이에만)
+            view.modButton = SB.Button(bar, "ModButton", "봉인 해제", 22, SB.C("#2F5560"), out TMP_Text modLabel, out _);
+            SB.Anchor((RectTransform)view.modButton.transform, new Vector2(1f, 0.5f), new Vector2(1f, 0.5f), new Vector2(1f, 0.5f), new Vector2(-6f, 0f), new Vector2(170f, 50f));
+            modLabel.textWrappingMode = TextWrappingModes.Normal;
+            modLabel.lineSpacing = -16f;
+            view.modLabel = modLabel;
+            view.modButton.colors = colors;
+
             view.panel = LobbyBuilder.BuildDeckPanel(canvas);
             view.panel.transform.SetAsLastSibling();   // 다른 HUD 위에
+            view.modPanel = LobbyBuilder.BuildModPanel(canvas);
+            view.modPanel.transform.SetAsLastSibling();
             view.roster = LobbyBuilder.LoadRoster();
 
             // 건설 메뉴 (12/14): 덱 4종 + 마왕 간부 1칸 = 5칸을 오각형으로 (예전 3칸이라 덱 4번째 타워가 안 보였다)

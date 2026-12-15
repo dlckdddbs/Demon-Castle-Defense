@@ -13,7 +13,8 @@ namespace DemonCastle.EditorTools
     // 에테르 AI 그림 적용.
     //   Art/Sprites, Art/Anims의 PNG는 화면 크기의 2배로 저장되어 있다(1칸 = 64px → PPU 128).
     //   시트 자르기는 저장소의 Tools/cut_skeleton_archer.ps1 (해골 궁수, 12/8 새 화풍)과 Tools/cut_tower.ps1 (망루)로 미리 한다.
-    //   (옛 도트 궁수·화살은 Tools/cut_archer.ps1. 화살 그림 Projectile_Arrow.png는 아직 그때 것)
+    //   (옛 도트 궁수는 Tools/cut_archer.ps1. 화살 그림 Projectile_Arrow.png는 12/15 새 그림(GPT, 보라 깃): 흰 배경을 지우고
+    //    136×37로 저장, 이 그림만 PPU 256 = 길이 0.5칸(1080p 화면 약 48px). 해골 궁수와 인간 궁수가 같이 쓴다)
     //   - 건설 메뉴 아이콘
     //   - 해골 궁수 타워 = 망루 + 궁수 2명(대기/공격 애니메이션, 각자 쏨)
     //   - 화살 그림
@@ -64,6 +65,21 @@ namespace DemonCastle.EditorTools
         static readonly Vector2 NestJelly = new Vector2(-0.0078f, NestBottom + 0.4141f);
         //   아기 슬라임이 나오는 곳 = 몸 꼭대기 (몸이 1.17배 솟았을 때 꼭대기 바로 아래)
         static readonly Vector2 NestMouth = new Vector2(0.02f, NestBottom + 1.08f);
+        // 12/15 독버섯·언데드 묘지 = 제미나이가 마법사 탑·슬라임 둥지 옆(맵 안)에 그린 탑을 흰 배경으로 지운 그림
+        //   (다운로드 "독버섯 탑 흰 배경.png" 133x144px, "언데드 묘지 흰 배경.png" 154x171px, 둘 다 1672x941 안).
+        //   마법사 탑과 같은 배율(흰 배경 그림 x1.155 = 마법사 123px → 142px):
+        //   cut_tower.ps1 -name Tower_PoisonMushroom -width 164 -centerBase -noDirt -holes 400 (166x168px = 1080p에서 125x126px)
+        //   cut_tower.ps1 -name Tower_UndeadCrypt -width 192 -centerBase -noDirt -holes 400 (194x200px = 1080p에서 146x150px, 불 포함)
+        //   독버섯 큰 갓 = split_jelly.ps1 -cx 89 -a 58 -yb 63 -seam 63 -half 62 → Tower_PoisonMushroom_Cap.png (124x64,
+        //     기준점 = 갓 아래 가운데, 통째 그림 아래 가운데에서 (0.0469, 0.8125)칸). 몸(_Body)은 통째 그림에서 갓 자리를 비운 것.
+        //   묘지 불 = split_flame.ps1 → _Body(불 자리 빈칸) + _Flame(하늘색) + _FlameOff(회색), 셋 다 같은 캔버스.
+        //   통째 그림은 덱·상점 아이콘.
+        const string MushroomPrefab = "Assets/_Project/Prefabs/Towers/Tower_PoisonMushroom.prefab";
+        const string CryptPrefab = "Assets/_Project/Prefabs/Towers/Tower_UndeadCrypt.prefab";
+        const float MushroomBottom = -0.36f;   // 마법사 탑처럼 그림 맨 아래(돌 받침 앞 끝)를 망루 돌 벽 아래 끝 높이에
+        static readonly Vector2 MushroomCap = new Vector2(0.0469f, MushroomBottom + 0.8125f);
+        const float CryptBottom = -0.38f;      // 그림 맨 아래가 앞 해골·풀이라 돌 받침 앞 끝이 망루 돌 벽 아래 끝에 오게 조금 더 내림
+        static readonly Vector2 CryptFlame = new Vector2(0.063f, CryptBottom + 1.0f);   // 불 가운데 (불 범위 x 47..163, y 1..122px)
         const string ArrowPrefab = "Assets/_Project/Prefabs/Arrow.prefab";
         const string GameScene = "Assets/_Project/Scenes/Game.unity";
 
@@ -100,13 +116,18 @@ namespace DemonCastle.EditorTools
             SpriteAnimData idle, attack;
             MakeArcherAnims(out idle, out attack);
             AssignIcons();
+            AssignEquipmentIcons();
+            AssignGeneralIcons();
             UpdateArrowPrefab();
             UpdateArcherPrefab(idle, attack);
             UpdateAltarPrefab();
             UpdateMagePrefab();
             UpdateNestPrefab();
+            UpdateMushroomPrefab();
+            UpdateCryptPrefab();
             UpdateSummonUnits();
             EnlargeMenuIcons();
+            MapBuilder.ApplySlotMarker();   // 12/16 빈 자리 = 깃발 흙 원
             AssetDatabase.SaveAssets();
             Debug.Log("[Art] 그림 적용 완료");
         }
@@ -188,6 +209,43 @@ namespace DemonCastle.EditorTools
             SetIcon("Tower_GolemAltar", "Tower_GolemAltar");
             SetIcon("Tower_Mage", "Tower_Mage");
             SetIcon("Tower_SlimeNest", "Tower_SlimeNest");
+            SetIcon("Tower_PoisonMushroom", "Tower_PoisonMushroom");
+            SetIcon("Tower_UndeadCrypt", "Tower_UndeadCrypt");
+        }
+
+        // 떨어지는 장비 아이콘 (12/15): Tools/draw_equip_icons.ps1이 인간이 든 무기를 본떠 그린 128x128 그림.
+        //   떨어질 때 빙글 돌며 튀어 오르므로 기준점은 가운데. (없으면 LootDrop이 코드 임시 그림을 쓴다)
+        const string EquipArtDir = "Assets/_Project/Art/Equipment";
+        static void AssignEquipmentIcons()
+        {
+            foreach (string name in new[] { "Sword", "Shield", "Gun", "Bow" })
+            {
+                string png = EquipArtDir + "/Equip_" + name + ".png";
+                if (!File.Exists(png)) { Debug.LogWarning("[Art] 장비 아이콘이 없습니다: " + png); continue; }
+                Import(png, SpriteAlignment.Center, Vector2.zero, 128);
+                var data = AssetDatabase.LoadAssetAtPath<EquipmentData>("Assets/_Project/Data/Equipment/Equip_" + name + ".asset");
+                Sprite icon = AssetDatabase.LoadAssetAtPath<Sprite>(png);
+                if (data == null || icon == null) { Debug.LogWarning("[Art] 장비 아이콘 지정 실패: " + name); continue; }
+                data.icon = icon;
+                EditorUtility.SetDirty(data);
+            }
+        }
+
+        // 장군 아이콘 (12/16 사용자 그림, Tools/cut_generals.ps1): 원 안 흰 바탕을 짙은 보라로, 악마 눈알은 1.15배
+        static void AssignGeneralIcons()
+        {
+            foreach (GeneralData g in AssetDatabase.FindAssets("t:GeneralData", new[] { "Assets/_Project/Data/Generals" })
+                         .Select(AssetDatabase.GUIDToAssetPath).Select(AssetDatabase.LoadAssetAtPath<GeneralData>))
+            {
+                if (g == null) continue;
+                string png = "Assets/_Project/Art/Generals/Icon_General_" + g.id + ".png";
+                if (!File.Exists(png)) { Debug.LogWarning("[Art] 장군 아이콘이 없습니다: " + png); continue; }
+                Import(png, SpriteAlignment.Center, Vector2.zero, 256);
+                Sprite icon = AssetDatabase.LoadAssetAtPath<Sprite>(png);
+                if (icon == null) continue;
+                g.icon = icon;
+                EditorUtility.SetDirty(g);
+            }
         }
 
         static void SetIcon(string towerAsset, string sprite)
@@ -313,6 +371,65 @@ namespace DemonCastle.EditorTools
             PrefabUtility.UnloadPrefabContents(root);
         }
 
+        // 독버섯: 임시 도형(기둥 + 자주 갓)을 지우고 몸 그림 + 움직이는 갓. 갓 움직임은 MushroomTower 코드가 낸다.
+        //   TowerCatalogBuilder를 다시 돌리면 임시 도형으로 돌아가므로 이 단계(그림 적용)를 그 뒤에 다시 돌린다.
+        static void UpdateMushroomPrefab()
+        {
+            Sprite body = Load("Tower_PoisonMushroom_Body"), cap = Load("Tower_PoisonMushroom_Cap");
+            if (body == null || cap == null) { Debug.LogError("[Art] 독버섯 그림이 없습니다: Tower_PoisonMushroom_Body / _Cap"); return; }
+            GameObject root = PrefabUtility.LoadPrefabContents(MushroomPrefab);
+            var tower = root.GetComponent<MushroomTower>();
+            ClearChildren(root.transform);
+            if (!root.GetComponent<SortingGroup>()) root.AddComponent<SortingGroup>();
+            SB.AddSprite(root.transform, "Building", body, new Vector2(0f, MushroomBottom), Vector2.one, Color.white, 0);
+            tower.cap = SB.AddSprite(root.transform, "Cap", cap, MushroomCap, Vector2.one, Color.white, 1).transform;
+
+            // 땅 그림자: 마법사 탑과 같은 방식 (둥근 돌 받침 폭 약 1칸)
+            var so = new SerializedObject(tower);
+            so.FindProperty("shadowSize").vector2Value = new Vector2(1.6f, 0.62f);
+            so.FindProperty("shadowX").floatValue = 0.12f;
+            so.FindProperty("shadowY").floatValue = MushroomBottom + 0.08f;
+            so.FindProperty("shadowAlpha").floatValue = 0.5f;
+            so.ApplyModifiedPropertiesWithoutUndo();
+
+            PrefabUtility.SaveAsPrefabAsset(root, MushroomPrefab);
+            PrefabUtility.UnloadPrefabContents(root);
+        }
+
+        // 언데드 묘지: 임시 도형(흙더미 + 묘비 + 불꽃 원)을 지우고 몸 + 회색 불 + 하늘색 불 (+ 코드 빛).
+        //   불 켜고 끄기·일렁임은 UndeadCryptTower 코드가 낸다. TowerCatalogBuilder 뒤에 다시 돌린다 (위와 같음).
+        static void UpdateCryptPrefab()
+        {
+            Sprite body = Load("Tower_UndeadCrypt_Body"), on = Load("Tower_UndeadCrypt_Flame"), off = Load("Tower_UndeadCrypt_FlameOff");
+            if (body == null || on == null || off == null) { Debug.LogError("[Art] 묘지 그림이 없습니다: Tower_UndeadCrypt_Body / _Flame / _FlameOff"); return; }
+            GameObject root = PrefabUtility.LoadPrefabContents(CryptPrefab);
+            var tower = root.GetComponent<UndeadCryptTower>();
+            ClearChildren(root.transform);
+            if (!root.GetComponent<SortingGroup>()) root.AddComponent<SortingGroup>();
+            Vector2 at = new Vector2(0f, CryptBottom);
+            SB.AddSprite(root.transform, "Building", body, at, Vector2.one, Color.white, 0);
+            var glow = new GameObject("FlameGlow").AddComponent<SpriteRenderer>();
+            glow.transform.SetParent(root.transform, false);
+            glow.transform.localPosition = CryptFlame + new Vector2(0f, 0.08f);
+            glow.sortingOrder = 1;
+            glow.enabled = false;
+            tower.flameGlow = glow;
+            tower.flameOff = SB.AddSprite(root.transform, "FlameOff", off, at, Vector2.one, Color.white, 2);
+            tower.flameOn = SB.AddSprite(root.transform, "FlameOn", on, at, Vector2.one, new Color(1f, 1f, 1f, 0f), 3);
+            tower.flameOffset = CryptFlame;
+            tower.glowSize = new Vector2(0.8f, 0.9f);   // 12/16 점검: 1.25 x 1.35는 묘비 둘레 번짐이 너무 컸다
+
+            var so = new SerializedObject(tower);
+            so.FindProperty("shadowSize").vector2Value = new Vector2(1.65f, 0.64f);
+            so.FindProperty("shadowX").floatValue = 0.12f;
+            so.FindProperty("shadowY").floatValue = CryptBottom + 0.1f;
+            so.FindProperty("shadowAlpha").floatValue = 0.5f;
+            so.ApplyModifiedPropertiesWithoutUndo();
+
+            PrefabUtility.SaveAsPrefabAsset(root, CryptPrefab);
+            PrefabUtility.UnloadPrefabContents(root);
+        }
+
         // ---------- 소환 유닛: 골렘·슬라임 (12/14 새 화풍) ----------
         // 골렘 = GPT "두 발로 선 돌 골렘.png"(예전 골렘 디자인을 따라 새 화풍으로 다시 그린 것)의 분홍빛 살구색 돌만
         //   제단 돌 색(회갈색)으로 옮긴 그림: Tools/recolor_stone.ps1 (색상 340~40° → 40°, 채도 x0.72, 밝기 x1.04.
@@ -322,52 +439,150 @@ namespace DemonCastle.EditorTools
         //   (12/14 둥지 몸 색에 맞춤: 초록 평균 색상 73→93°, 밝기 0.81→0.61, 둥지는 95°/0.59) → cut_tower.ps1 -name Summon_Slime -width 62 -centerBase
         //   (12/14 외곽선이 얇은 "황금 눈의 초록 슬라임.png"에서 외곽선 진한 이 그림으로 바꿈. 터짐 물방울(예전 도트)은 이미 둥지와 같은 초록이라 그대로)
         //   (64x45px, 프리팹 1.2배 = 1080p에서 58x40px. 예전 도트 슬라임 58x36px).
-        // 움직이는 그림(Ether)이 나오기 전까지 한 장으로 쓴다:
-        //   골렘 주먹 = 예전 도트 주먹 프레임을 빼고 코드가 몸을 내밀어 때린다 (GolemUnit.Punch).
-        //   슬라임 뛰기·대기 = 코드가 통통 띄우고 출렁이게 (SlimeUnit.Wobble), 덮치기 = 같은 그림을 포물선으로 날림.
-        //   슬라임 터짐 = 새 슬라임 3프레임 뒤 예전 도트 물방울 터짐 14번부터 (예전 도트 슬라임 몸인 10~13번을 뺌, 터지는 박자는 같음).
+        // 12/16부터 위 두 그림으로 뽑은 에테르 움직임을 쓴다 (아래 SummonFrameSets). 위 한 장짜리 그림은 덱 카드·예전 기록용으로 남긴다.
         // SummonBuilder(2단계 적용)나 HumanBuilder를 다시 돌리면 예전 도트 그림으로 돌아가므로 이 단계(그림 적용)를 그 뒤에 다시 돌린다.
         const string GolemPrefab = "Assets/_Project/Prefabs/Units/Golem.prefab";
         const string SlimePrefab = "Assets/_Project/Prefabs/Units/Slime.prefab";
         const string GolemAnimDir = "Assets/_Project/Art/Anims/Golem";
         const string SlimeAnimDir = "Assets/_Project/Art/Anims/Slime";
 
+        // ---------- 12/16 에테르 움직임 (Tools/cut_summons.ps1이 자른 프레임) ----------
+        // 일반 골렘: 대기 36장(숨 쉬며 가슴 수정이 빛남) + 공격(두 팔을 머리 위로 들어 땅을 찍음. 주먹이 칸 밖으로 잘린 9~15번은 뺌)
+        // 거대 골렘(제물): 제단이 무너지며 솟는 그림 → 걷기 → 두 주먹 내려찍기 (반경 피해, GolemUnit.slamRadius)
+        // 슬라임: 이동 36장(두 번 뜀, 공중 6~13·18~25번에만 나아감) + 부풀기 3장 + 터짐 15장. 거대 슬라임(제물)은 같은 그림을 크게 자른 것
+        // 기준점은 cut_summons.ps1이 출력한 값 (칸을 바꾸면 다시 적는다)
+        const string GiantAnimDir = "Assets/_Project/Art/Anims/GiantGolem";
+        const string GiantPrefab = "Assets/_Project/Prefabs/Units/GiantGolem.prefab";
+        const string MinionAnimDir = "Assets/_Project/Art/Anims/Minion";
+        static readonly (string dir, string prefix, Vector2 pivot)[] SummonFrameSets =
+        {
+            (GolemAnimDir, "GolemNew_Idle_", new Vector2(0.510f, 0.007f)),
+            (GolemAnimDir, "GolemNew_Attack_", new Vector2(0.486f, 0.000f)),
+            (GiantAnimDir, "Giant_Rise_", new Vector2(0.473f, 0.079f)),
+            (GiantAnimDir, "Giant_Walk_", new Vector2(0.491f, 0.016f)),   // 12/16 새 시트 "거대 골렘 걷기"
+            (GiantAnimDir, "Giant_Attack_", new Vector2(0.500f, 0.036f)),
+            (SlimeAnimDir, "SlimeNew_Move_", new Vector2(0.502f, 0.031f)),
+            (SlimeAnimDir, "SlimeNew_Swell_", new Vector2(0.500f, 0.052f)),
+            (SlimeAnimDir, "SlimeNew_Burst_", new Vector2(0.497f, 0.246f)),
+            (SlimeAnimDir, "GiantSlime_Move_", new Vector2(0.503f, 0.031f)),
+            (SlimeAnimDir, "GiantSlime_Burst_", new Vector2(0.497f, 0.246f)),
+            (MinionAnimDir, "Minion_Walk_", new Vector2(0.482f, 0.046f)),
+            (MinionAnimDir, "Minion_Attack_", new Vector2(0.437f, 0.031f)),
+        };
+        // 제물 소환 그림 배치: 시트의 제단(1번 칸)이 게임 제단 그림과 같은 크기 (cut_summons.ps1 kRise = 0.2717)
+        //   기준점 = 시트 제단 바닥 가운데 → 게임 제단 그림 안의 제단 가운데(그림 가운데보다 10px 왼쪽), 바닥 = AltarBottom
+        //   끝 그림 거대 골렘 발 = 시트에서 제단보다 오른쪽 30px, 위 16px. 걷기·공격 그림은 끝 그림의 1.1배 (kGiant / kRise)
+        const float RiseK = 0.2717f;
+        static readonly Vector2 RiseOffset = new Vector2(-10f / 128f, AltarBottom);
+        static readonly Vector2 GiantFeetOffset = new Vector2(30f * RiseK / 128f, 16f * RiseK / 128f);
+        const float RiseGrow = (1.6f * 108f / 578f) / RiseK;
+
+        static Sprite SummonFrame(string dir, string prefix, int cell) =>
+            AssetDatabase.LoadAssetAtPath<Sprite>(dir + "/" + prefix + cell.ToString("00") + ".png");
+
+        static SpriteAnimData FramesAnim(string dir, string assetName, string prefix, IEnumerable<int> cells, float fps, bool loop, int eventFrame)
+        {
+            Sprite[] frames = cells.Select(c => SummonFrame(dir, prefix, c)).ToArray();
+            if (frames.Any(f => f == null)) Debug.LogError("[Art] 없는 프레임: " + assetName);
+            SpriteAnimData anim = StillAnim(dir, assetName, frames[0], 1, fps, loop, eventFrame);
+            anim.frames = frames;
+            EditorUtility.SetDirty(anim);
+            return anim;
+        }
+
         static void UpdateSummonUnits()
         {
-            Sprite golemArt = Load("Summon_Golem"), slimeArt = Load("Summon_Slime");
-            if (golemArt == null || slimeArt == null) { Debug.LogError("[Art] 소환 유닛 그림이 없습니다: Summon_Golem / Summon_Slime"); return; }
+            if (SummonFrame(GolemAnimDir, "GolemNew_Idle_", 0) == null || SummonFrame(SlimeAnimDir, "SlimeNew_Move_", 0) == null)
+            { Debug.LogError("[Art] 골렘·슬라임 프레임이 없습니다: Tools/cut_summons.ps1을 먼저 실행"); return; }
+            foreach (var set in SummonFrameSets)
+                foreach (string file in Directory.GetFiles(set.dir, set.prefix + "*.png"))
+                    Import(file.Replace('\\', '/'), SpriteAlignment.Custom, set.pivot, 512);
 
+            // 일반 골렘: 공격 17장 16fps = 1.06초 (주먹 간격 1.2초보다 짧게), 7번(17번 칸)에 피해
             GameObject root = PrefabUtility.LoadPrefabContents(GolemPrefab);
             var golem = root.GetComponent<GolemUnit>();
-            SpriteAnimData golemIdle = StillAnim(GolemAnimDir, "Anim_GolemNew_Idle", golemArt, 1, 6f, true, -1);
-            golem.body.GetComponent<SpriteRenderer>().sprite = golemArt;
+            SpriteAnimData golemIdle = FramesAnim(GolemAnimDir, "Anim_GolemNew_Idle", "GolemNew_Idle_", Enumerable.Range(0, 36), 12f, true, -1);
+            golem.body.GetComponent<SpriteRenderer>().sprite = golemIdle.frames[0];
             golem.body.startAnim = golemIdle;
             golem.idle = golemIdle;
-            golem.attack = null;       // 예전 도트 주먹 → 코드 주먹
-            golem.barHeight = 0.9f;    // 새 그림 키 0.84칸 (예전 0.81칸) 위로 같은 간격
+            golem.attack = FramesAnim(GolemAnimDir, "Anim_GolemNew_Attack", "GolemNew_Attack_",
+                new[] { 0, 2, 4, 6, 7, 8, 16, 17, 18, 20, 22, 24, 26, 28, 30, 32, 34 }, 16f, false, 7);
+            golem.slamRadius = 0f;
+            golem.barHeight = 0.98f;   // 숨 쉴 때 가장 큰 키 0.93칸 위
             PrefabUtility.SaveAsPrefabAsset(root, GolemPrefab);
             PrefabUtility.UnloadPrefabContents(root);
 
+            // 거대 골렘 프리팹 = 골렘 프리팹 복사본 (체력바·그림자 짜임 같음) + 큰 그림, 내려찍기
+            if (AssetDatabase.LoadAssetAtPath<GameObject>(GiantPrefab) == null) AssetDatabase.CopyAsset(GolemPrefab, GiantPrefab);
+            root = PrefabUtility.LoadPrefabContents(GiantPrefab);
+            root.name = "GiantGolem";
+            var giant = root.GetComponent<GolemUnit>();
+            // 대기 = 공격 끝(30~35번)을 앞뒤로 오가며 천천히 (숨쉬기)
+            SpriteAnimData giantIdle = FramesAnim(GiantAnimDir, "Anim_Giant_Idle", "Giant_Attack_", new[] { 30, 31, 32, 33, 34, 35, 34, 33, 32, 31 }, 8f, true, -1);
+            giant.body.GetComponent<SpriteRenderer>().sprite = giantIdle.frames[0];
+            giant.body.startAnim = giantIdle;
+            giant.idle = giantIdle;
+            giant.walk = FramesAnim(GiantAnimDir, "Anim_Giant_Walk", "Giant_Walk_", Enumerable.Range(0, 36), 24f, true, -1);
+            // 공격 24장 14fps = 1.7초, 12번(16번 칸 = 땅에 닿음)에 반경 피해. 주먹이 칸 위로 잘린 11~14번은 뺌
+            giant.attack = FramesAnim(GiantAnimDir, "Anim_Giant_Attack", "Giant_Attack_",
+                new[] { 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 15, 16, 17, 18, 19, 20, 22, 24, 26, 28, 30, 32, 34 }, 14f, false, 12);
+            giant.slamRadius = 1.2f;
+            giant.bodyHalfWidth = 0.62f;
+            giant.blockRadius = 0.75f;
+            giant.aimHeight = 0.65f;
+            giant.barHeight = 1.5f;
+            giant.shadowSize = new Vector2(1.35f, 0.4f);
+            PrefabUtility.SaveAsPrefabAsset(root, GiantPrefab);
+            PrefabUtility.UnloadPrefabContents(root);
+
+            root = PrefabUtility.LoadPrefabContents(AltarPrefab);
+            var altar = root.GetComponent<GolemAltarTower>();
+            altar.giantPrefab = AssetDatabase.LoadAssetAtPath<GolemUnit>(GiantPrefab);
+            altar.riseAnim = FramesAnim(GiantAnimDir, "Anim_Giant_Rise", "Giant_Rise_", Enumerable.Range(1, 35), 14f, false, -1);   // 2.5초
+            altar.riseOffset = RiseOffset;
+            altar.giantOffset = GiantFeetOffset;
+            altar.riseGrow = RiseGrow;
+            PrefabUtility.SaveAsPrefabAsset(root, AltarPrefab);
+            PrefabUtility.UnloadPrefabContents(root);
+
+            // 슬라임: 이동 36장 24fps (재생 배율 1.3 → 두 번 뛰는 데 1.15초)
             root = PrefabUtility.LoadPrefabContents(SlimePrefab);
             var slime = root.GetComponent<SlimeUnit>();
-            SpriteAnimData still = StillAnim(SlimeAnimDir, "Anim_SlimeNew_Still", slimeArt, 1, 6f, true, -1);
-            var burstFrames = new List<Sprite> { slimeArt, slimeArt, slimeArt };
-            foreach (int cell in new[] { 14, 15, 16, 17, 18, 20, 22, 24, 26, 28, 30, 32, 34, 35 })
-            {
-                var frame = AssetDatabase.LoadAssetAtPath<Sprite>(SlimeAnimDir + "/Slime_Burst_" + cell.ToString("00") + ".png");
-                if (frame == null) { Debug.LogError("[Art] 슬라임 터짐 프레임이 없습니다: " + cell); continue; }
-                burstFrames.Add(frame);
-            }
-            SpriteAnimData burst = StillAnim(SlimeAnimDir, "Anim_SlimeNew_Burst", slimeArt, 1, 16f, false, 3);   // 3 = 14번 (펑)
-            burst.frames = burstFrames.ToArray();
-            EditorUtility.SetDirty(burst);
-            slime.body.GetComponent<SpriteRenderer>().sprite = slimeArt;
+            SpriteAnimData still = FramesAnim(SlimeAnimDir, "Anim_SlimeNew_Still", "SlimeNew_Move_", new[] { 0 }, 6f, true, -1);   // 한 장 = 코드가 출렁임
+            slime.body.GetComponent<SpriteRenderer>().sprite = still.frames[0];
             slime.body.startAnim = still;
             slime.idle = still;
-            slime.move = still;
-            slime.leap = still;
+            slime.move = FramesAnim(SlimeAnimDir, "Anim_SlimeNew_Move", "SlimeNew_Move_", Enumerable.Range(0, 36), 24f, true, -1);
+            slime.airFrom = 6; slime.airTo = 13; slime.airFrom2 = 18; slime.airTo2 = 25;
+            slime.hopLift = 0.1f;
+            slime.leap = FramesAnim(SlimeAnimDir, "Anim_SlimeNew_Leap", "SlimeNew_Move_", new[] { 8, 9, 10, 11 }, 12f, true, -1);
+            // 터짐 = 부풀기 3장 + 터짐 15장 16fps, 3번(21번 칸 = 펑)에 피해 (예전과 같은 박자)
+            SpriteAnimData burst = FramesAnim(SlimeAnimDir, "Anim_SlimeNew_Burst", "SlimeNew_Swell_", new[] { 15, 18, 20 }, 16f, false, 3);
+            burst.frames = burst.frames.Concat(Enumerable.Range(21, 15).Select(c => SummonFrame(SlimeAnimDir, "SlimeNew_Burst_", c))).ToArray();
+            EditorUtility.SetDirty(burst);
             slime.burst = burst;
             PrefabUtility.SaveAsPrefabAsset(root, SlimePrefab);
+            PrefabUtility.UnloadPrefabContents(root);
+
+            // 거대 슬라임 (제물): 웅크림 0~5 → 공중 8~11 → 착지 14~16 → 터짐 21~35 (0번에 피해)
+            root = PrefabUtility.LoadPrefabContents(NestPrefab);
+            var nest = root.GetComponent<SlimeNestTower>();
+            nest.giantSquash = FramesAnim(SlimeAnimDir, "Anim_GiantSlime_Squash", "GiantSlime_Move_", Enumerable.Range(0, 6), 14f, false, -1);
+            nest.giantFly = FramesAnim(SlimeAnimDir, "Anim_GiantSlime_Fly", "GiantSlime_Move_", new[] { 8, 9, 10, 11 }, 12f, true, -1);
+            nest.giantLand = FramesAnim(SlimeAnimDir, "Anim_GiantSlime_Land", "GiantSlime_Move_", new[] { 14, 15, 16 }, 16f, false, -1);
+            nest.giantBurst = FramesAnim(SlimeAnimDir, "Anim_GiantSlime_Burst", "GiantSlime_Burst_", Enumerable.Range(21, 15), 16f, false, 0);
+            PrefabUtility.SaveAsPrefabAsset(root, NestPrefab);
+            PrefabUtility.UnloadPrefabContents(root);
+
+            // 언데드 하수인 (묘지): 해골 병사 (12/16 "언데드 걷기", "언데드 공ㅇ격"). 인간 유닛과 같은 크기 (HumanUnit.ArtScale)
+            //   걷기 36장 30fps. 공격 22장 20fps = 1.1초, 10번(15번 칸 = 칼이 앞으로 뻗음)에 피해. 대기 = 공격 0번 (서 있는 자세)
+            root = PrefabUtility.LoadPrefabContents(CryptPrefab);
+            var crypt = root.GetComponent<UndeadCryptTower>();
+            crypt.skeletonWalk = FramesAnim(MinionAnimDir, "Anim_Minion_Walk", "Minion_Walk_", Enumerable.Range(0, 36), 30f, true, -1);
+            crypt.skeletonIdle = FramesAnim(MinionAnimDir, "Anim_Minion_Idle", "Minion_Attack_", new[] { 0 }, 6f, true, -1);
+            crypt.skeletonAttack = FramesAnim(MinionAnimDir, "Anim_Minion_Attack", "Minion_Attack_",
+                new[] { 0, 2, 4, 6, 7, 8, 9, 10, 11, 12, 15, 16, 18, 20, 22, 24, 25, 26, 27, 28, 29, 30 }, 20f, false, 10);
+            PrefabUtility.SaveAsPrefabAsset(root, CryptPrefab);
             PrefabUtility.UnloadPrefabContents(root);
         }
 

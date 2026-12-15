@@ -145,11 +145,17 @@ namespace DemonCastle
             ClearSlots(stage);
             yield return null;
 
-            // ---------- 덱 시너지 ----------
+            // ---------- 덱 시너지 (12/15 밤 사용자: 두 타워가 덱에 있으면 켜진다, 짓지 않아도) ----------
             var archer = (ArcherTower)BuildAt(stage, slots[0], archerD);
+            stage.DevSetDeck(new List<TowerData> { archerD, mageD, slimeD, golemD });   // 짝이 하나도 없는 덱
             yield return null;
             float interval0 = archer.AttackInterval;
-            Check("synergy-off", !Buffs.IsOn(Synergy.DeathLegion));
+            Check("synergy-off", !Buffs.IsOn(Synergy.DeathLegion) && !Buffs.IsOn(Synergy.RottenSlime) && !Buffs.IsOn(Synergy.CocoonHunt) && !Buffs.IsOn(Synergy.BlockAndCrush));
+            stage.DevSetDeck(new List<TowerData> { archerD, cryptD, slimeD, mushD });   // 묘지·슬라임·독버섯은 덱에만 (아직 안 지음)
+            yield return null;
+            Check("synergy-deck-only", Buffs.IsOn(Synergy.DeathLegion) && Buffs.IsOn(Synergy.RottenSlime) && !Buffs.IsOn(Synergy.CocoonHunt)
+                && Mathf.Abs(archer.AttackInterval - interval0 / 1.1f) < 0.001f, "interval " + interval0.ToString("F3") + "→" + archer.AttackInterval.ToString("F3"));
+            stage.DevSetDeck(all);
             var crypt = (UndeadCryptTower)BuildAt(stage, slots[1], cryptD);
             yield return null;
             Check("synergy-death-legion", Buffs.IsOn(Synergy.DeathLegion) && Mathf.Abs(archer.AttackInterval - interval0 / 1.1f) < 0.001f && crypt.MaxMinions == cryptD.maxSummons + 1,
@@ -163,7 +169,7 @@ namespace DemonCastle
             slowed.ApplyStatus(StatusKind.Slow, 0.3f, 10f);
             Check("synergy-rotten-slime", Buffs.IsOn(Synergy.RottenSlime) && Mathf.Approximately(Buffs.PoisonVs(slowed), 1.5f));
 
-            BuildAt(stage, slots[4], spiderD);
+            var spiderT = BuildAt(stage, slots[4], spiderD);
             BuildAt(stage, slots[5], mageD);
             yield return null;
             Check("synergy-cocoon-hunt", Buffs.IsOn(Synergy.CocoonHunt) && Mathf.Approximately(Buffs.MageVs(slowed), 1f));
@@ -173,6 +179,8 @@ namespace DemonCastle
             yield return null;
             Check("synergy-block-crush-on", Buffs.IsOn(Synergy.BlockAndCrush) && Mathf.Approximately(Buffs.CatapultVs(slowed), 1f));
             ClearHumans(stage);
+            // 거미 둥지가 시험용 인간을 고치로 감으면 골렘까지 못 걸어온다 (12/15 실패 원인): 막기 검사 전에 판다
+            stage.TrySell(spiderT);
             for (float t = 0f; golemAltar.Golem == null && t < 8f; t += Time.deltaTime) yield return null;
             if (golemAltar.Golem != null)
             {
@@ -180,7 +188,10 @@ namespace DemonCastle
                 float at = Along(route, golemAltar.RallyPoint);
                 HumanUnit blockedH = stage.DevSpawn(Clone(clubD, "blocked", 2000), 0, Mathf.Max(0.1f, at - 1.4f));
                 for (float t = 0f; blockedH.Blocker == null && t < 8f; t += Time.deltaTime) yield return null;
-                Check("synergy-block-crush", blockedH.Blocker != null && Mathf.Approximately(Buffs.CatapultVs(blockedH), 1.3f));
+                Check("synergy-block-crush", blockedH.Blocker != null && Mathf.Approximately(Buffs.CatapultVs(blockedH), 1.3f),
+                    "blocker=" + (blockedH.Blocker != null ? blockedH.Blocker.Owner?.GetType().Name : "null") + " alive=" + blockedH.IsAlive
+                    + " cocoon=" + blockedH.IsCocooned + " pos=" + blockedH.transform.position.ToString("F2") + " rally=" + golemAltar.RallyPoint.ToString("F2")
+                    + " golem=" + golemAltar.Golem.transform.position.ToString("F2") + " at=" + at.ToString("F2"));
             }
             ClearHumans(stage);
             Check("synergy-deck-list", Buffs.PossibleWith(all).Count == 4 && Buffs.PossibleWith(new[] { archerD, golemD, slimeD, mageD }).Count == 0);

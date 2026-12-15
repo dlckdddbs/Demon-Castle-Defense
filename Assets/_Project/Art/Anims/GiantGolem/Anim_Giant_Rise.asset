@@ -1,0 +1,53 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 670ae63cdbe7bab4793503b4f8c33a18, type: 3}
+  m_Name: Anim_Giant_Rise
+  m_EditorClassIdentifier: Assembly-CSharp::DemonCastle.SpriteAnimData
+  frames:
+  - {fileID: 21300000, guid: 12b7d2622b6f3484d9e1262afe4d89a5, type: 3}
+  - {fileID: 21300000, guid: ae9efde9646dade40bc5b654c21b45b8, type: 3}
+  - {fileID: 21300000, guid: 4d3eecffd6da5214e884e2a0d05b33fb, type: 3}
+  - {fileID: 21300000, guid: e590a6d397c605244a0f480b69ec9e49, type: 3}
+  - {fileID: 21300000, guid: 2367afbd6333a15448ea024e3e6dab5b, type: 3}
+  - {fileID: 21300000, guid: 3681dc3d8c6774c46918d799e81191ab, type: 3}
+  - {fileID: 21300000, guid: 5d43f1041b5c8f64f8bd332c9fb79cd4, type: 3}
+  - {fileID: 21300000, guid: ff1ba2a8fc65abe42b1ce75d5931b2c3, type: 3}
+  - {fileID: 21300000, guid: 5e292dfefe80b7a44b2e7cdedaedebca, type: 3}
+  - {fileID: 21300000, guid: 89898329a2e4d684b98aa565cb448cfb, type: 3}
+  - {fileID: 21300000, guid: fadcc4d36c347a442b4a5625375f2029, type: 3}
+  - {fileID: 21300000, guid: ed106728e0e3b454e9034326fafdf490, type: 3}
+  - {fileID: 21300000, guid: 2b27d80886a02f54c8b328ad6db2b79e, type: 3}
+  - {fileID: 21300000, guid: abb7184c8bc5fe142a043da0f60eba81, type: 3}
+  - {fileID: 21300000, guid: f4d62a1fd9209724aa8eac34bbe7a39a, type: 3}
+  - {fileID: 21300000, guid: 27b8b917f3acb1144a40d2b7983fc624, type: 3}
+  - {fileID: 21300000, guid: fd4b8f3bf31f6ad4388a803726e41cd0, type: 3}
+  - {fileID: 21300000, guid: 073f4b2bf1dc2db4a95393e9d9eef55a, type: 3}
+  - {fileID: 21300000, guid: 66bcac4b45b156c4295c9b19b9690d1a, type: 3}
+  - {fileID: 21300000, guid: 8edef80243cc88444b0fbbf5cb734d87, type: 3}
+  - {fileID: 21300000, guid: 639e575faa9d3ea4a870bbdfde00bac9, type: 3}
+  - {fileID: 21300000, guid: 93d7c315a041c474c8cfe5b67f4b04e7, type: 3}
+  - {fileID: 21300000, guid: ef10921e20dcec84aa4aa6f4b0fe2606, type: 3}
+  - {fileID: 21300000, guid: d3bed4b1d3effb64296d126bdb5a6374, type: 3}
+  - {fileID: 21300000, guid: 978df233bb92cf84bbff4f43a449af0e, type: 3}
+  - {fileID: 21300000, guid: 2b283c795a423294e8c7beef7805d9e0, type: 3}
+  - {fileID: 21300000, guid: 1e308f6f18cdf7044bb266034e698ce5, type: 3}
+  - {fileID: 21300000, guid: 289f29cebcd87f249a7c270bb7220b04, type: 3}
+  - {fileID: 21300000, guid: 6584afe4919a7e840b1c5a9a6a85a0f8, type: 3}
+  - {fileID: 21300000, guid: a94db29f1a5de1f4aba4e962f81e866f, type: 3}
+  - {fileID: 21300000, guid: 425520f657563af49a5ab94987bfc397, type: 3}
+  - {fileID: 21300000, guid: eda8b3736e9bcae48a147be6a0dd01b8, type: 3}
+  - {fileID: 21300000, guid: 49269cba31f2ff445a6aa2f7910f8974, type: 3}
+  - {fileID: 21300000, guid: 5dc44f45da476f244afb4c0a046556a9, type: 3}
+  - {fileID: 21300000, guid: 812f58bf46b02db43bee77c9dfc4ffe4, type: 3}
+  fps: 14
+  loop: 0
+  eventFrame: -1

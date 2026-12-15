@@ -31,5 +31,5 @@ MonoBehaviour:
   fighterRespawn: 15
   fighterLook: {fileID: 0}
   fighterTint: {r: 0.42, g: 0.32, b: 0.58, a: 1}
-  icon: {fileID: 21300000, guid: 34c92c4a51b7abd40ab8091b996c0751, type: 3}
+  icon: {fileID: 21300000, guid: 1e880a69f9b386d4e99c4f09a61b0888, type: 3}
   placeholderColor: {r: 0.8784314, g: 0.3764706, b: 0.3529412, a: 1}

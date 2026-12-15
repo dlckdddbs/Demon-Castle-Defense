@@ -12,10 +12,14 @@ namespace DemonCastle
         public Color selectedColor = new Color(1f, 0.95f, 0.55f, 1f);
 
         public TowerBase Tower { get; private set; }
-        public bool IsEmpty => Tower == null;
+        public bool IsEmpty => Tower == null && !Reserved;
+        // 제물 효과가 아직 자리를 쓰는 중 (12/16 거대 골렘이 제단 자리에서 솟는 2.5초): 비어 있지만 짓거나 고를 수 없다. SetTower가 풀어 준다
+        public bool Reserved { get; private set; }
+        public void Reserve() { Reserved = true; if (ring) ring.enabled = false; if (marker) marker.enabled = false; }
 
         bool selected, hovered;
         SpriteRenderer marker;   // 빈 자리 표시 돌 원 (자식 "Base")
+        public bool MarkerShown => marker != null && marker.enabled;   // 자동 테스트용 (12/16 제물: 솟는 동안 자리 표시가 숨어 있는지)
 
         void Awake()
         {
@@ -38,6 +42,7 @@ namespace DemonCastle
         public void SetTower(TowerBase tower)
         {
             Tower = tower;
+            Reserved = false;
             if (ring) ring.enabled = tower == null;
             if (marker) marker.enabled = tower == null;
         }

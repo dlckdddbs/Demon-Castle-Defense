@@ -56,6 +56,7 @@ namespace DemonCastle
 
         public void Open(StageData stageData, IList<TowerData> towers, bool startWhenConfirmed)
         {
+            UIKit.MakeOpaque(transform);
             battle = null;
             stage = stageData;
             roster = towers.Where(t => t != null).ToList();
@@ -64,9 +65,10 @@ namespace DemonCastle
             deck = DeckRules.FromIds(SaveService.Profile.deck, stage, roster);
             titleText.text = startAfter ? "출전 준비 : 방어 덱 편성" : "방어 덱 편성";
             confirmLabel.text = startAfter ? "출전!" : "저장";
-            stageInfoText.text = StageInfo();
+            // 12/15 사용자: 시너지 설명을 덱 편성에 둔다 → 오른쪽 위 칸은 시너지, 스테이지 설명은 제목 옆 한 줄 + 아래 설명 칸(처음 열 때, 추천 덱 누를 때)
+            SetHint(StageLine());
             gameObject.SetActive(true);
-            ShowDetail(deck.Count > 0 ? deck[0] : roster.FirstOrDefault());
+            detailText.text = StageInfo();
             general = FindUnlocked(SaveService.Profile.general);
             if (generalButton) generalButton.gameObject.SetActive(generals != null && generals.Length > 0);
             Refresh();
@@ -104,6 +106,7 @@ namespace DemonCastle
         {
             deck = DeckRules.Recommended(stage, roster);
             Refresh();
+            if (battle == null) detailText.text = StageInfo();   // 추천 이유 (스테이지 적에 맞춘 역할)
         }
 
         // 전투 중(웨이브 사이)에 열면 지금 덱과 달라야 확정할 수 있다 (기획서 v2.2 5.2)
@@ -118,6 +121,7 @@ namespace DemonCastle
 
         public void OpenForBattle(StageManager stageManager, IList<TowerData> towers)
         {
+            UIKit.MakeOpaque(transform);
             battle = stageManager;
             stage = stageManager.Stage;
             roster = towers.Where(t => t != null).ToList();
@@ -126,9 +130,9 @@ namespace DemonCastle
             deck = new List<TowerData>(stageManager.Towers);
             titleText.text = "덱 바꾸기 (남은 " + stageManager.DeckChangesLeft + "번)";
             confirmLabel.text = "바꾸기";
-            stageInfoText.text = NextWaveInfo();
+            SetHint(NextWaveLine());
             gameObject.SetActive(true);
-            ShowDetail(deck.Count > 0 ? deck[0] : roster.FirstOrDefault());
+            detailText.text = NextWaveInfo();
             if (generalButton) generalButton.gameObject.SetActive(false);   // 간부는 판 도중에 못 바꾼다
             Refresh();
         }
@@ -188,7 +192,13 @@ namespace DemonCastle
                 slotLabels[i].color = t != null ? Color.white : new Color(0.6f, 0.56f, 0.66f);
             }
             int need = DeckRules.RequiredSize(roster);
-            countText.text = deck.Count + " / " + need + (battle != null ? "  (지금 덱과 달라야 바꿀 수 있다)" : need < DeckRules.Size ? "  (새 타워가 완성되면 4칸)" : "") + SynergyLine();
+            // 12/15: 확정 버튼이 꺼진 진짜 이유를 보여 준다 (덜 골랐는데 "지금 덱과 달라야"라고 나와서 헷갈렸다)
+            string why = "";
+            if (deck.Count < need) why = "  (" + (need - deck.Count) + "개 더 고르기)";
+            else if (battle != null && SameAs(battle.Towers)) why = "  (지금 덱과 달라야 바꿀 수 있다)";
+            else if (battle == null && need < DeckRules.Size) why = "  (새 타워가 완성되면 4칸)";
+            countText.text = deck.Count + " / " + need + why;
+            stageInfoText.text = SynergyBox();
             RefreshGeneral();
             confirmButton.interactable = CanConfirm;
         }
@@ -208,7 +218,7 @@ namespace DemonCastle
             if (t.HasMod) sb.Append("<color=#ADE6EA>장비 개조 C: ").Append(t.equipmentMod.displayName).Append(" (").Append(t.modEquipment.displayName).Append(" ").Append(t.modCost).Append(EquipmentRules.IsUnlocked(SaveService.Profile, t) ? ", 해제됨" : ", 잠김").Append(")</color>\n");
             foreach (Buffs.SynergyInfo s in Buffs.Synergies)
                 if (s.towerA == t.id || s.towerB == t.id) sb.Append("<color=#FFD166>시너지 ").Append(s.name).Append(": ").Append(s.effect).Append("</color>\n");
-            if (t.canSacrifice) sb.Append("<color=#FF9E8C>제물 가능: 이번 웨이브에만 강한 효과, 바친 타워는 이 스테이지에서 사라진다</color>\n");
+            if (t.SacrificeReady) sb.Append("<color=#FF9E8C>제물 " + t.prefab.SacrificeName + ": 웨이브 중에 바치면 그 웨이브에만 강한 효과, 바친 타워는 사라진다</color>\n");
             if (!DeckRules.IsPlayable(t)) sb.Append("<color=#D9A07A>준비 중: 그림과 동작을 만드는 중이라 아직 고를 수 없다</color>");
             detailText.text = sb.ToString().TrimEnd();
         }
@@ -277,12 +287,76 @@ namespace DemonCastle
             detailText.text = sb.ToString().TrimEnd();
         }
 
-        // 고른 덱으로 켤 수 있는 시너지 (기획서 v2.3 9장)
-        string SynergyLine()
+        // 12/15 시너지 칸 (기획서 v2.3 9장): 시너지 4개를 모두 보여 주고, 고른 덱으로 켜지는 것은 금색 + "켜짐",
+        //   한 타워만 있는 것은 연보라(짝이 되는 타워를 넣으면 켤 수 있다), 없는 것은 회색
+        string SynergyBox()
         {
-            var list = Buffs.PossibleWith(deck);
-            if (list.Count == 0) return "";
-            return "   <color=#FFD166>시너지: " + string.Join(", ", list.Select(s => s.name)) + "</color>";
+            // 칸 높이 176에 9줄 (제목 + 시너지 4개 x 2줄): 글자 크기를 칸에 맞춘다
+            stageInfoText.enableAutoSizing = true;
+            stageInfoText.fontSizeMin = 11f;
+            stageInfoText.fontSizeMax = 16f;
+            stageInfoText.lineSpacing = -4f;
+            var ids = new HashSet<string>(deck.Where(d => d != null).Select(d => d.id));
+            var sb = new StringBuilder();
+            // 12/15 밤 사용자: 덱에 두 타워가 있으면 전투 시작부터 켜진다 (짓지 않아도). 전투 중 알림은 없다
+            sb.Append("<b>시너지</b>  <size=80%><color=#A89CB8>두 타워가 덱에 있으면 전투 내내 켜진다</color></size>\n");
+            foreach (Buffs.SynergyInfo s in Buffs.Synergies)
+            {
+                int have = (ids.Contains(s.towerA) ? 1 : 0) + (ids.Contains(s.towerB) ? 1 : 0);
+                string nameColor = have == 2 ? "#FFD166" : have == 1 ? "#D9C8F0" : "#8F86A0";
+                string textColor = have == 2 ? "#F2ECF8" : have == 1 ? "#B8AACB" : "#7A7088";
+                sb.Append("<color=").Append(nameColor).Append(">").Append(s.name).Append("</color>  <size=85%><color=").Append(textColor).Append(">")
+                  .Append(TowerName(s.towerA)).Append(" + ").Append(TowerName(s.towerB)).Append("</color></size>")
+                  .Append(have == 2 ? "  <size=85%><color=#9BE7A0>켜짐</color></size>\n" : "\n");
+                sb.Append("<size=85%><color=").Append(textColor).Append(">  ").Append(s.effect).Append("</color></size>\n");
+            }
+            return sb.ToString().TrimEnd();
+        }
+
+        string TowerName(string id)
+        {
+            TowerData t = roster != null ? roster.FirstOrDefault(r => r != null && r.id == id) : null;
+            return t != null ? t.displayName : id;
+        }
+
+        // 제목 옆 한 줄 (예전 "카드를 눌러 고르거나 뺀다" 자리)
+        TMP_Text hint;
+        void SetHint(string text)
+        {
+            if (hint == null && titleText != null)
+            {
+                Transform h = titleText.transform.parent.Find("Hint");
+                if (h != null) hint = h.GetComponent<TMP_Text>();
+                if (hint != null)
+                {
+                    hint.enableAutoSizing = true;
+                    hint.fontSizeMin = 12f;
+                    hint.fontSizeMax = 17f;
+                    hint.textWrappingMode = TextWrappingModes.NoWrap;
+                }
+            }
+            if (hint != null) hint.text = text;
+        }
+
+        string StageLine()
+        {
+            if (stage == null) return "";
+            var humans = new List<string>();
+            foreach (WaveData w in stage.waves)
+                foreach (SpawnGroup g in w.groups)
+                    if (g.human != null && !humans.Contains(g.human.displayName)) humans.Add(g.human.displayName);
+            string loot = stage.loot.Count > 0 ? string.Join(", ", stage.loot.Where(e => e != null).Select(e => e.displayName)) : "없음";
+            return "<color=#E8E0F0>스테이지 " + stage.stageNumber + " " + stage.displayName + "</color>   적: " + string.Join(", ", humans) + "   장비: " + loot;
+        }
+
+        string NextWaveLine()
+        {
+            WaveData next = battle != null ? battle.NextWave : null;
+            if (next == null) return "";
+            var counts = new List<string>();
+            foreach (SpawnGroup g in next.groups)
+                if (g.human != null) counts.Add(g.human.displayName + " " + g.count);
+            return "<color=#E8E0F0>다음 웨이브 " + (battle.WaveIndex + 1) + " / " + battle.WaveCount + "</color>   적: " + string.Join(", ", counts);
         }
 
         string StageInfo()

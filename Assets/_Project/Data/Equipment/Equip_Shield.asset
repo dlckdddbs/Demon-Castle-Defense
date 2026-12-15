@@ -15,3 +15,4 @@ MonoBehaviour:
   id: shield
   displayName: "\uBC29\uD328"
   placeholderColor: {r: 0.56078434, g: 0.6392157, b: 0.72156864, a: 1}
+  icon: {fileID: 21300000, guid: 12e0e088123d9814d80610d8928601ec, type: 3}

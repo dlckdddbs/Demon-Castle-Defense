@@ -14,10 +14,12 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::DemonCastle.TowerData
   id: undead_crypt
   displayName: "\uC5B8\uB370\uB4DC \uBB18\uC9C0"
-  description: "3\uCD08\uB9C8\uB2E4 \uC778\uAC04 \uD558\uB098\uC5D0 \uC800\uC8FC\uB97C
-    \uAC74\uB2E4. \uC800\uC8FC\uBC1B\uC740 \uC778\uAC04\uC774 \uC8FD\uC73C\uBA74
-    \uC6B0\uB9AC \uD3B8 \uD558\uC218\uC778\uC73C\uB85C \uC77C\uC5B4\uB098 \uAE38\uC744
-    \uAC70\uAFB8\uB85C \uAC78\uC73C\uBA70 \uC778\uAC04\uC744 \uB9C9\uB294\uB2E4."
+  description: "\uC778\uAC04\uC774 \uB2E4\uAC00\uC624\uBA74 \uBB18\uBE44 \uC704 \uC720\uB839\uBD88\uC774
+    \uCF1C\uC9C0\uACE0, 3\uCD08\uB9C8\uB2E4 \uCD5C\uB300 3\uBA85\uC5D0\uAC8C \uBD88\uC744
+    \uBD99\uC778\uB2E4 (6\uCD08 \uB3D9\uC548 \uCD08\uB2F9 1.5 \uD53C\uD574). \uBD88\uC774
+    \uBD99\uC740 \uCC44 \uC8FD\uC740 \uC778\uAC04\uC740 \uC6B0\uB9AC \uD3B8 \uD558\uC218\uC778\uC73C\uB85C
+    \uC77C\uC5B4\uB098 \uAE38\uC744 \uAC70\uAFB8\uB85C \uAC78\uC73C\uBA70 \uC778\uAC04\uC744
+    \uB9C9\uB294\uB2E4."
   role: 1
   prefab: {fileID: 864852659969260699, guid: 6c1bd4ccff539c14bbbbc1e1afdcd897, type: 3}
   buildCost: 95
@@ -54,7 +56,7 @@ MonoBehaviour:
   minionRatio: 0.5
   minionLifetime: 15
   canSacrifice: 1
-  icon: {fileID: 21300000, guid: 5ff0ffe03cf654b4ba0a0ed81bc12f90, type: 3}
+  icon: {fileID: 21300000, guid: 932942a2a80429a4cb61137f92e5a781, type: 3}
   placeholderColor: {r: 0.49803922, g: 0.72156864, b: 0.84705883, a: 1}
   evolutionA:
     displayName: "\uB9DD\uC790\uC758 \uBB34\uB9AC"

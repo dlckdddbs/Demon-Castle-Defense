@@ -85,7 +85,7 @@ namespace DemonCastle
             DeckChangesLeft = DeckChangesPerRun + ResearchRules.ExtraDeckChanges(SaveService.Profile);   // 마왕의 계약: 덱 바꾸기 +1
             SetupGeneral(StageSession.General);
             State = StageState.Prep;
-            GameEvents.Track(GameEvents.StageStart, "stage=" + Stage.stageNumber);
+            GameEvents.Track(GameEvents.GameStart, "stage=" + Stage.stageNumber + " general=" + (StageSession.General != null ? StageSession.General.id : "none"));
         }
 
         void OnDestroy()
@@ -189,11 +189,15 @@ namespace DemonCastle
             tower.Init(data, slot);
             tower.AddGoldSpent(data.buildCost);
             slot.SetTower(tower);
+            Fx.Dust(slot.transform.position + Vector3.down * 0.2f, 0.6f, Fx.Dirt, 8, 0.5f);   // 12/15 짓기 먼지
             GameEvents.Track(GameEvents.TowerBuild, "tower=" + data.id + " slot=" + slot.name + " wave=" + WaveIndex);
             if (general) Buffs.RefreshSummons();
             Changed?.Invoke();
             return true;
         }
+
+        // 이 판에 가지고 들어온 수 (결과 창 보상 요약, 12/16)
+        public int GetCarriedIn(EquipmentData item) => item != null && carriedIn.TryGetValue(item.id, out int c) ? c : 0;
 
         public int GetEquipmentCount(EquipmentData item) =>
             item != null && equipment.TryGetValue(item.id, out int count) ? count : 0;
@@ -260,6 +264,7 @@ namespace DemonCastle
             if (!CanEquipMod(tower)) return false;
             SpendEquipment(tower.Data.modEquipment, tower.Data.modCost);
             tower.ApplyEvolution(TowerData.BranchMod);
+            Fx.LevelUp(tower.transform.position);
             GameEvents.Track(GameEvents.TowerEvolve, "tower=" + tower.Data.id + " branch=C wave=" + WaveIndex);
             Changed?.Invoke();
             return true;
@@ -270,6 +275,22 @@ namespace DemonCastle
         public void DevSetEquipment(EquipmentData item, int count, int carried) { equipment[item.id] = count; carriedIn[item.id] = carried; Changed?.Invoke(); }
         public void DevEndStage(bool cleared) => EndStage(cleared);
         public void DevSetDeck(IList<TowerData> deck) { Towers = new List<TowerData>(deck); Changed?.Invoke(); }
+        // 인간을 내보내지 않는 웨이브: DevEndWave를 부르고 맵의 인간이 다 사라질 때까지 열려 있다 (12/16 제물 테스트: 웨이브 중에만 바칠 수 있음)
+        bool devHoldWave;
+        public void DevStartEmptyWave()
+        {
+            if (State != StageState.Prep || WaveIndex >= WaveCount) return;
+            WaveIndex++;
+            devHoldWave = true;
+            SetState(StageState.Wave);
+            StartCoroutine(RunDevWave());
+        }
+        public void DevEndWave() => devHoldWave = false;
+        IEnumerator RunDevWave()
+        {
+            while (devHoldWave || humans.Count > 0 || State == StageState.ReviveOffer) yield return null;
+            OnWaveFinished();
+        }
 #if UNITY_EDITOR
         // 자동 테스트: 웨이브 없이 인간 하나를 길 위 distance 지점에 세운다 (타워가 보는 목록에도 들어간다)
         public HumanUnit DevSpawn(HumanData data, int route, float distance)
@@ -306,6 +327,7 @@ namespace DemonCastle
             else SpendEquipment(data.upgradeEquipment, data.EquipmentUpgradeCost);
 
             tower.ApplyUpgrade(data.GetUpgrade(path, level));
+            Fx.LevelUp(tower.transform.position);   // 12/15 강화 빛
             Changed?.Invoke();
             return true;
         }
@@ -334,9 +356,34 @@ namespace DemonCastle
             BuildSlot slot = tower.Slot;
             Gold += refund;
             slot.SetTower(null);
+            Fx.Dust(slot.transform.position + Vector3.down * 0.2f, 0.7f, Fx.Dirt, 9, 0.55f);   // 12/15 팔기: 먼지 + 돌 조각
+            Fx.Debris(slot.transform.position + Vector3.up * 0.2f, Fx.StoneChip, Fx.Dirt, 4, 1.2f);
             if (refund > 0) Popup("+" + refund, slot.transform.position + Vector3.up * 0.5f, goldPopupColor);
             GameEvents.Track(GameEvents.TowerSell, "tower=" + tower.Data.id + " level=" + tower.Level + " refund=" + refund + " wave=" + WaveIndex);
             Destroy(tower.gameObject);   // 골렘·슬라임은 타워의 OnDestroy가 함께 치운다
+            Changed?.Invoke();
+            return true;
+        }
+
+        // ---------- 제물 (12/16): 웨이브 중에만. 골드는 돌려주지 않는다 ----------
+        public bool CanSacrifice(TowerBase tower) => SacrificeBlocker(tower) == null;
+
+        public string SacrificeBlocker(TowerBase tower)
+        {
+            if (tower == null || tower.Data == null || !tower.Data.canSacrifice || !tower.HasSacrifice) return "제물로 바칠 수 없다";
+            if (IsOver || State != StageState.Wave) return "웨이브 중에만 바칠 수 있다";
+            if (tower.Slot == null || tower.Slot.Tower != tower) return "제물로 바칠 수 없다";
+            return tower.SacrificeBlocker();
+        }
+
+        public bool TrySacrifice(TowerBase tower)
+        {
+            if (!CanSacrifice(tower)) return false;
+            BuildSlot slot = tower.Slot;
+            bool freeNow = tower.BeginSacrifice();
+            if (freeNow) slot.SetTower(null);
+            GameEvents.Track(GameEvents.TowerSacrifice, "tower=" + tower.Data.id + " level=" + tower.Level + " wave=" + WaveIndex);
+            Destroy(tower.gameObject);   // 일반 골렘·슬라임은 타워의 OnDestroy가 함께 치운다
             Changed?.Invoke();
             return true;
         }
@@ -421,6 +468,7 @@ namespace DemonCastle
             Gold -= evolveCost;
             tower.AddGoldSpent(evolveCost);
             tower.ApplyEvolution(branch);
+            Fx.LevelUp(tower.transform.position);
             GameEvents.Track(GameEvents.TowerEvolve, "tower=" + tower.Data.id + " branch=" + (branch == 0 ? "A" : "B") + " wave=" + WaveIndex);
             Changed?.Invoke();
             return true;
@@ -496,6 +544,7 @@ namespace DemonCastle
             AdService.NotifyRunEnded();
             PlayerProfile profile = SaveService.Profile;
             if (cleared) profile.MarkCleared(Stage.stageNumber);
+            StageSession.JustCleared = cleared;
             // 장비: 이기면 남은 것 전부(최대 15), 지면 이번 판에 주운 것만 사라진다
             var ids = new HashSet<string>(equipment.Keys);
             ids.UnionWith(carriedIn.Keys);
@@ -506,8 +555,9 @@ namespace DemonCastle
                 EquipmentRules.SetCount(profile, id, EquipmentRules.KeepAfterRun(carried, now, cleared));
             }
             SaveService.Save();
-            GameEvents.Track(cleared ? GameEvents.StageClear : GameEvents.StageFail,
-                "stage=" + Stage.stageNumber + " wave=" + WaveIndex + "/" + WaveCount + " castle=" + CastleHp);
+            // 한 판에 한 번 (위 IsOver 검사). 수업 지표의 game_over (result, stage)
+            GameEvents.Track(GameEvents.GameOver,
+                "result=" + (cleared ? "clear" : "fail") + " stage=" + Stage.stageNumber + " wave=" + WaveIndex + " waves=" + WaveCount + " castle=" + CastleHp);
             SetState(cleared ? StageState.Victory : StageState.Defeat);
         }
 

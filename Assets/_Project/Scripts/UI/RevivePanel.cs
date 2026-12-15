@@ -16,9 +16,14 @@ namespace DemonCastle
 
         StageManager stage;
         bool wired;
+        bool spending;          // 서버 답을 기다리는 중 (두 번 눌러 두 번 깎이지 않게)
+        float failedAt = -1f;   // 실패 문구를 잠깐 보여 준다
 
         public void Show(StageManager owner)
         {
+            UIKit.MakeOpaque(transform);
+            var dimImage = GetComponent<Image>();
+            if (dimImage != null) dimImage.color = UIKit.DimColor;   // 창 뒤 맵을 어둡게 (프리팹은 0.6)
             stage = owner;
             if (!wired)
             {
@@ -46,7 +51,8 @@ namespace DemonCastle
         {
             infoText.text = "부활하면 성 체력이 " + stage.reviveHp + " 회복됩니다 (한 판에 한 번)";
             adButton.gameObject.SetActive(AdService.IsRewardedReady);   // 광고가 없으면 버튼을 숨김 (11강 실습 8)
-            gemLabel.text = "마석 " + StageManager.ReviveGemCost + "개로 부활 (보유 " + SaveService.Profile.gems + ")";
+            if (failedAt < 0f || Time.realtimeSinceStartup - failedAt > 2.5f)
+                gemLabel.text = spending ? "마석 쓰는 중..." : "마석 " + StageManager.ReviveGemCost + "개로 부활 (보유 " + SaveService.Profile.gems + ")";
         }
 
         void WatchAd()
@@ -59,16 +65,24 @@ namespace DemonCastle
 
         void UseGems()
         {
+            if (spending) return;
             PlayerProfile profile = SaveService.Profile;
             if (profile.gems < StageManager.ReviveGemCost)
             {
                 ShopOverlay.Open();   // 마석이 모자란 순간에 상품이 보임
                 return;
             }
-            profile.gems -= StageManager.ReviveGemCost;
-            SaveService.Save();
-            GameEvents.Track(GameEvents.GemSpend, "item=revive cost=" + StageManager.ReviveGemCost + " left=" + profile.gems);
-            stage.Revive("gems");
+            // 13강: 서버 지갑을 먼저 깎고, 성공 답이 오면 그때 부활
+            spending = true;
+            gemButton.interactable = false;
+            CoroutineHost.Run(Payments.SpendGems(StageManager.ReviveGemCost, "revive", ok =>   // 창이 꺼져도 답은 받는다
+            {
+                spending = false;
+                gemButton.interactable = true;
+                if (ok && stage != null && stage.State == StageState.ReviveOffer) stage.Revive("gems");
+                else gemLabel.text = "마석을 쓰지 못했다. 다시 눌러 주세요";
+                failedAt = ok ? -1f : Time.realtimeSinceStartup;
+            }));
         }
     }
 }

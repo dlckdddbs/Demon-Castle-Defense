@@ -48,6 +48,7 @@ namespace DemonCastle
             float pull = Evolution?.pullBack ?? 0f;
             if (pull > 0f) target.PullBack(pull);
             TowerFx.Line((Vector2)transform.position + spinneretOffset, target.AimPoint, SilkColor, 0.05f, 0.35f);
+            Fx.Sparkles(target.AimPoint, SilkColor, 7, 1.3f, 0.15f);   // 12/15 감길 때 실 부스러기
             target.Wrap(this);
             cocoons.Add(target);
         }

@@ -1,0 +1,54 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 670ae63cdbe7bab4793503b4f8c33a18, type: 3}
+  m_Name: Anim_Minion_Walk
+  m_EditorClassIdentifier: Assembly-CSharp::DemonCastle.SpriteAnimData
+  frames:
+  - {fileID: 21300000, guid: b06b69daf1f11fb4388b0c5b6415012c, type: 3}
+  - {fileID: 21300000, guid: 81b3bc7b385c697438ab35b25d32fead, type: 3}
+  - {fileID: 21300000, guid: fff683db9a0f3464c99c91e77f73178f, type: 3}
+  - {fileID: 21300000, guid: 589acb53f82bf1a4c888395fc3025a8a, type: 3}
+  - {fileID: 21300000, guid: 82de1ada14c97cc42a2b9cf5141ca13d, type: 3}
+  - {fileID: 21300000, guid: 2a9b731528298514e8f18d013af808b9, type: 3}
+  - {fileID: 21300000, guid: 92826138a7df8a64499e6bbf2e4a776d, type: 3}
+  - {fileID: 21300000, guid: 5934781f31bfa8a438950eabdd8fdfab, type: 3}
+  - {fileID: 21300000, guid: 6bc1df72198870f4dae8864eb5ca26fc, type: 3}
+  - {fileID: 21300000, guid: 3edb707b3b9ba7144ac8f67ea1c14b99, type: 3}
+  - {fileID: 21300000, guid: 2384ae141710e864ca3ad2cff4a95ac4, type: 3}
+  - {fileID: 21300000, guid: 5f64f46c5ad0144429d3827414797c5d, type: 3}
+  - {fileID: 21300000, guid: dbba702e16e93fa4e8778ebe7192da5d, type: 3}
+  - {fileID: 21300000, guid: f502361bc25f38d49ad97ad45a0a0ff9, type: 3}
+  - {fileID: 21300000, guid: 768a79270c88d3343ade4c2f3751a93b, type: 3}
+  - {fileID: 21300000, guid: a07d7f14f07b6e84d85c3234b4f1c933, type: 3}
+  - {fileID: 21300000, guid: f000c11fdb66fea46a034236f255760b, type: 3}
+  - {fileID: 21300000, guid: 9f28b4a43c353fe42ad5531f3656091d, type: 3}
+  - {fileID: 21300000, guid: 2ac1a4556e599ba41bc2046f2ded97fb, type: 3}
+  - {fileID: 21300000, guid: f189a454541c8854a9d4c3762bba7ead, type: 3}
+  - {fileID: 21300000, guid: 64f0838acc8892943b9b8954014fe8d5, type: 3}
+  - {fileID: 21300000, guid: 3c325295e219dff4282806d9921059ac, type: 3}
+  - {fileID: 21300000, guid: b0a46a61c1d9fd244a51287a3812a64a, type: 3}
+  - {fileID: 21300000, guid: ea85b7a625ef52149859732f0ae38f88, type: 3}
+  - {fileID: 21300000, guid: 8852601e6cd4f524aad054111131d5e4, type: 3}
+  - {fileID: 21300000, guid: 084c4b8919374514b855429bf4892fe5, type: 3}
+  - {fileID: 21300000, guid: 56caa6933014c7643b9ce1d8cfeb4b4b, type: 3}
+  - {fileID: 21300000, guid: 21b50da030de6fd499849cf187af47b3, type: 3}
+  - {fileID: 21300000, guid: 18e88534206bd884da4e069bde6be19d, type: 3}
+  - {fileID: 21300000, guid: d92a6eefb3a140f4fa4493c3bece4316, type: 3}
+  - {fileID: 21300000, guid: 78b4a92397b55c64f9a8c03013deaa84, type: 3}
+  - {fileID: 21300000, guid: 4f9788d8cd9992541976cc2ce02fa1f0, type: 3}
+  - {fileID: 21300000, guid: 46e7d8b096e93a5438521d0b6ec2d3db, type: 3}
+  - {fileID: 21300000, guid: 62d6aa7ad1e8d054b8aa47821fd9356a, type: 3}
+  - {fileID: 21300000, guid: 3a56313b5b2703040a5cdadab9d63828, type: 3}
+  - {fileID: 21300000, guid: e2a08684b13f8dd4398f1f89134afc46, type: 3}
+  fps: 30
+  loop: 1
+  eventFrame: -1

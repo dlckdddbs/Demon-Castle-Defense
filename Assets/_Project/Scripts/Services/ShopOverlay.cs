@@ -1,5 +1,6 @@
 using System;
 using System.Collections;
+using System.Collections.Generic;
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
@@ -13,18 +14,26 @@ namespace DemonCastle
         public string name;
         public int gems;
         public int priceWon;
+        public bool consumable = true;   // 마석: 여러 번 살 수 있다 / 광고 제거·계약: 한 번 사면 끝 (13강 소모형·비소모형)
+        public string desc = "";
+        public string icon = "Gem";
     }
 
+    // 상품표: 가격과 지급량은 여기 한 곳에서만 정한다
     public static class ShopCatalog
     {
         public static readonly Product[] Products =
         {
             new Product { id = "gem_100", name = "마석 100개", gems = 100, priceWon = 1100 },
             new Product { id = "gem_600", name = "마석 600개", gems = 600, priceWon = 5500 },
+            new Product { id = Payments.NoAds, name = "광고 제거", priceWon = 3300, consumable = false, icon = "Shop",
+                          desc = "판 사이 광고가 사라진다. 보상 광고는 그대로" },
         };
     }
 
-    // 마석 상점: 상품 목록 → 결제 확인 → "결제 중..." → 지급 → 계정에 저장 (기말 안내: 상품 목록, 구매, 지급의 흐름)
+    // 마석 상점: 상품 목록 → 결제 확인 → "결제 중..." → 결과 5가지 → 서버 기록·지급 (13강, 결과·기록은 Payments)
+    //   성공: 지급하고 화면 갱신 / 취소: 아무 일 없음 / 실패: 알리고 다시 시도 / 이미 보유: 결제 창 없이 "구매 완료"
+    //   대기: "결제 대기 중" → 잠시 뒤 스스로 완료되고 화면이 바뀐다
     // 로비의 상점 버튼과, 마석이 모자란 순간(부활 창)에 열린다. 씬이 바뀌어도 남는다.
     public class ShopOverlay : MonoBehaviour
     {
@@ -32,12 +41,25 @@ namespace DemonCastle
         public static bool IsOpen => instance != null && instance.screen.activeSelf;
         public static event Action Purchased;
 
+        static readonly Color BuyColor = UIKit.Hex("#7A2E2E");
+        static readonly Color OwnedColor = UIKit.Hex("#2F5A3A");
+
+        class Row
+        {
+            public Product product;
+            public Button buy;
+            public TextMeshProUGUI label;
+        }
+
         GameObject screen;
         GameObject dialog;
-        TextMeshProUGUI gemsText;
-        TextMeshProUGUI dialogText;
+        TextMeshProUGUI gemsText, noticeText, modeLabel;
+        TextMeshProUGUI dialogTitle, dialogText, payLabel, cancelLabel;
         Button payButton, cancelButton, okButton;
+        readonly List<Row> rows = new List<Row>();
         Product pending;
+        bool paying;
+        bool afterFail;   // 실패 뒤 창: 결제 버튼 = 다시 시도, 취소 버튼 = 닫기 (취소 기록 안 함)
         Action onClosed;
 
         public static void Open(Action closed = null)
@@ -57,112 +79,226 @@ namespace DemonCastle
             if (IsOpen) instance.Close();
         }
 
+        void OnDestroy()
+        {
+            Payments.Changed -= OnPaymentsChanged;
+            if (instance == this) instance = null;
+        }
+
         void Show(Action closed)
         {
             onClosed = closed;
             screen.SetActive(true);
             dialog.SetActive(false);
-            RefreshGems();
+            Notice(Payments.LastNotice);
+            Payments.ClearNotice();
+            Refresh();
         }
 
         void Close()
         {
+            if (paying) return;
             screen.SetActive(false);
             Action callback = onClosed;
             onClosed = null;
             callback?.Invoke();
         }
 
-        void RefreshGems() => gemsText.text = "보유 마석 " + SaveService.Profile.gems;
+        // 대기 결제 완료·복원 완료·마석 사용 → 열려 있으면 바로 다시 그린다
+        void OnPaymentsChanged()
+        {
+            if (screen == null) return;
+            if (IsOpen && !string.IsNullOrEmpty(Payments.LastNotice))
+            {
+                Notice(Payments.LastNotice);
+                Payments.ClearNotice();
+            }
+            Refresh();
+            Purchased?.Invoke();
+        }
+
+        void Notice(string text) => noticeText.text = text ?? "";
+
+        void Refresh()
+        {
+            gemsText.text = "보유 마석 " + SaveService.Profile.gems;
+            modeLabel.text = "결제 테스트: " + Payments.ModeName(Payments.Mode);
+            if (!Payments.Loaded) Notice("마석과 구매 기록을 불러오는 중...");
+            else if (noticeText.text.StartsWith("마석과 구매 기록")) Notice("");
+            foreach (Row r in rows)
+            {
+                Product p = r.product;
+                var image = (Image)r.buy.targetGraphic;
+                if (!Payments.Loaded) { r.label.text = "불러오는 중"; image.color = BuyColor; UIKit.SetAffordable(r.buy, false); }
+                else if (Payments.IsPending(p.id)) { r.label.text = "대기 중"; image.color = BuyColor; UIKit.SetAffordable(r.buy, false); }
+                else if (!p.consumable && Payments.IsOwned(p.id)) { r.label.text = "구매 완료"; image.color = OwnedColor; UIKit.SetAffordable(r.buy, true); }
+                else { r.label.text = p.priceWon.ToString("N0") + "원"; image.color = BuyColor; UIKit.SetAffordable(r.buy, true); }
+            }
+        }
 
         void Ask(Product product)
         {
+            if (paying || !Payments.Loaded) return;
+            if (!product.consumable && Payments.IsOwned(product.id))
+            {
+                // 이미 보유: 결제 창을 띄우지 않는다 (결과 AlreadyOwned만 기록)
+                StartCoroutine(Payments.Buy(product, _ => Notice("이미 가진 상품입니다: " + product.name)));
+                return;
+            }
             pending = product;
+            afterFail = false;
             dialog.SetActive(true);
+            dialogTitle.text = "결제 확인";
             dialogText.text = product.name + "\n" + product.priceWon.ToString("N0") + "원\n\n<size=20><color=#9A8F86>실제 돈이 나가지 않는 테스트 결제입니다</color></size>";
+            ShowChoice("결제하기", "취소");
+        }
+
+        void ShowChoice(string pay, string cancel)
+        {
+            payLabel.text = pay;
+            cancelLabel.text = cancel;
             payButton.gameObject.SetActive(true);
             cancelButton.gameObject.SetActive(true);
             okButton.gameObject.SetActive(false);
         }
 
-        IEnumerator PayRoutine()
+        void ShowOk()
         {
             payButton.gameObject.SetActive(false);
             cancelButton.gameObject.SetActive(false);
-            dialogText.text = "결제 중...";
-            yield return new WaitForSecondsRealtime(1f);
-            Grant(pending);
-            dialogText.text = "결제 완료!\n마석 +" + pending.gems;
             okButton.gameObject.SetActive(true);
         }
 
-        // 지급: 계정의 마석을 늘리고 구매 기록을 남긴 뒤 저장
-        void Grant(Product product)
+        void OnCancel()
         {
-            PlayerProfile profile = SaveService.Profile;
-            profile.gems += product.gems;
-            profile.purchases.Add(new PurchaseRecord
+            if (!afterFail) Payments.Cancel(pending);   // 취소: 아무 일도 일어나지 않는다 (기록만)
+            dialog.SetActive(false);
+        }
+
+        IEnumerator PayRoutine()
+        {
+            paying = true;
+            payButton.gameObject.SetActive(false);
+            cancelButton.gameObject.SetActive(false);
+            okButton.gameObject.SetActive(false);
+            dialogTitle.text = "결제 확인";
+            dialogText.text = "결제 중...";
+            PurchaseState state = PurchaseState.Failed;
+            yield return Payments.Buy(pending, s => state = s);
+            paying = false;
+            afterFail = false;
+            switch (state)
             {
-                productId = product.id, priceWon = product.priceWon, gems = product.gems, time = DateTime.UtcNow.ToString("o"),
-            });
-            SaveService.Save();
-            GameEvents.Track(GameEvents.Purchase, "product=" + product.id + " price=" + product.priceWon + " gems=" + profile.gems);
-            RefreshGems();
-            Purchased?.Invoke();
+                case PurchaseState.Success:
+                    dialogTitle.text = "결제 완료";
+                    dialogText.text = pending.gems > 0 ? "마석 +" + pending.gems : pending.name + "\n<size=20><color=#6A5F56>" + pending.desc + "</color></size>";
+                    ShowOk();
+                    break;
+                case PurchaseState.Pending:
+                    dialogTitle.text = "결제 대기 중";
+                    dialogText.text = pending.name + "\n\n<size=20><color=#6A5F56>결제 승인을 기다리는 중입니다.\n잠시 뒤 자동으로 완료됩니다</color></size>";
+                    ShowOk();
+                    break;
+                case PurchaseState.AlreadyOwned:
+                    dialogTitle.text = "구매 완료";
+                    dialogText.text = pending.name + "\n이미 가진 상품입니다";
+                    ShowOk();
+                    break;
+                default:
+                    afterFail = true;
+                    dialogTitle.text = "결제 실패";
+                    dialogText.text = pending.name + "\n\n<size=20><color=#6A5F56>결제가 승인되지 않았습니다 (돈은 나가지 않음).\n다시 시도해 주세요</color></size>";
+                    ShowChoice("다시 시도", "닫기");
+                    break;
+            }
+            Refresh();
+        }
+
+        void CycleTestMode()
+        {
+            Payments.Mode = (PayTestMode)(((int)Payments.Mode + 1) % 3);
+            Refresh();
         }
 
         void Build()
         {
             Canvas canvas = UIKit.Overlay(transform, "ShopCanvas", 900);
-            Image dim = UIKit.Panel(canvas.transform, "Shop", new Color(0f, 0f, 0f, 0.6f));
+            Image dim = UIKit.Panel(canvas.transform, "Shop", UIKit.DimColor);   // 12/15 Linear 색 공간이라 0.6은 거의 안 어두웠다 (12/16 0.8 → 0.92)
             UIKit.Stretch(dim.rectTransform);
             screen = dim.gameObject;
 
             Image box = UIKit.Panel(dim.transform, "Box", UIKit.Hex("#2A1E1E"));
-            UIKit.Place(box.rectTransform, Vector2.zero, new Vector2(560f, 420f));
+            UIKit.Place(box.rectTransform, Vector2.zero, new Vector2(600f, 540f));
             var title = UIKit.Label(box.transform, "Title", "마석 상점", 40, UIKit.Hex("#FFD166"));
-            UIKit.Place(title.rectTransform, new Vector2(0f, 165f), new Vector2(500f, 56f));
+            UIKit.Place(title.rectTransform, new Vector2(0f, 228f), new Vector2(500f, 56f));
             gemsText = UIKit.Label(box.transform, "Gems", "보유 마석 0", 24, UIKit.Hex("#C9B8E8"));
-            UIKit.Place(gemsText.rectTransform, new Vector2(0f, 118f), new Vector2(500f, 32f));
+            UIKit.Place(gemsText.rectTransform, new Vector2(0f, 184f), new Vector2(500f, 32f));
+            UIIcons.AddBeforeText(gemsText, "Gem", 26f);   // 12/16 아이콘
+            noticeText = UIKit.Label(box.transform, "Notice", "", 18, UIKit.Hex("#9BE09B"));
+            UIKit.Place(noticeText.rectTransform, new Vector2(0f, 150f), new Vector2(560f, 26f));
 
             for (int i = 0; i < ShopCatalog.Products.Length; i++)
             {
                 Product product = ShopCatalog.Products[i];
-                float y = 45f - i * 82f;
+                float y = 92f - i * 82f;
                 Image row = UIKit.Panel(box.transform, "Row" + i, UIKit.Hex("#3A2B28"));
-                UIKit.Place(row.rectTransform, new Vector2(0f, y), new Vector2(480f, 68f));
+                UIKit.Place(row.rectTransform, new Vector2(0f, y), new Vector2(530f, 70f));
+                bool hasDesc = !string.IsNullOrEmpty(product.desc);
                 var nameLabel = UIKit.Label(row.transform, "Name", product.name, 28, Color.white, TextAlignmentOptions.MidlineLeft);
-                UIKit.Place(nameLabel.rectTransform, new Vector2(-80f, 0f), new Vector2(280f, 60f));
-                Button buy = UIKit.Button(row.transform, "Buy", product.priceWon.ToString("N0") + "원", 26, UIKit.Hex("#7A2E2E"), out _);
-                UIKit.Place((RectTransform)buy.transform, new Vector2(150f, 0f), new Vector2(150f, 50f));
+                UIKit.Place(nameLabel.rectTransform, new Vector2(-55f, hasDesc ? 12f : 0f), new Vector2(270f, 40f));   // 12/16 왼쪽에 아이콘 자리
+                UIIcons.AddBeforeText(nameLabel, product.icon, 40f, 6f);
+                if (hasDesc)
+                {
+                    var desc = UIKit.Label(row.transform, "Desc", product.desc, 15, UIKit.Hex("#B8AFC4"), TextAlignmentOptions.MidlineLeft);
+                    UIKit.Place(desc.rectTransform, new Vector2(-55f, -18f), new Vector2(270f, 24f));
+                }
+                Button buy = UIKit.Button(row.transform, "Buy", product.priceWon.ToString("N0") + "원", 26, BuyColor, out TextMeshProUGUI buyLabel);
+                UIKit.Place((RectTransform)buy.transform, new Vector2(170f, 0f), new Vector2(160f, 50f));
                 buy.onClick.AddListener(() => Ask(product));
+                rows.Add(new Row { product = product, buy = buy, label = buyLabel });
             }
 
             Button close = UIKit.Button(box.transform, "Close", "닫기", 26, UIKit.Hex("#5A3A2E"), out _);
-            UIKit.Place((RectTransform)close.transform, new Vector2(0f, -165f), new Vector2(200f, 54f));
+            UIKit.Place((RectTransform)close.transform, new Vector2(0f, -172f), new Vector2(200f, 54f));
             close.onClick.AddListener(Close);
 
+            // 발표용 결제 테스트 모드 (정상 → 항상 실패 → 대기)
+            Button mode = UIKit.Button(box.transform, "TestMode", "", 15, UIKit.Hex("#3A2E3E"), out modeLabel);
+            UIKit.Place((RectTransform)mode.transform, new Vector2(-200f, -240f), new Vector2(170f, 34f));
+            mode.onClick.AddListener(CycleTestMode);
+
             // 결제 확인 창 (상점 위에 겹쳐 뜸)
-            Image dialogBg = UIKit.Panel(box.transform, "Payment", new Color(0f, 0f, 0f, 0.75f));
+            Image dialogBg = UIKit.Panel(box.transform, "Payment", new Color(0f, 0f, 0f, 0.85f));
             UIKit.Stretch(dialogBg.rectTransform);
             dialog = dialogBg.gameObject;
             Image card = UIKit.Panel(dialogBg.transform, "Card", UIKit.Hex("#F4EBDD"));
-            UIKit.Place(card.rectTransform, Vector2.zero, new Vector2(420f, 280f));
-            var cardTitle = UIKit.Label(card.transform, "Title", "결제 확인", 26, UIKit.Hex("#2A1E1E"));
-            UIKit.Place(cardTitle.rectTransform, new Vector2(0f, 110f), new Vector2(380f, 36f));
+            UIKit.Place(card.rectTransform, Vector2.zero, new Vector2(440f, 300f));
+            dialogTitle = UIKit.Label(card.transform, "Title", "결제 확인", 26, UIKit.Hex("#2A1E1E"));
+            UIKit.Place(dialogTitle.rectTransform, new Vector2(0f, 118f), new Vector2(400f, 36f));
             dialogText = UIKit.Label(card.transform, "Text", "", 30, UIKit.Hex("#2A1E1E"));
-            UIKit.Place(dialogText.rectTransform, new Vector2(0f, 20f), new Vector2(380f, 140f));
-            payButton = UIKit.Button(card.transform, "Pay", "결제하기", 24, UIKit.Hex("#2F7A4A"), out _);
-            UIKit.Place((RectTransform)payButton.transform, new Vector2(-95f, -100f), new Vector2(170f, 50f));
-            cancelButton = UIKit.Button(card.transform, "Cancel", "취소", 24, UIKit.Hex("#7A6A5E"), out _);
-            UIKit.Place((RectTransform)cancelButton.transform, new Vector2(95f, -100f), new Vector2(170f, 50f));
+            UIKit.Place(dialogText.rectTransform, new Vector2(0f, 20f), new Vector2(410f, 150f));
+            payButton = UIKit.Button(card.transform, "Pay", "결제하기", 24, UIKit.Hex("#2F7A4A"), out payLabel);
+            UIKit.Place((RectTransform)payButton.transform, new Vector2(-100f, -108f), new Vector2(170f, 50f));
+            cancelButton = UIKit.Button(card.transform, "Cancel", "취소", 24, UIKit.Hex("#7A6A5E"), out cancelLabel);
+            UIKit.Place((RectTransform)cancelButton.transform, new Vector2(100f, -108f), new Vector2(170f, 50f));
             okButton = UIKit.Button(card.transform, "Ok", "확인", 24, UIKit.Hex("#2F7A4A"), out _);
-            UIKit.Place((RectTransform)okButton.transform, new Vector2(0f, -100f), new Vector2(170f, 50f));
-            payButton.onClick.AddListener(() => StartCoroutine(PayRoutine()));
-            cancelButton.onClick.AddListener(() => dialog.SetActive(false));
+            UIKit.Place((RectTransform)okButton.transform, new Vector2(0f, -108f), new Vector2(170f, 50f));
+            payButton.onClick.AddListener(() => { if (!paying) StartCoroutine(PayRoutine()); });
+            cancelButton.onClick.AddListener(OnCancel);
             okButton.onClick.AddListener(() => dialog.SetActive(false));
 
+            Payments.Changed += OnPaymentsChanged;
             screen.SetActive(false);
         }
+
+        // 테스트용: 열린 상점에서 결제 확인 창까지 (실제 결제는 하지 않음)
+        public static void DevAsk(string productId)
+        {
+            if (instance == null) return;
+            foreach (Product p in ShopCatalog.Products)
+                if (p.id == productId) instance.Ask(p);
+        }
+
+        public static void DevPay() { if (instance != null && !instance.paying) instance.StartCoroutine(instance.PayRoutine()); }
     }
 }

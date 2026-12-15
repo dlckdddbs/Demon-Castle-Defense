@@ -48,6 +48,8 @@ namespace DemonCastle
         public Color tint = Color.white;     // 몸 색 (하수인 = 회녹색)
         public Color barColor = new Color(0f, 0f, 0f, 0f);   // 체력바 색 (투명 = 프리팹 그대로)
         public bool isMinion;                // 언데드 하수인: 이 유닛이 죽인 인간은 일어나지 않는다
+        [Tooltip("0보다 크면 내려찍기: 공격 순간 이 반경(칸) 안의 인간 모두에게 피해 (12/16 제물 거대 골렘)")]
+        public float slamRadius;
 
         public bool IsAlive { get; private set; }
         public int Hp { get; private set; }
@@ -72,6 +74,16 @@ namespace DemonCastle
         SpriteRenderer shadow;
         // 길을 거꾸로 걷기 (하수인)
         PathRoute marchRoute;
+        float marchLane;   // 길 가운데에서 옆으로 벗어난 거리 (칸)
+
+        // 길 점 i에서의 옆 방향 (앞뒤 점을 이은 방향의 수직, 길이 1)
+        Vector2 MarchSide(int i)
+        {
+            int last = marchRoute.Count - 1;
+            i = Mathf.Clamp(i, 0, last);
+            Vector2 d = (Vector2)marchRoute.GetPoint(Mathf.Min(i + 1, last)) - (Vector2)marchRoute.GetPoint(Mathf.Max(i - 1, 0));
+            return d.sqrMagnitude < 1e-8f ? Vector2.zero : new Vector2(-d.y, d.x).normalized;
+        }
         int marchNext;
         float marchSpeed;
 
@@ -92,6 +104,7 @@ namespace DemonCastle
         void OnAnimEvent(SpriteAnimData clip)
         {
             if (clip != attack || !IsAlive) return;
+            if (slamRadius > 0f) { Slam(); return; }
             HumanUnit target = punchTarget != null && punchTarget.IsAlive ? punchTarget : blocked.Find(h => h != null && h.IsAlive && h.InPlace);
             if (target != null) HitHuman(target);
         }
@@ -103,6 +116,24 @@ namespace DemonCastle
             target.TakeDamage(damage);
         }
 
+        // 두 주먹으로 땅을 찍는다: 주먹이 닿는 곳(골렘 발 앞) 둘레의 인간 모두에게 피해 + 흙먼지·돌 조각·퍼지는 고리
+        void Slam()
+        {
+            StageManager stage = StageManager.Instance;
+            if (stage == null) return;
+            Vector3 at = transform.position;
+            Fx.Dust(at, slamRadius * 0.8f, Fx.Dirt, 10, 0.6f);
+            Fx.Debris(at + Vector3.up * 0.1f, Fx.StoneChip, Fx.Dirt, 6, 1.5f);
+            TowerFx.Ring(at, slamRadius, new Color(0.85f, 0.75f, 0.55f, 0.7f), 0.4f, -3, 0.5f);   // 땅 충격파: 몸 위에 그리면 몸 전체가 뿌옇게 보였다 (12/16 사진)
+            float r = slamRadius + 0.12f;
+            foreach (HumanUnit h in new List<HumanUnit>(stage.Humans))
+            {
+                if (h == null || !h.IsAlive) continue;
+                if (((Vector2)(h.transform.position - at)).sqrMagnitude > r * r) continue;
+                HitHuman(h);
+            }
+        }
+
         void OnAnimFinished(SpriteAnimData clip)
         {
             if (clip != attack) return;
@@ -110,7 +141,40 @@ namespace DemonCastle
             body.Play(idle, true);
         }
 
-        public void Init(IBlockerOwner by)
+        // ---------- 정한 자리까지 걸어간다 (12/16 제물 거대 골렘: 제단 자리에서 솟아 길 위 방어 지점으로) ----------
+        Vector2 walkGoal;
+        float walkSpeed;
+        bool walking;
+        public bool Walking => walking;
+
+        public void WalkTo(Vector2 goal, float speed)
+        {
+            walkGoal = goal;
+            walkSpeed = speed;
+            walking = true;
+        }
+
+        void StopWalk()
+        {
+            if (!walking) return;
+            walking = false;
+            if (!punching && idle != null) body.Play(idle, true);
+        }
+
+        void WalkStep()
+        {
+            Vector3 before = transform.position;
+            transform.position = Vector3.MoveTowards(before, new Vector3(walkGoal.x, walkGoal.y, before.z), walkSpeed * Time.deltaTime);
+            float dx = transform.position.x - before.x;
+            if (Mathf.Abs(dx) > 0.0005f) body.Renderer.flipX = dx < 0f;
+            if (walk != null && body.Current != walk) body.Play(walk, true);
+            if (((Vector2)transform.position - walkGoal).sqrMagnitude < 0.0004f) StopWalk();
+        }
+
+        public void Init(IBlockerOwner by) => Init(by, true);
+
+        // appear = false: 소환 그림(제물 소환)이 이미 솟아오르는 모습을 보여 줬을 때는 코드로 다시 솟지 않는다
+        public void Init(IBlockerOwner by, bool appear)
         {
             owner = by;
             ReadStats(true);
@@ -123,7 +187,7 @@ namespace DemonCastle
             shadow = FxSprites.AddShadow(transform, shadowSize, 0.4f);
             SetupHpBar();
             UpdateHpBar();
-            StartCoroutine(Appear());
+            if (appear) StartCoroutine(Appear());
             WaveScope.Add(this);
         }
 
@@ -147,6 +211,10 @@ namespace DemonCastle
             marchRoute = route;
             marchNext = Mathf.Clamp(nextIndex - 1, 0, route.Count - 1);
             marchSpeed = speed;
+            // 12/15 일어난 자리의 좌우 위치를 지키며 걷는다 (길 가운데 점으로 비스듬히 모여들지 않게)
+            Vector2 side = MarchSide(marchNext);
+            Vector2 centre = route.GetPoint(marchNext);
+            marchLane = side.sqrMagnitude > 0f ? Mathf.Clamp(Vector2.Dot((Vector2)transform.position - centre, side), -0.4f, 0.4f) : 0f;
         }
 
         void StopMarch()
@@ -263,6 +331,7 @@ namespace DemonCastle
         {
             if (!CanBlock || blocked.Contains(human)) return false;
             StopMarch();   // 걷던 하수인은 그 자리에 서서 막는다
+            StopWalk();    // 방어 지점으로 걷던 거대 골렘도 그 자리에서 막는다
             spots[human] = PickSpot(human);
             blocked.Add(human);
             return true;
@@ -324,6 +393,7 @@ namespace DemonCastle
             if (blocked.Count == 0)
             {
                 if (marchRoute != null) March(stage);
+                else if (walking) WalkStep();
                 return;
             }
 
@@ -358,7 +428,7 @@ namespace DemonCastle
                     return;
                 }
             }
-            Vector3 target = marchRoute.GetPoint(marchNext);
+            Vector3 target = marchRoute.GetPoint(marchNext) + (Vector3)(MarchSide(marchNext) * marchLane);
             Vector3 before = transform.position;
             transform.position = Vector3.MoveTowards(before, new Vector3(target.x, target.y, before.z), marchSpeed * Time.deltaTime);
             float dx = transform.position.x - before.x;
@@ -408,6 +478,7 @@ namespace DemonCastle
         {
             IsAlive = false;
             marchRoute = null;
+            walking = false;
             foreach (HumanUnit h in blocked)
                 if (h != null) h.ReleaseBlock(this);
             blocked.Clear();

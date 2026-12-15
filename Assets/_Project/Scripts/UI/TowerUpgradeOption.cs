@@ -26,11 +26,12 @@ namespace DemonCastle
             if (lettered)
             {
                 EnsureBadge();
-                // 잠긴 갈래(봉인된 장비 개조)는 글자 위에 "잠김"을 작게 얹는다 (Jua 폰트에 자물쇠 그림 글자가 없다)
-                badge.text = locked ? "<size=15><color=#C4BAD6>잠김</color></size>\n" + letter : letter;
-                badge.lineSpacing = locked ? -18f : 0f;
+                // 잠긴 갈래(봉인된 장비 개조): 예전엔 글자 위에 "잠김"을 얹었는데 동그라미 테두리에 반쯤 가려져서 뺐다.
+                //   아래 값 칸의 "봉인 0/10"과 회색 글자로 잠김을 알린다 (12/15)
+                badge.text = letter;
+                badge.lineSpacing = 0f;
                 badge.fontSize = letterSize;
-                badge.color = available ? accent : new Color32(210, 168, 164, 160);
+                badge.color = locked ? new Color32(150, 140, 168, 200) : available ? accent : new Color32(210, 168, 164, 160);
             }
             if (badge) badge.gameObject.SetActive(lettered);
         }
@@ -48,7 +49,7 @@ namespace DemonCastle
             rt.anchorMax = iconRect.anchorMax;
             rt.pivot = iconRect.pivot;
             rt.anchoredPosition = iconRect.anchoredPosition;
-            rt.sizeDelta = iconRect.sizeDelta;
+            rt.sizeDelta = Vector2.Max(iconRect.sizeDelta, new Vector2(56f, 50f));   // 34pt 글자 한 줄이 들어가게 (가운데 맞춤이라 위치는 그대로)
             var text = go.AddComponent<TextMeshProUGUI>();
             text.font = cost.font;
             text.fontSize = 34f;

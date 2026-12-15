@@ -15,3 +15,4 @@ MonoBehaviour:
   id: sword
   displayName: "\uAC80"
   placeholderColor: {r: 0.78, g: 0.8, b: 0.86, a: 1}
+  icon: {fileID: 21300000, guid: f4defdbf8a4cb4347aeb64473f81e530, type: 3}

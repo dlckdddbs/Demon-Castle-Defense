@@ -15,3 +15,4 @@ MonoBehaviour:
   id: gun
   displayName: "\uCD1D"
   placeholderColor: {r: 0.35686275, g: 0.35686275, b: 0.35686275, a: 1}
+  icon: {fileID: 21300000, guid: 482c3cc51110fc04d9c4dc044b1f20ae, type: 3}

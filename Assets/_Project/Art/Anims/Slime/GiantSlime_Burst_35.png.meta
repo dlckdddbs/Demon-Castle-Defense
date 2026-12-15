@@ -1,0 +1,767 @@
+fileFormatVersion: 2
+guid: c0c4b50f8dff566448adc00bb0255cb9
+TextureImporter:
+  internalIDToNameTable:
+  - first:
+      213: 2604264207749802959
+    second: GiantSlime_Burst_35_0
+  - first:
+      213: -1567218914093347792
+    second: GiantSlime_Burst_35_1
+  - first:
+      213: -8199680141548187376
+    second: GiantSlime_Burst_35_2
+  - first:
+      213: -5333359224473664551
+    second: GiantSlime_Burst_35_3
+  - first:
+      213: -8525289957021582317
+    second: GiantSlime_Burst_35_4
+  - first:
+      213: -3177088753039196168
+    second: GiantSlime_Burst_35_5
+  - first:
+      213: -2882712558600967611
+    second: GiantSlime_Burst_35_6
+  - first:
+      213: 1706197324180551251
+    second: GiantSlime_Burst_35_7
+  - first:
+      213: 1406911729342948134
+    second: GiantSlime_Burst_35_8
+  - first:
+      213: -3459998287815953789
+    second: GiantSlime_Burst_35_9
+  - first:
+      213: 526698379950113291
+    second: GiantSlime_Burst_35_10
+  - first:
+      213: -7279490969849795197
+    second: GiantSlime_Burst_35_11
+  - first:
+      213: -1781763553939401913
+    second: GiantSlime_Burst_35_12
+  - first:
+      213: 6493044552374069275
+    second: GiantSlime_Burst_35_13
+  - first:
+      213: 4535322404639899133
+    second: GiantSlime_Burst_35_14
+  - first:
+      213: -6628614756492812026
+    second: GiantSlime_Burst_35_15
+  - first:
+      213: 8706661407900988269
+    second: GiantSlime_Burst_35_16
+  - first:
+      213: -4830428074359779290
+    second: GiantSlime_Burst_35_17
+  - first:
+      213: -1695511179428437250
+    second: GiantSlime_Burst_35_18
+  - first:
+      213: -9154211000663931977
+    second: GiantSlime_Burst_35_19
+  - first:
+      213: 6396162110751982076
+    second: GiantSlime_Burst_35_20
+  - first:
+      213: 6087765332045540096
+    second: GiantSlime_Burst_35_21
+  - first:
+      213: 696420310500110881
+    second: GiantSlime_Burst_35_22
+  - first:
+      213: -8450697641096123306
+    second: GiantSlime_Burst_35_23
+  externalObjects: {}
+  serializedVersion: 13
+  mipmaps:
+    mipMapMode: 0
+    enableMipMap: 0
+    sRGBTexture: 1
+    linearTexture: 0
+    fadeOut: 0
+    borderMipMap: 0
+    mipMapsPreserveCoverage: 0
+    alphaTestReferenceValue: 0.5
+    mipMapFadeDistanceStart: 1
+    mipMapFadeDistanceEnd: 3
+  bumpmap:
+    convertToNormalMap: 0
+    externalNormalMap: 0
+    heightScale: 0.25
+    normalMapFilter: 0
+    flipGreenChannel: 0
+  isReadable: 0
+  streamingMipmaps: 0
+  streamingMipmapsPriority: 0
+  vTOnly: 0
+  ignoreMipmapLimit: 0
+  grayScaleToAlpha: 0
+  generateCubemap: 6
+  cubemapConvolution: 0
+  seamlessCubemap: 0
+  textureFormat: 1
+  maxTextureSize: 2048
+  textureSettings:
+    serializedVersion: 2
+    filterMode: 1
+    aniso: 1
+    mipBias: 0
+    wrapU: 1
+    wrapV: 1
+    wrapW: 1
+  nPOTScale: 0
+  lightmap: 0
+  compressionQuality: 50
+  spriteMode: 1
+  spriteExtrude: 1
+  spriteMeshType: 1
+  alignment: 9
+  spritePivot: {x: 0.497, y: 0.246}
+  spritePixelsToUnits: 128
+  spriteBorder: {x: 0, y: 0, z: 0, w: 0}
+  spriteGenerateFallbackPhysicsShape: 1
+  alphaUsage: 1
+  alphaIsTransparency: 1
+  spriteTessellationDetail: -1
+  textureType: 8
+  textureShape: 1
+  singleChannelComponent: 0
+  flipbookRows: 1
+  flipbookColumns: 1
+  maxTextureSizeSet: 0
+  compressionQualitySet: 0
+  textureFormatSet: 0
+  ignorePngGamma: 0
+  applyGammaDecoding: 0
+  swizzle: 50462976
+  cookieLightType: 0
+  platformSettings:
+  - serializedVersion: 4
+    buildTarget: DefaultTexturePlatform
+    maxTextureSize: 512
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 0
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  - serializedVersion: 4
+    buildTarget: Standalone
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  - serializedVersion: 4
+    buildTarget: Android
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  - serializedVersion: 4
+    buildTarget: WebGL
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  spriteSheet:
+    serializedVersion: 2
+    sprites:
+    - serializedVersion: 2
+      name: GiantSlime_Burst_35_0
+      rect:
+        serializedVersion: 2
+        x: 40
+        y: 156
+        width: 13
+        height: 12
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: fcbe03cbf74342420800000000000000
+      internalID: 2604264207749802959
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: GiantSlime_Burst_35_1
+      rect:
+        serializedVersion: 2
+        x: 55
+        y: 153
+        width: 6
+        height: 6
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 03c413c73be104ae0800000000000000
+      internalID: -1567218914093347792
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: GiantSlime_Burst_35_2
+      rect:
+        serializedVersion: 2
+        x: 60
+        y: 0
+        width: 249
+        height: 192
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 0111233ea52e43e80800000000000000
+      internalID: -8199680141548187376
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: GiantSlime_Burst_35_3
+      rect:
+        serializedVersion: 2
+        x: 36
+        y: 142
+        width: 7
+        height: 8
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 9d3c1bdea0a1cf5b0800000000000000
+      internalID: -5333359224473664551
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: GiantSlime_Burst_35_4
+      rect:
+        serializedVersion: 2
+        x: 49
+        y: 137
+        width: 8
+        height: 8
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 31cf588f3f510b980800000000000000
+      internalID: -8525289957021582317
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: GiantSlime_Burst_35_5
+      rect:
+        serializedVersion: 2
+        x: 328
+        y: 137
+        width: 10
+        height: 10
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 8ffb53fac96b8e3d0800000000000000
+      internalID: -3177088753039196168
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: GiantSlime_Burst_35_6
+      rect:
+        serializedVersion: 2
+        x: 6
+        y: 131
+        width: 8
+        height: 6
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 54a2803833c8ef7d0800000000000000
+      internalID: -2882712558600967611
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: GiantSlime_Burst_35_7
+      rect:
+        serializedVersion: 2
+        x: 25
+        y: 126
+        width: 9
+        height: 7
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 356f0803d61ada710800000000000000
+      internalID: 1706197324180551251
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: GiantSlime_Burst_35_8
+      rect:
+        serializedVersion: 2
+        x: 13
+        y: 113
+        width: 18
+        height: 10
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 62321d183ca568310800000000000000
+      internalID: 1406911729342948134
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: GiantSlime_Burst_35_9
+      rect:
+        serializedVersion: 2
+        x: 47
+        y: 109
+        width: 6
+        height: 6
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 382354b93ed9bffc0800000000000000
+      internalID: -3459998287815953789
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: GiantSlime_Burst_35_10
+      rect:
+        serializedVersion: 2
+        x: 276
+        y: 104
+        width: 48
+        height: 25
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: b0243b0d2653f4700800000000000000
+      internalID: 526698379950113291
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: GiantSlime_Burst_35_11
+      rect:
+        serializedVersion: 2
+        x: 54
+        y: 96
+        width: 7
+        height: 8
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 38d6074088d0afa90800000000000000
+      internalID: -7279490969849795197
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: GiantSlime_Burst_35_12
+      rect:
+        serializedVersion: 2
+        x: 310
+        y: 86
+        width: 13
+        height: 13
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 74354b5ec77e547e0800000000000000
+      internalID: -1781763553939401913
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: GiantSlime_Burst_35_13
+      rect:
+        serializedVersion: 2
+        x: 339
+        y: 79
+        width: 20
+        height: 18
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: b18aa076e9deb1a50800000000000000
+      internalID: 6493044552374069275
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: GiantSlime_Burst_35_14
+      rect:
+        serializedVersion: 2
+        x: 50
+        y: 78
+        width: 12
+        height: 12
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: dfd7e66a2b3b0fe30800000000000000
+      internalID: 4535322404639899133
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: GiantSlime_Burst_35_15
+      rect:
+        serializedVersion: 2
+        x: 61
+        y: 87
+        width: 8
+        height: 7
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 6016556bffd6204a0800000000000000
+      internalID: -6628614756492812026
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: GiantSlime_Burst_35_16
+      rect:
+        serializedVersion: 2
+        x: 33
+        y: 73
+        width: 9
+        height: 8
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: d637a8dab6644d870800000000000000
+      internalID: 8706661407900988269
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: GiantSlime_Burst_35_17
+      rect:
+        serializedVersion: 2
+        x: 289
+        y: 66
+        width: 8
+        height: 8
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 62016b2524fd6fcb0800000000000000
+      internalID: -4830428074359779290
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: GiantSlime_Burst_35_18
+      rect:
+        serializedVersion: 2
+        x: 9
+        y: 52
+        width: 12
+        height: 12
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: ef2e675c0955878e0800000000000000
+      internalID: -1695511179428437250
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: GiantSlime_Burst_35_19
+      rect:
+        serializedVersion: 2
+        x: 278
+        y: 50
+        width: 34
+        height: 19
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 7b304729895b5f080800000000000000
+      internalID: -9154211000663931977
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: GiantSlime_Burst_35_20
+      rect:
+        serializedVersion: 2
+        x: 313
+        y: 53
+        width: 8
+        height: 7
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: cf14f292d8bb3c850800000000000000
+      internalID: 6396162110751982076
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: GiantSlime_Burst_35_21
+      rect:
+        serializedVersion: 2
+        x: 42
+        y: 20
+        width: 43
+        height: 26
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 00b238ca0561c7450800000000000000
+      internalID: 6087765332045540096
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: GiantSlime_Burst_35_22
+      rect:
+        serializedVersion: 2
+        x: 325
+        y: 36
+        width: 7
+        height: 7
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 122f9b5259e2aa900800000000000000
+      internalID: 696420310500110881
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: GiantSlime_Burst_35_23
+      rect:
+        serializedVersion: 2
+        x: 295
+        y: 22
+        width: 9
+        height: 9
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 65ceb36e44719ba80800000000000000
+      internalID: -8450697641096123306
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    outline: []
+    customData: 
+    physicsShape: []
+    bones: []
+    spriteID: 5e97eb03825dee720800000000000000
+    internalID: 0
+    vertices: []
+    indices: 
+    edges: []
+    weights: []
+    secondaryTextures: []
+    spriteCustomMetadata:
+      entries: []
+    nameFileIdTable:
+      GiantSlime_Burst_35_0: 2604264207749802959
+      GiantSlime_Burst_35_1: -1567218914093347792
+      GiantSlime_Burst_35_10: 526698379950113291
+      GiantSlime_Burst_35_11: -7279490969849795197
+      GiantSlime_Burst_35_12: -1781763553939401913
+      GiantSlime_Burst_35_13: 6493044552374069275
+      GiantSlime_Burst_35_14: 4535322404639899133
+      GiantSlime_Burst_35_15: -6628614756492812026
+      GiantSlime_Burst_35_16: 8706661407900988269
+      GiantSlime_Burst_35_17: -4830428074359779290
+      GiantSlime_Burst_35_18: -1695511179428437250
+      GiantSlime_Burst_35_19: -9154211000663931977
+      GiantSlime_Burst_35_2: -8199680141548187376
+      GiantSlime_Burst_35_20: 6396162110751982076
+      GiantSlime_Burst_35_21: 6087765332045540096
+      GiantSlime_Burst_35_22: 696420310500110881
+      GiantSlime_Burst_35_23: -8450697641096123306
+      GiantSlime_Burst_35_3: -5333359224473664551
+      GiantSlime_Burst_35_4: -8525289957021582317
+      GiantSlime_Burst_35_5: -3177088753039196168
+      GiantSlime_Burst_35_6: -2882712558600967611
+      GiantSlime_Burst_35_7: 1706197324180551251
+      GiantSlime_Burst_35_8: 1406911729342948134
+      GiantSlime_Burst_35_9: -3459998287815953789
+  mipmapLimitGroupName: 
+  pSDRemoveMatte: 0
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 

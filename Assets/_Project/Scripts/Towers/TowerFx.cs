@@ -13,11 +13,12 @@ namespace DemonCastle
         Vector3 fromScale, toScale;
         Color color;
 
-        public static void Ring(Vector3 at, float radius, Color color, float duration = 0.35f, int order = 44)
+        // flatY < 1 = 땅에 납작하게 깔린 충격파 (12/16 거대 골렘·거대 슬라임: order를 낮춰 유닛 밑에, 위아래로 반)
+        public static void Ring(Vector3 at, float radius, Color color, float duration = 0.35f, int order = 44, float flatY = 1f)
         {
             TowerFx fx = Make("FxRing", FxSprites.Glow, at, color, order);
-            fx.fromScale = Vector3.one * radius * 0.8f;
-            fx.toScale = Vector3.one * radius * 2f;
+            fx.fromScale = new Vector3(1f, flatY, 1f) * radius * 0.8f;
+            fx.toScale = new Vector3(1f, flatY, 1f) * radius * 2f;
             fx.Begin(duration);
         }
 
@@ -32,15 +33,24 @@ namespace DemonCastle
             fx.Begin(duration);
         }
 
-        // 번개: 꺾인 선 3토막
+        // 번개 (12/15): 지그재그 4토막을 두 겹으로 (바깥 = 색, 안 = 거의 흰 심지). 끝에 작은 불똥
+        static readonly Vector3[] boltPoints = new Vector3[5];
         public static void Bolt(Vector3 from, Vector3 to, Color color)
         {
             Vector3 d = to - from;
-            Vector3 n = new Vector3(-d.y, d.x, 0f).normalized * Mathf.Min(0.18f, d.magnitude * 0.15f);
-            Vector3 a = from + d * 0.33f + n, b = from + d * 0.66f - n;
-            Line(from, a, color, 0.07f, 0.2f);
-            Line(a, b, color, 0.07f, 0.2f);
-            Line(b, to, color, 0.07f, 0.2f);
+            d.z = 0f;
+            Vector3 n = new Vector3(-d.y, d.x, 0f).normalized * Mathf.Min(0.2f, d.magnitude * 0.16f);
+            boltPoints[0] = from;
+            boltPoints[4] = to;
+            for (int i = 1; i < 4; i++)
+                boltPoints[i] = from + d * (i / 4f) + n * ((i % 2 == 0 ? -1f : 1f) * UnityEngine.Random.Range(0.6f, 1.2f));
+            Color core = Color.Lerp(color, Color.white, 0.75f);
+            for (int i = 0; i < 4; i++)
+            {
+                Line(boltPoints[i], boltPoints[i + 1], color, 0.11f, 0.24f);
+                Line(boltPoints[i], boltPoints[i + 1], core, 0.04f, 0.2f);
+            }
+            Fx.Sparkles(to, color, 4, 1.2f, 0.16f);
         }
 
         // 꺼 둔 효과를 돌려 쓴다 (12/14 풀링, 씬이 바뀌면 사라진 것은 건너뛴다)
@@ -101,6 +111,44 @@ namespace DemonCastle
         bool arc;
         Vector3 start, end;
         float time, duration, height, spin;
+        // 꼬리 (12/15): 지나간 자리에 작은 빛 알갱이를 떨어뜨린다 (마법탄, 유령불)
+        Sprite trailSprite;
+        Color trailColor;
+        float trailSize, trailEvery, trailLife, trailTimer;
+        bool faceForward;   // 12/16 마법탄 그림(공이 오른쪽): 나는 방향을 본다
+        bool tailBack;   // 12/15 불꽃 그림(기준점 = 아래 끝): 나는 방향 반대로 꼬리가 눕는다 (유령불)
+
+        public TowerShot TailBack() { tailBack = true; return this; }
+        public TowerShot FaceForward()
+        {
+            faceForward = true;
+            if (target != null)   // 첫 프레임부터 과녁 쪽을 보게
+            {
+                Vector3 d = target.AimPoint - transform.position;
+                if (d.sqrMagnitude > 0.0001f) transform.rotation = Quaternion.Euler(0f, 0f, Mathf.Atan2(d.y, d.x) * Mathf.Rad2Deg);
+            }
+            return this;
+        }
+
+        public TowerShot Trail(Sprite sprite, Color color, float size, float every = 0.03f, float life = 0.22f)
+        {
+            trailSprite = sprite;
+            trailColor = color;
+            trailSize = size;
+            trailEvery = Mathf.Max(0.01f, every);
+            trailLife = life;
+            trailTimer = 0f;
+            return this;
+        }
+
+        void DropTrail()
+        {
+            if (trailSprite == null) return;
+            trailTimer -= Time.deltaTime;
+            if (trailTimer > 0f) return;
+            trailTimer = trailEvery;
+            FxBit.Spawn(trailSprite, transform.position, trailColor, trailSize, trailLife, 46).Grow(trailSize * 0.2f);
+        }
 
         public static TowerShot Homing(Vector3 from, HumanUnit target, Sprite sprite, Color color, float size, float speed, Action<HumanUnit, Vector3> onHit)
         {
@@ -142,6 +190,9 @@ namespace DemonCastle
             s.arc = false;
             s.time = 0f;
             s.onHit = null;
+            s.trailSprite = null;
+            s.tailBack = false;
+            s.faceForward = false;
             s.gameObject.SetActive(true);
             s.sr.sprite = sprite;
             s.sr.color = color;
@@ -152,6 +203,7 @@ namespace DemonCastle
         void Update()
         {
             if (StageManager.Instance == null || StageManager.Instance.IsOver) { Done(); return; }
+            DropTrail();
             if (arc)
             {
                 time += Time.deltaTime;
@@ -177,7 +229,11 @@ namespace DemonCastle
                 Done();
                 return;
             }
-            transform.position += to.normalized * step;
+            Vector3 dir = to.normalized;
+            transform.position += dir * step;
+            // 그림 위쪽(불꽃 끝)이 나는 방향 반대를 보게: 위(0,1)를 각도 a만큼 돌리면 (-sin a, cos a) = -dir
+            if (tailBack) transform.rotation = Quaternion.Euler(0f, 0f, Mathf.Atan2(dir.x, -dir.y) * Mathf.Rad2Deg);
+            if (faceForward) transform.rotation = Quaternion.Euler(0f, 0f, Mathf.Atan2(dir.y, dir.x) * Mathf.Rad2Deg);
         }
 
         void Done()

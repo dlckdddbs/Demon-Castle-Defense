@@ -30,7 +30,10 @@ namespace DemonCastle
         TextMeshProUGUI goldPrice, deckPrice;
         readonly List<Row> rows = new List<Row>();
         Transform list;
-        string pending;   // 결제 대기 중인 계약 id
+        string pending;   // 결제 창에 띄운 계약 id
+        Product pendingProduct;
+        bool paying, afterFail;
+        TextMeshProUGUI payLabel, cancelLabel;
 
         public static void Open(IList<TowerData> roster)
         {
@@ -49,7 +52,9 @@ namespace DemonCastle
         public static bool DevResearch(TowerData t) => instance != null && instance.TryResearch(t);
         public static int RowCount => instance != null ? instance.rows.Count : 0;
 
-        void OnDestroy() { if (instance == this) instance = null; }
+        void OnDestroy() { Payments.Changed -= OnPaymentsChanged; if (instance == this) instance = null; }
+
+        void OnPaymentsChanged() { if (screen != null && screen.activeSelf) Refresh(); }   // 대기 결제가 끝나면 스스로 갱신
 
         void Show(IList<TowerData> roster)
         {
@@ -92,31 +97,54 @@ namespace DemonCastle
                 int need = ResearchRules.NextCost(p, r.tower);
                 r.cost.text = max ? "<color=#8F86A0>완료</color>"
                     : r.tower.modEquipment.displayName + " " + (have >= need ? "<color=#9BE09B>" : "<color=#FF8A7A>") + have + "</color>/" + need;
-                r.button.interactable = ResearchRules.CanResearch(p, r.tower);
+                UIKit.SetAffordable(r.button, ResearchRules.CanResearch(p, r.tower));
             }
 
             int gold = ResearchRules.Level(p, ResearchRules.GoldContract);
             goldInfo.text = "시작 골드 +" + ResearchRules.GoldBonus[gold] + "\n<size=78%><color=#B8AFC4>" + gold + " / 3단계, 모든 스테이지" + (gold < 3 ? ". 다음 +" + ResearchRules.GoldBonus[gold + 1] : "") + "</color></size>";
-            goldButton.interactable = gold < 3;
-            goldPrice.text = gold < 3 ? ResearchRules.GoldPriceWon[gold].ToString("N0") + "원" : "완료";
+            bool goldWait = Payments.IsPending(ContractProduct(ResearchRules.GoldContract, p).id);
+            UIKit.SetAffordable(goldButton, gold < 3 && !goldWait && Payments.Loaded);
+            goldPrice.text = gold >= 3 ? "완료" : goldWait ? "대기 중" : ResearchRules.GoldPriceWon[gold].ToString("N0") + "원";
             bool deck = ResearchRules.Level(p, ResearchRules.DeckContract) > 0;
+            bool deckWait = Payments.IsPending(ContractProduct(ResearchRules.DeckContract, p).id);
             deckInfo.text = "덱 바꾸기 +1번\n<size=78%><color=#B8AFC4>판마다 " + StageManager.DeckChangesPerRun + "번에서 " + (StageManager.DeckChangesPerRun + 1) + "번으로" + (deck ? " (계약함)" : "") + "</color></size>";
-            deckButton.interactable = !deck;
-            deckPrice.text = deck ? "완료" : ResearchRules.DeckPriceWon.ToString("N0") + "원";
+            UIKit.SetAffordable(deckButton, !deck && !deckWait && Payments.Loaded);
+            deckPrice.text = deck ? "완료" : deckWait ? "대기 중" : ResearchRules.DeckPriceWon.ToString("N0") + "원";
         }
 
-        // ---------- 마왕의 계약 (테스트 결제) ----------
+        // ---------- 마왕의 계약 (테스트 결제, 13강 결제 흐름은 Payments) ----------
+
+        // 계약 한 단계 = 한 번 사면 끝인 상품 (contract_gold_1, contract_gold_2, ..., contract_deck_1)
+        static Product ContractProduct(string contract, PlayerProfile p)
+        {
+            int next = ResearchRules.Level(p, contract) + 1;
+            bool goldContract = contract == ResearchRules.GoldContract;
+            return new Product
+            {
+                id = contract + "_" + next,
+                name = goldContract ? "마왕의 계약: 시작 골드 +" + ResearchRules.GoldBonus[Mathf.Clamp(next, 0, 3)] : "마왕의 계약: 덱 바꾸기 +1번",
+                priceWon = PriceOf(contract, p),
+                consumable = false,
+            };
+        }
 
         void Ask(string contract)
         {
+            if (paying) return;
             PlayerProfile p = SaveService.Profile;
             pending = contract;
-            int price = PriceOf(contract, p);
-            string name = contract == ResearchRules.GoldContract
-                ? "마왕의 계약: 시작 골드 +" + ResearchRules.GoldBonus[ResearchRules.Level(p, contract) + 1]
-                : "마왕의 계약: 덱 바꾸기 +1번";
+            pendingProduct = ContractProduct(contract, p);
+            if (Payments.IsPending(pendingProduct.id)) return;
+            afterFail = false;
             dialog.SetActive(true);
-            dialogText.text = name + "\n" + price.ToString("N0") + "원\n\n<size=18><color=#9A8F86>실제 돈이 나가지 않는 테스트 결제입니다</color></size>";
+            dialogText.text = pendingProduct.name + "\n" + pendingProduct.priceWon.ToString("N0") + "원\n\n<size=18><color=#9A8F86>실제 돈이 나가지 않는 테스트 결제입니다</color></size>";
+            ShowChoice("결제", "취소");
+        }
+
+        void ShowChoice(string pay, string cancel)
+        {
+            payLabel.text = pay;
+            cancelLabel.text = cancel;
             payButton.gameObject.SetActive(true);
             cancelButton.gameObject.SetActive(true);
             okButton.gameObject.SetActive(false);
@@ -128,16 +156,45 @@ namespace DemonCastle
 
         IEnumerator PayRoutine()
         {
+            paying = true;
             payButton.gameObject.SetActive(false);
             cancelButton.gameObject.SetActive(false);
+            okButton.gameObject.SetActive(false);
             dialogText.text = "결제 중...";
-            yield return new WaitForSecondsRealtime(1f);
-            Grant(pending);
-            dialogText.text = "계약 완료!";
-            okButton.gameObject.SetActive(true);
+            string contract = pending;
+            Product product = pendingProduct;
+            int target = ResearchRules.Level(SaveService.Profile, contract) + 1;
+            PurchaseState state = PurchaseState.Failed;
+            yield return Payments.Buy(product, s => state = s, () => ApplyContract(contract, target, product.priceWon));
+            paying = false;
+            afterFail = false;
+            switch (state)
+            {
+                case PurchaseState.Success: dialogText.text = "계약 완료!\n<size=20><color=#B8AFC4>" + product.name + "</color></size>"; break;
+                case PurchaseState.Pending: dialogText.text = "결제 대기 중\n<size=20><color=#B8AFC4>승인을 기다리는 중입니다. 잠시 뒤 자동으로 완료됩니다</color></size>"; break;
+                case PurchaseState.AlreadyOwned: dialogText.text = "이미 맺은 계약입니다"; break;
+                default:
+                    afterFail = true;
+                    dialogText.text = "결제 실패\n<size=20><color=#B8AFC4>결제가 승인되지 않았습니다 (돈은 나가지 않음). 다시 시도해 주세요</color></size>";
+                    ShowChoice("다시 시도", "닫기");
+                    break;
+            }
+            if (!afterFail) okButton.gameObject.SetActive(true);
+            Refresh();
         }
 
-        // 지급: 계약 단계를 올리고 구매 기록을 남긴 뒤 저장 (마석 상점 Grant와 같은 모양)
+        // 결제가 끝나 지급할 때 (대기 결제는 몇 초 뒤). 저장과 구매 기록은 Payments가 한다
+        static void ApplyContract(string contract, int level, int price)
+        {
+            PlayerProfile p = SaveService.Profile;
+            if (ResearchRules.Level(p, contract) >= level) return;
+            ResearchRules.SetLevel(p, contract, level);
+            GameEvents.Track(GameEvents.Contract, "contract=" + contract + " level=" + level + " price=" + price);
+            if (instance != null) instance.Refresh();
+            Changed?.Invoke();
+        }
+
+        // 테스트용 바로 지급 (결제 없이): 계약 단계를 올리고 구매 기록을 남긴 뒤 저장
         public static void Grant(string contract)
         {
             PlayerProfile p = SaveService.Profile;
@@ -158,11 +215,11 @@ namespace DemonCastle
         void Build()
         {
             Canvas canvas = UIKit.Overlay(transform, "ResearchCanvas", 800);
-            Image dim = UIKit.Panel(canvas.transform, "Research", new Color(0f, 0f, 0f, 0.6f));
+            Image dim = UIKit.Panel(canvas.transform, "Research", new Color(0f, 0f, 0f, 0.8f));   // 12/15 Linear 색 공간이라 0.6은 거의 안 어두웠다
             UIKit.Stretch(dim.rectTransform);
             screen = dim.gameObject;
 
-            Image box = UIKit.Panel(dim.transform, "Box", new Color(0.08f, 0.06f, 0.11f, 0.98f));
+            Image box = UIKit.Panel(dim.transform, "Box", new Color(0.08f, 0.06f, 0.11f, 1f));   // 12/15 불투명 (UIKit.MakeOpaque 참고)
             UIKit.Place(box.rectTransform, Vector2.zero, new Vector2(1200f, 640f));
             var title = UIKit.Label(box.transform, "Title", "마왕 연구", 30, UIKit.Hex("#FFD166"), TextAlignmentOptions.MidlineLeft);
             UIKit.Place(title.rectTransform, new Vector2(-440f, 290f), new Vector2(300f, 44f));
@@ -183,7 +240,8 @@ namespace DemonCastle
             UIKit.Place(right.rectTransform, new Vector2(395f, -24f), new Vector2(370f, 560f));
             var rh = UIKit.Label(right.transform, "Header", "마왕의 계약", 22, UIKit.Hex("#FF9E8C"), TextAlignmentOptions.MidlineLeft);
             UIKit.Place(rh.rectTransform, new Vector2(0f, 254f), new Vector2(330f, 36f));
-            var note = UIKit.Label(right.transform, "Note", "결제 상품. 지금은 테스트 결제라 실제 돈이 나가지 않는다", 15, UIKit.Hex("#9A8F86"), TextAlignmentOptions.TopLeft);
+            // 12/16 점검: "지금은 테스트 결제라..."는 개발용 문구로 보였다 → 손님용 문구. 테스트 결제 안내는 결제 확인 창에 그대로 있다
+            var note = UIKit.Label(right.transform, "Note", "한 번 계약하면 모든 판에 계속 적용된다", 15, UIKit.Hex("#9A8F86"), TextAlignmentOptions.TopLeft);
             note.textWrappingMode = TextWrappingModes.Normal;
             UIKit.Place(note.rectTransform, new Vector2(0f, 214f), new Vector2(330f, 40f));
             goldButton = ContractCard(right.transform, "GoldContract", 120f, out goldInfo, out goldPrice);
@@ -192,23 +250,24 @@ namespace DemonCastle
             deckButton.onClick.AddListener(() => Ask(ResearchRules.DeckContract));
 
             // 결제 확인 창
-            Image dlgDim = UIKit.Panel(dim.transform, "Dialog", new Color(0f, 0f, 0f, 0.55f));
+            Image dlgDim = UIKit.Panel(dim.transform, "Dialog", new Color(0f, 0f, 0f, 0.75f));
             UIKit.Stretch(dlgDim.rectTransform);
             dialog = dlgDim.gameObject;
             Image dlg = UIKit.Panel(dlgDim.transform, "Box", UIKit.Hex("#2A1E1E"));
             UIKit.Place(dlg.rectTransform, Vector2.zero, new Vector2(460f, 280f));
             dialogText = UIKit.Label(dlg.transform, "Text", "", 26, Color.white);
             UIKit.Place(dialogText.rectTransform, new Vector2(0f, 40f), new Vector2(420f, 170f));
-            payButton = UIKit.Button(dlg.transform, "Pay", "결제", 24, UIKit.Hex("#7A2E2E"), out _);
+            payButton = UIKit.Button(dlg.transform, "Pay", "결제", 24, UIKit.Hex("#7A2E2E"), out payLabel);
             UIKit.Place((RectTransform)payButton.transform, new Vector2(-90f, -95f), new Vector2(150f, 52f));
-            payButton.onClick.AddListener(() => StartCoroutine(PayRoutine()));
-            cancelButton = UIKit.Button(dlg.transform, "Cancel", "취소", 24, UIKit.Hex("#4A3A44"), out _);
+            payButton.onClick.AddListener(() => { if (!paying) StartCoroutine(PayRoutine()); });
+            cancelButton = UIKit.Button(dlg.transform, "Cancel", "취소", 24, UIKit.Hex("#4A3A44"), out cancelLabel);
             UIKit.Place((RectTransform)cancelButton.transform, new Vector2(90f, -95f), new Vector2(150f, 52f));
-            cancelButton.onClick.AddListener(() => dialog.SetActive(false));
+            cancelButton.onClick.AddListener(() => { if (!afterFail) Payments.Cancel(pendingProduct); dialog.SetActive(false); });
             okButton = UIKit.Button(dlg.transform, "Ok", "확인", 24, UIKit.Hex("#4B3470"), out _);
             UIKit.Place((RectTransform)okButton.transform, new Vector2(0f, -95f), new Vector2(150f, 52f));
             okButton.onClick.AddListener(() => dialog.SetActive(false));
             dialog.SetActive(false);
+            Payments.Changed += OnPaymentsChanged;
         }
 
         Button ContractCard(Transform parent, string name, float y, out TextMeshProUGUI info, out TextMeshProUGUI price)

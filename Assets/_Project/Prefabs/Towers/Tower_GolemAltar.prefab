@@ -71,6 +71,11 @@ MonoBehaviour:
   beamSprite: {fileID: 21300000, guid: e51d4c04b49bf4e4b95899a70a14248c, type: 3}
   glowSprite: {fileID: 21300000, guid: 5793c004fbed2354fa3b2c29e2d7a2a3, type: 3}
   beamColor: {r: 0.45, g: 1, b: 0.95, a: 0.9}
+  giantPrefab: {fileID: 6409295105038224141, guid: 3d25cf6bc60755443a9cd4e76692f959, type: 3}
+  riseAnim: {fileID: 11400000, guid: 0f15d80a8f6a8804996e2c9c1972a3fd, type: 2}
+  riseOffset: {x: -0.078125, y: -0.32}
+  giantOffset: {x: 0.06367969, y: 0.0339625}
+  riseGrow: 1.1003385
 --- !u!1 &2199844033235685803
 GameObject:
   m_ObjectHideFlags: 0

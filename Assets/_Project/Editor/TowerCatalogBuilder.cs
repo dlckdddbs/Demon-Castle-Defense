@@ -54,16 +54,17 @@ namespace DemonCastle.EditorTools
             });
             TowerData mushroom = Data("Tower_PoisonMushroom", "poison_mushroom", "독버섯", TowerRole.Attack, t =>
             {
-                t.description = "2.5초마다 주변에 포자를 뿜는다. 독에 걸린 인간은 4초 동안 방어를 무시하는 피해를 입고, 받는 피해가 15% 늘어난다.";
+                t.description = "2초마다 주변에 독 안개를 뿜는다. 독에 걸린 인간은 4초 동안 방어를 무시하는 피해를 입고, 받는 피해가 15% 늘어난다.";
                 t.buildCost = 75; t.upgradeCosts = new[] { 65, 105, 155 };
-                t.range = 2.2f; t.attackInterval = 2.5f; t.damage = 0;
+                t.range = 1.8f; t.attackInterval = 2f; t.damage = 0;   // 12/15 사용자: 사거리 2.2 → 3, 2.5초 → 2초. 12/15 밤 사용자: 너무 넓다 → 60% (3 → 1.8)
                 t.ignoreArmor = true; t.poisonDps = 3f; t.poisonDuration = 4f; t.damageTakenBonus = 0.15f;
-                t.goldUpgrade = Upgrade("넓은 포자", TowerUpgradeStat.Range, 0.4f);
+                t.goldUpgrade = Upgrade("넓은 포자", TowerUpgradeStat.Range, 0.25f);   // 12/15 밤: 사거리와 같이 60% (0.4 → 0.25)
                 t.placeholderColor = SB.C("#B04A7A");
             });
             TowerData crypt = Data("Tower_UndeadCrypt", "undead_crypt", "언데드 묘지", TowerRole.Summon, t =>
             {
-                t.description = "3초마다 인간 하나에 저주를 건다. 저주받은 인간이 죽으면 우리 편 하수인으로 일어나 길을 거꾸로 걸으며 인간을 막는다.";
+                // 12/15 유령불 방식 (사용자 기획): 평소엔 회색 불, 인간이 오면 하늘색으로 켜지고 최대 3명을 불태운다
+                t.description = "인간이 다가오면 묘비 위 유령불이 켜지고, 3초마다 최대 3명에게 불을 붙인다 (6초 동안 초당 1.5 피해). 불이 붙은 채 죽은 인간은 우리 편 하수인으로 일어나 길을 거꾸로 걸으며 인간을 막는다.";
                 t.buildCost = 95; t.upgradeCosts = new[] { 85, 125, 175 };
                 t.range = 3f; t.attackInterval = 3f; t.damage = 0;
                 t.maxSummons = 3; t.blockCount = 1; t.minionRatio = 0.5f; t.minionLifetime = 15f;
@@ -145,7 +146,7 @@ namespace DemonCastle.EditorTools
                 new TowerEvolution { displayName = "해골 3연발", description = "해골 3개를 한꺼번에 흩뿌린다.\n해골마다 피해 60%", projectileCount = 3, damageMultiplier = 0.6f });
             Evolve("Tower_PoisonMushroom",
                 new TowerEvolution { displayName = "맹독", description = "훨씬 독한 포자.\n독 피해 2배, 6초 지속", poisonMultiplier = 2f, poisonDurationBonus = 2f },
-                new TowerEvolution { displayName = "약화 포자", description = "몸을 무르게 하는 포자를 넓게 뿜는다.\n받는 피해 +30%, 범위 +0.5칸", vulnerableBonus = 0.15f, rangeBonus = 0.5f });
+                new TowerEvolution { displayName = "약화 포자", description = "몸을 무르게 하는 포자를 넓게 뿜는다.\n받는 피해 +30%, 범위 +0.3칸", vulnerableBonus = 0.15f, rangeBonus = 0.3f });   // 12/15 밤: 0.5 → 0.3 (60%)
             Evolve("Tower_UndeadCrypt",
                 new TowerEvolution { displayName = "망자의 무리", description = "더 많은 망자가 일어난다.\n하수인 최대 5", maxSummonBonus = 2 },
                 new TowerEvolution { displayName = "죽음의 기사", description = "강한 하수인 하나만 일으킨다.\n하수인 1명, 체력 150%, 30초, 정예도 살림", maxSummonOverride = 1, minionHpRatioOverride = 1.5f, minionLifetimeOverride = 30f, raiseElite = true });

@@ -32,7 +32,7 @@ namespace DemonCastle
         HumanUnit focusTarget;
         int focusStacks;
         Vector3 orbScale;
-        Vector3 casterScale;
+        Vector3 casterScale, casterHome;
         SpriteRenderer orbGlow;
         float breath, castTimer;
 
@@ -46,6 +46,7 @@ namespace DemonCastle
             if (caster != null)
             {
                 casterScale = caster.transform.localScale;
+                casterHome = caster.transform.localPosition;
                 breath = Random.value * BreathTime;
                 var glow = new GameObject("OrbGlow");
                 glow.transform.SetParent(caster.transform, false);
@@ -70,7 +71,11 @@ namespace DemonCastle
             float s = Mathf.Sin(breath / BreathTime * Mathf.PI * 2f);
             float k = castTimer / CastTime;                       // 1 → 0
             castTimer = Mathf.Max(0f, castTimer - Time.deltaTime);
-            float stretch = 0.08f * Mathf.Sin(k * Mathf.PI);      // 쏠 때 몸을 위로 쭉 폈다가 돌아온다 (발은 그대로)
+            float stretch = 0.1f * Mathf.Sin(k * Mathf.PI);       // 쏠 때 몸을 위로 쭉 폈다가 돌아온다 (발은 그대로)
+            // 12/16 점검 "쏘는 동작이 없다": 쏘는 순간 지팡이를 내밀며 앞으로 살짝 나갔다가(0.06칸) 뒤로 튕겨 돌아온다
+            float lunge = k > 0.6f ? (1f - k) / 0.4f : k / 0.6f;   // 0 → 1 (빠르게) → 0 (천천히)
+            float facing = caster.flipX ? -1f : 1f;
+            caster.transform.localPosition = casterHome + new Vector3(facing * 0.06f * lunge * (castTimer > 0f ? 1f : 0f), 0f, 0f);
             caster.transform.localScale = new Vector3(casterScale.x * (1f - 0.012f * s - 0.5f * stretch),
                                                       casterScale.y * (1f + 0.02f * s + stretch), casterScale.z);
             if (orbGlow == null) return;
@@ -96,7 +101,9 @@ namespace DemonCastle
                 castTimer = CastTime;
                 muzzle = orbGlow != null ? (Vector2)orbGlow.transform.position : (Vector2)caster.transform.position + casterOrb;
             }
-            TowerShot.Homing(muzzle, target, FxSprites.Orb, BoltColor, 0.42f, 9f, OnBoltHit);
+            // 12/16 사용자 그림 마법탄 (보라 공 + 꼬리 불꽃, 나는 방향을 본다): 공 지름 = 0.7 x 0.52 = 0.36칸. 그림이 없으면 예전 빛 공
+            if (FxArt.HasMageBolt) TowerShot.Homing(muzzle, target, FxArt.MageBolt, Color.white, 0.7f, 9f, OnBoltHit).FaceForward().Trail(FxSprites.Orb, BoltColor, 0.16f, 0.04f, 0.18f);
+            else TowerShot.Homing(muzzle, target, FxSprites.Orb, BoltColor, 0.42f, 9f, OnBoltHit).Trail(FxSprites.Orb, BoltColor, 0.26f);
             if (orb != null) StartCoroutine(Flash());
         }
 
@@ -149,7 +156,8 @@ namespace DemonCastle
             if (h == null || !h.IsAlive) return;
             if (h.IsElite) damage *= 1f + Data.eliteBonus;
             damage *= Buffs.MageVs(h);
-            HitSpark.Spawn(h.AimPoint, BoltColor, 0.45f);
+            HitSpark.Spawn(h.AimPoint, BoltColor, 0.62f);   // 12/16: 새 마법탄이 커서 맞는 빛도 키움 (0.45 → 0.62)
+            Fx.Sparkles(h.AimPoint, Color.Lerp(BoltColor, Color.white, 0.35f), 7, 2.2f, 0.22f);   // 12/15: 원판은 몸을 가려서 반짝이만
             h.TakeDamage(Mathf.Max(1, Mathf.RoundToInt(damage)), IgnoreArmor);
         }
 

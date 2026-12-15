@@ -88,6 +88,9 @@ namespace DemonCastle
             if (this == null || Stage == null) return;   // 날아가는 사이에 팔렸다
             float radius = BlastRadius;
             TowerFx.Ring(at, radius, DustColor, 0.4f);
+            // 12/15 흙먼지가 피해 반경만큼 퍼지고, 뼈·돌 조각이 튄다
+            Fx.Dust(at, radius, Fx.Dirt, 9);
+            Fx.Debris(at, Fx.Bone, Fx.StoneChip, 5, 1.6f);
             HitSpark.Spawn(at + Vector3.up * 0.1f, HitSpark.Stone, 0.7f);
             foreach (HumanUnit h in HumansAround(at, radius).ToArray())
                 h.TakeDamage(Mathf.Max(1, Mathf.RoundToInt(Damage * Buffs.CatapultVs(h))), IgnoreArmor);

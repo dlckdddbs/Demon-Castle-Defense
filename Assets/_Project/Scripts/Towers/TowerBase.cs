@@ -101,5 +101,15 @@ namespace DemonCastle
         protected float UpgradeBonus(TowerUpgradeStat stat) => upgradeBonuses.TryGetValue(stat, out float bonus) ? bonus : 0f;
 
         protected virtual void OnUpgraded() { }
+
+        // ---------- 제물 (12/16, 기획서 v2.3 1.2): 소환형 타워를 바쳐 이번 웨이브에만 강한 효과. 바친 타워는 사라진다 ----------
+        // 효과가 만들어진 타워만 버튼이 보인다 (골렘 제단 = 거대 골렘, 슬라임 둥지 = 거대 슬라임. 언데드 묘지는 아직)
+        public virtual bool HasSacrifice => false;
+        public virtual string SacrificeName => "";
+        public virtual string SacrificeText => "";
+        public virtual string SacrificeBlocker() => null;   // 지금 바칠 수 없는 이유 (바칠 수 있으면 null)
+        // 효과를 시작한다 (StageManager.TrySacrifice가 부르고 곧바로 타워를 지운다).
+        // true = 자리를 바로 비운다. false = 효과가 끝날 때 효과 쪽이 비운다 (제단 자리에서 거대 골렘이 솟는 동안)
+        protected internal virtual bool BeginSacrifice() => true;
     }
 }

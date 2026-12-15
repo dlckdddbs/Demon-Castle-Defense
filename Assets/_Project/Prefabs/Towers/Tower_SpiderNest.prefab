@@ -1444,6 +1444,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::DemonCastle.SpiderNestTower
   shadowSize: {x: 1.15, y: 0.4}
   shadowY: -0.27
+  shadowX: 0
   shadowAlpha: 0.35
   spinneretOffset: {x: 0, y: 0.3}
 --- !u!1 &7993483765478504135

@@ -51,7 +51,7 @@ MonoBehaviour:
   hpBar: {fileID: 1196545916684363526}
   hpFill: {fileID: 2776302621476245847}
   hpBarWidth: 0.6
-  laneSpread: 0.22
+  laneSpread: 0.4
   arrowPrefab: {fileID: 1392643217260436430, guid: 0bc7bfbfd3c2ac649bcb9fb1bf60de49, type: 3}
   bowOffset: {x: 0.2, y: 0.28}
 --- !u!1 &1962757623576753282

@@ -17,7 +17,7 @@ namespace DemonCastle
         public Transform hpBar;
         public Transform hpFill;
         public float hpBarWidth = 0.6f;
-        public float laneSpread = 0.22f;   // 한 줄로 겹치지 않게 길 안에서 조금씩 흩어짐
+        public float laneSpread = 0.4f;    // 길 가운데에서 옆으로 최대 이만큼 벗어나 걷는다 (12/15: 0.22면 모두 길 한가운데 한 줄로 걸어 어색함. 길 폭 약 1.5칸)
         public Projectile arrowPrefab;     // 원거리병이 골렘에게 쏘는 화살
         public Vector2 bowOffset = new Vector2(0.2f, 0.28f);   // 오른쪽을 볼 때 화살이 나가는 곳 (발 기준)
 
@@ -58,7 +58,7 @@ namespace DemonCastle
         // 거미 고치 (12/14): 죽거나 거미 둥지가 팔릴 때까지 걷지도 공격하지도 못하고, 매초 최대 체력의 일부를 잃는다
         public SpiderNestTower CocoonOwner { get; private set; }
         public bool IsCocooned => wrapped && CocoonOwner != null;
-        // 언데드 저주 (12/14): 이 인간이 죽으면 (하수인이 죽인 게 아니면) 묘지가 하수인으로 일으킨다
+        // 언데드 유령불 (12/14 저주 → 12/15 유령불): 불이 붙은 채 죽으면 (하수인이 죽인 게 아니면) 묘지가 하수인으로 일으킨다
         public UndeadCryptTower Curser { get; private set; }
         public bool IsCursed => Curser != null;
         public bool DiedInCocoon { get; private set; }
@@ -66,14 +66,36 @@ namespace DemonCastle
         internal int NextPoint => nextPoint;
         bool wrapped, pendingMinionHit, lastHitByMinion;
         float drainCarry;
-        SpriteRenderer cocoonSprite, curseFlame;
+        SpriteRenderer cocoonSprite;
+        float burnTime, burnDps, burnCarry, burnSeed, burnAge;   // 유령불 (12/15)
+        // 12/15 몸 전체가 타는 유령불: 몸 뒤 큰 불길(burnBack) + 몸 앞 아랫도리 작은 불 두 갈래 (묘지 불꽃 그림, FxArt)
+        SpriteRenderer burnBack, burnBase, burnFrontA, burnFrontB;
+        static readonly Color BurnTint = new Color(0.6f, 0.82f, 1f);        // 타는 동안 몸이 창백한 푸른빛으로 일렁인다
+        static readonly Color BurnSmoke = new Color(0.62f, 0.78f, 1f, 0.32f);
+        static readonly Color PoisonFog = new Color(0.7f, 0.48f, 0.95f, 1f);
+        // 12/15 맞을 때 하얗게 번쩍 (몸 재질을 잠깐 한 색 실루엣으로)
+        float flashTime;
+        Material bodyMaterial;
+        Color tintColor = Color.white;   // 상태이상 색 (RefreshTint). 번쩍임·불이 끝나면 이 색으로 돌아온다
+        bool Burning => burnBack != null && burnBack.enabled && burnTime > 0f;
         // 화살·투사체가 노리는 곳 (그림이면 몸 가운데, 원이면 중심)
         public Vector3 AimPoint => transform.position + Vector3.up * aimHeight;
 
         StageManager stage;
         PathRoute route;
         int nextPoint;
-        Vector3 laneOffset;
+        float laneSide;   // 길 가운데에서 옆으로 벗어나 걷는 거리 (칸, ±laneSpread)
+
+        // 길 점 i에서 길의 옆 방향(앞뒤 점을 이은 방향의 수직)으로 laneSide만큼. 굽은 길에서도 앞뒤가 아니라 옆으로만 벗어난다
+        Vector3 LaneOffset(int i)
+        {
+            int last = route.Count - 1;
+            i = Mathf.Clamp(i, 0, last);
+            Vector2 d = (Vector2)route.GetPoint(Mathf.Min(i + 1, last)) - (Vector2)route.GetPoint(Mathf.Max(i - 1, 0));
+            if (d.sqrMagnitude < 1e-8f) return Vector3.zero;
+            d.Normalize();
+            return new Vector3(-d.y, d.x, 0f) * laneSide;
+        }
         float poisonCarry;   // 독 피해 중 아직 주지 않은 소수점 부분
         int tintMask;        // 지금 색이 반영하고 있는 상태이상 (바뀌면 색을 다시 칠한다)
         float attackCooldown;
@@ -88,7 +110,7 @@ namespace DemonCastle
         float flinch;   // 맞았을 때 잠깐 움찔 (남은 시간)
 
         // 막히지 않고 골렘 곁을 지나갈 때(골렘이 꽉 참 / 궁수) 골렘과 그 옆에서 싸우는 인간들을 비켜 걷는다.
-        // detour = 걸어가는 줄(길 + laneOffset)에서 옆으로 비켜 있는 양. 길 따라 걷기는 줄 위에서 계산하고 그림만 옆으로 옮긴다.
+        // detour = 걸어가는 줄(길 + LaneOffset)에서 옆으로 비켜 있는 양. 길 따라 걷기는 줄 위에서 계산하고 그림만 옆으로 옮긴다.
         Vector2 detour;
         GolemUnit detourGolem;
         float detourSide;
@@ -107,6 +129,8 @@ namespace DemonCastle
         // 전투 수치는 아직 안 맞춤). 해골 소환병·장군(HumanUnit.ArtScale을 쓰는 것)도 같이 바뀐다.
         // 그림만 키우지 않고, 그림에서 재는 값(무기 닿는 거리, 그림자, 체력바 높이, 화살 나가는 곳, 싸우는 인간 비켜 걷기 범위)도 같이 키운다.
         public const float ArtScale = 1.21f;
+        // 12/15 사용자 결정: 적 병사만 10% 작게 (약 51px → 46px). 하수인·간부는 ArtScale 그대로
+        public const float EnemyArtScale = ArtScale * 0.9f;
 
         // 걸음 박자 (12/8 시험): Ether 걷기 그림은 보폭이 짧아서, 발이 안 미끄러지는 박자로는 종종걸음처럼 빠르다.
         // 1 = 발이 땅에 딱 붙는 박자, 0.75 = 25% 느리게 (대신 발이 조금 앞으로 미끄러짐). 되돌리려면 1로.
@@ -131,16 +155,16 @@ namespace DemonCastle
             IsAlive = true;
             Progress = 0f;
             nextPoint = 1;
-            laneOffset = Random.insideUnitCircle * laneSpread;
-            transform.position = route.GetPoint(0) + laneOffset;
+            laneSide = Random.Range(-1f, 1f) * laneSpread;
+            transform.position = route.GetPoint(0) + LaneOffset(0);
 
             animated = anim != null && data.walk != null && data.walk.frames.Length > 0;
             if (animated)
             {
                 // 그림은 발이 기준점: 길 위에 서 있고, 체력바는 머리 위
                 baseColor = data.tint;   // 같은 그림을 색만 바꿔 다른 병종으로 (총병, 정예)
-                body.transform.localScale = Vector3.one * (ArtScale * data.sizeScale);
-                float top = data.walk.frames[0].bounds.max.y * ArtScale * data.sizeScale;
+                body.transform.localScale = Vector3.one * (EnemyArtScale * data.sizeScale);
+                float top = data.walk.frames[0].bounds.max.y * EnemyArtScale * data.sizeScale;
                 hpBar.localPosition = new Vector3(0f, top + 0.08f, 0f);
                 aimHeight = top * 0.5f;
                 Facing = WalkFacing.Side;
@@ -158,15 +182,16 @@ namespace DemonCastle
                 if (anim != null) anim.enabled = false;
             }
             body.color = baseColor;
+            tintColor = baseColor;
             bodyScale = body.transform.localScale;
             InPlace = false;
             Reach = 0.3f;
             if (animated && data.attack != null)
                 foreach (Sprite s in data.attack.frames)
-                    if (s != null) Reach = Mathf.Max(Reach, s.bounds.max.x * ArtScale * data.sizeScale);
+                    if (s != null) Reach = Mathf.Max(Reach, s.bounds.max.x * EnemyArtScale * data.sizeScale);
             // 그림자는 그림 키에 맞춘다 (키 0.6칸 = 예전 58px 유닛 기준 크기, 새 화풍은 그만큼 작게)
             Vector2 shadowSize = animated
-                ? new Vector2(0.48f, 0.17f) * Mathf.Clamp(data.walk.frames[0].bounds.max.y * ArtScale * data.sizeScale / 0.6f, 0.6f, 1.3f)
+                ? new Vector2(0.48f, 0.17f) * Mathf.Clamp(data.walk.frames[0].bounds.max.y * EnemyArtScale * data.sizeScale / 0.6f, 0.6f, 1.3f)
                 : new Vector2(0.4f, 0.14f);
             shadow = FxSprites.AddShadow(transform, shadowSize, 0.32f);
             SetupHpBar();
@@ -190,22 +215,26 @@ namespace DemonCastle
 
         void Update()
         {
+            TickFlash();
             if (!IsAlive || stage.IsOver) return;
 
             TickFlinch();
             TickStatus();
             if (!IsAlive) return;   // 독으로 쓰러짐
+            TickBurn();
+            if (!IsAlive) return;   // 유령불로 쓰러짐
+            TickStatusFx();
             // 걷기 fps는 "이동 속도 / 그림 보폭"으로 정해져 있다(HumanBuilder). 그림을 ArtScale배 키우면 보폭도 그만큼 길어지므로
             // 걷기만 그만큼 늦춰야 발이 땅에서 미끄러지지 않는다. 거기에 걸음 박자(WalkTempo)를 곱한다.
             // 공격은 박자(피해 프레임)를 지키려고 그대로 둔다. 속박이면 그림도 멈춘다 (휘두르던 공격도 그 자리에서 멈췄다가 풀리면 이어서).
-            if (animated) anim.speed = MoveFactor * (IsWalkClip(anim.Current) ? WalkTempo / (ArtScale * Data.sizeScale) : 1f);
+            if (animated) anim.speed = MoveFactor * (IsWalkClip(anim.Current) ? WalkTempo / (EnemyArtScale * Data.sizeScale) : 1f);
             if (Blocker != null && !Blocker.IsAlive) ReleaseBlock(Blocker);
             if (wrapped)
             {
                 if (CocoonOwner == null) Unwrap();   // 거미 둥지가 팔렸다
                 else { TickCocoon(); return; }        // 고치: 걷기·공격 모두 멈춤
             }
-            if (curseFlame != null) curseFlame.transform.localPosition = new Vector3(0f, hpBar.localPosition.y + 0.16f + Mathf.Sin(Time.time * 6f) * 0.03f, 0f);
+            if (Burning) AnimateBurn();
             if (IsBound) return;    // 속박: 걷기·공격 모두 멈춤
             if (!attacking)
             {
@@ -283,7 +312,7 @@ namespace DemonCastle
         {
             while (step > 0f && nextPoint < route.Count)
             {
-                Vector3 target = route.GetPoint(nextPoint) + laneOffset;
+                Vector3 target = route.GetPoint(nextPoint) + LaneOffset(nextPoint);
                 float distance = Vector2.Distance(transform.position, target);
                 if (distance <= step)
                 {
@@ -363,7 +392,7 @@ namespace DemonCastle
             float alongMin = float.MaxValue, alongMax = float.MinValue;
             AddSpan(golem.transform.position, 0.62f, 0.34f);
             foreach (HumanUnit h in golem.Blocked)
-                if (h != null && h != this && h.IsAlive) AddSpan(h.transform.position, 0.3f * ArtScale, 0.16f * ArtScale);
+                if (h != null && h != this && h.IsAlive) AddSpan(h.transform.position, 0.3f * EnemyArtScale, 0.16f * EnemyArtScale);
 
             void AddSpan(Vector2 p, float rx, float ry)
             {
@@ -444,7 +473,7 @@ namespace DemonCastle
         void RejoinRoute()
         {
             if (route == null || route.Count < 2) return;
-            Vector2 p = transform.position - laneOffset;
+            Vector2 p = transform.position - LaneOffset(nextPoint);
             float best = float.MaxValue;
             int next = nextPoint;
             int from = Mathf.Max(0, nextPoint - 3), to = Mathf.Min(route.Count - 2, nextPoint + 2);
@@ -466,7 +495,7 @@ namespace DemonCastle
             if (nextPoint >= route.Count) return null;
             Vector2 p = transform.position;
             if (!OnScreen(p)) return null;
-            float myAlong = route.DistanceAlong(p - (Vector2)laneOffset);
+            float myAlong = route.DistanceAlong(p - (Vector2)LaneOffset(nextPoint));
             GolemUnit best = null;
             float bestSqr = Data.attackRange * Data.attackRange;
             foreach (GolemUnit golem in GolemUnit.Active)
@@ -517,7 +546,7 @@ namespace DemonCastle
             {
                 float dir = body.flipX ? -1f : 1f;
                 Vector2 off = Data.shotOffset != Vector2.zero ? Data.shotOffset : bowOffset;
-                Vector3 from = transform.position + new Vector3(off.x * dir, off.y, 0f) * ArtScale;
+                Vector3 from = transform.position + new Vector3(off.x * dir, off.y, 0f) * EnemyArtScale;
                 ObjectPool.Get(shot, from, Quaternion.identity).LaunchAt(foe, Data.attackDamage, dir);
             }
             else
@@ -591,7 +620,8 @@ namespace DemonCastle
             foreach (StatusKind kind in TintOrder)
                 if (Status.Has(kind)) { c = Color.Lerp(baseColor, TintOf(kind), animated ? 0.45f : 0.55f); break; }
             if (IsCocooned) c = Color.Lerp(baseColor, Color.white, 0.6f);   // 고치가 가장 앞 (기획서 2장)
-            body.color = c;
+            tintColor = c;
+            if (flashTime <= 0f) body.color = c;
         }
 
         // ---------- 피해·제거 ----------
@@ -643,8 +673,38 @@ namespace DemonCastle
             RefreshTint();
         }
 
+        // 12/15 상태 효과 알갱이: 독 = 보라 거품이 몸에서 올라온다, 유령불 = 하늘색 불씨가 튄다
+        float statusFxTimer;
+        static readonly Color PoisonBubble = new Color(0.78f, 0.5f, 1f, 0.9f);
+        void TickStatusFx()
+        {
+            statusFxTimer -= Time.deltaTime;
+            if (statusFxTimer > 0f) return;
+            bool poisoned = Status.Has(StatusKind.Poison);
+            bool burning = Burning;
+            if (!poisoned && !burning) { statusFxTimer = 0.1f; return; }
+            statusFxTimer = Random.Range(0.22f, 0.34f);
+            if (poisoned && Random.value < 0.6f) Fx.PoisonWisp(transform.position, PoisonFog);
+            if (poisoned)
+                FxBit.Spawn(FxSprites.Bubble, transform.position + new Vector3(Random.Range(-0.14f, 0.14f), aimHeight * Random.Range(0.5f, 1.4f), 0f),
+                        PoisonBubble, Random.Range(0.07f, 0.11f), 0.6f, 49)
+                    .Move(new Vector2(Random.Range(-0.1f, 0.1f), 0.55f));
+            if (burning)
+            {
+                // 불씨는 몸 여기저기서, 가끔 머리 위로 옅은 연기
+                float top = Mathf.Max(0.3f, aimHeight * 2f);
+                Fx.Embers(transform.position + new Vector3(Random.Range(-0.12f, 0.12f), top * Random.Range(0.3f, 0.95f), 0f), UndeadCryptTower.FlameColor, 1, 0.04f);
+                if (Random.value < 0.3f)
+                    FxBit.Spawn(FxArt.Smoke(), transform.position + new Vector3(Random.Range(-0.08f, 0.08f), top * 1.05f, 0f), BurnSmoke, 0.1f, Random.Range(0.6f, 0.8f), 47)
+                        .Move(new Vector2(Random.Range(-0.15f, 0.15f), Random.Range(0.45f, 0.7f)), 0f, 1f).Grow(0.22f).Flip(Random.value < 0.5f);
+            }
+        }
+
         void TickCocoon()
         {
+            // 12/15 고치 안에서 꿈틀거린다
+            if (cocoonSprite != null)
+                cocoonSprite.transform.localRotation = Quaternion.Euler(0f, 0f, Mathf.Sin(Time.time * 6f + (GetInstanceID() & 31)) * 4f);
             drainCarry += MaxHp * CocoonOwner.DrainFor(this) * Time.deltaTime;
             int drain = Mathf.FloorToInt(drainCarry);
             if (drain > 0)
@@ -663,28 +723,147 @@ namespace DemonCastle
             }
         }
 
-        // 언데드 묘지의 저주: 머리 위에 하늘색 불꽃
-        internal void Curse(UndeadCryptTower by)
+        // 언데드 묘지의 유령불 (12/15, 예전 "저주"): seconds 동안 초당 dps 피해 (방어 무시, 움찔하지 않음).
+        //   불이 붙은 채 죽으면 (누가 죽이든) 마지막으로 불을 붙인 묘지의 하수인으로 일어난다. 다시 붙으면 남은 시간이 긴 쪽으로.
+        //   몸 전체가 푸른 불에 탄다 (AnimateBurn).
+        internal void Ignite(UndeadCryptTower by, float seconds, float dps)
         {
             if (!IsAlive) return;
             Curser = by;
-            if (curseFlame == null)
+            burnTime = Mathf.Max(burnTime, seconds);
+            burnDps = dps;
+            if (burnSeed == 0f) burnSeed = Random.Range(1f, 100f);
+            if (burnBack == null)
             {
-                curseFlame = new GameObject("CurseFlame").AddComponent<SpriteRenderer>();
-                curseFlame.transform.SetParent(transform, false);
-                curseFlame.sprite = FxSprites.Flame;
-                curseFlame.color = UndeadCryptTower.FlameColor;
-                curseFlame.sortingOrder = 52;
-                curseFlame.transform.localScale = new Vector3(0.16f, 0.22f, 1f);
+                burnBack = MakeBurnSprite("BurnBack", FxArt.GhostFlame, false);
+                burnBase = MakeBurnSprite("BurnBase", FxArt.GhostFlame, true);
+                burnFrontA = MakeBurnSprite("BurnFrontA", FxArt.GhostTongue, true);
+                burnFrontB = MakeBurnSprite("BurnFrontB", FxArt.GhostTongue, true);
+                burnFrontB.flipX = true;
             }
-            curseFlame.transform.localPosition = new Vector3(0f, hpBar.localPosition.y + 0.16f, 0f);
-            curseFlame.enabled = true;
+            if (!burnBack.enabled) burnAge = 0f;
+            SetBurnVisible(true);
+        }
+
+        // 몸에 붙는 불 그림 하나. 정렬 순서는 몸과 같고(0) 그림 가운데 높이로 앞뒤가 정해진다 (몸 뒤 큰 불은 가운데가 몸보다 위, 앞 불은 아래)
+        SpriteRenderer MakeBurnSprite(string name, Sprite sprite, bool front)
+        {
+            var sr = new GameObject(name).AddComponent<SpriteRenderer>();
+            sr.transform.SetParent(transform, false);
+            sr.sprite = sprite;
+            sr.sortingOrder = body.sortingOrder;
+            sr.spriteSortPoint = front ? SpriteSortPoint.Pivot : SpriteSortPoint.Center;
+            sr.enabled = false;
+            return sr;
+        }
+
+        void SetBurnVisible(bool on)
+        {
+            if (burnBack == null) return;
+            burnBack.enabled = on;
+            burnBase.enabled = on;
+            burnFrontA.enabled = on;
+            burnFrontB.enabled = on;
+            if (on) AnimateBurn();
+        }
+
+        // 12/15 몸 전체가 타는 유령불 (묘지 불꽃 그림 4장):
+        //   몸 뒤 큰 불길(burnBack) = 발밑에서 머리 위까지 솟아 어깨·머리 둘레로 불꽃이 비친다.
+        //   몸 앞 = 다리를 덮는 불(burnBase) + 허리에서 가슴까지 핥아 오르는 두 갈래(burnFrontA/B, 반투명).
+        //   앞 불은 정렬 기준을 그림 아래 끝(Pivot)으로 둬서 몸 앞에 그려진다 (같은 순서 0이라 다른 인간과의 앞뒤는 그대로).
+        //   몸은 창백한 푸른빛으로 일렁인다. 붙을 때 0.2초에 걸쳐 커지고, 꺼지기 0.5초 전부터 옅어진다.
+        void AnimateBurn()
+        {
+            burnAge += Time.deltaTime;
+            // 그림 키(bounds)는 머리 위 빈칸까지 포함 → 실제 보이는 키는 약 85%
+            float h = Mathf.Max(0.3f, aimHeight * 2f) * 0.85f;
+            float grow = Mathf.SmoothStep(0f, 1f, burnAge / 0.2f);
+            float fade = Mathf.Clamp01(burnTime / 0.5f) * grow;
+            float time = Time.time;
+            float f1 = Mathf.PerlinNoise(time * 7f, burnSeed);
+            float f2 = Mathf.PerlinNoise(time * 9f, burnSeed + 3.1f);
+            float f3 = Mathf.PerlinNoise(time * 8f, burnSeed + 7.7f);
+            float f4 = Mathf.PerlinNoise(time * 10f, burnSeed + 1.3f);
+            float flameH = 51f / 95f;   // GhostFlame 그림 세로/가로 (가로 1칸 기준)
+
+            // 몸 뒤: 폭 = 키의 135% (팔 밖으로 옆 불꽃이 삐져나오게), 머리 위 50%까지
+            float bw = h * 1.35f;
+            burnBack.transform.localPosition = new Vector3((f2 - 0.5f) * 0.03f, h * 0.02f, 0f);
+            burnBack.transform.localScale = new Vector3(bw * (0.94f + 0.12f * f1), h * 1.5f / flameH * (0.88f + 0.24f * f1) * grow, 1f);
+            burnBack.transform.localRotation = Quaternion.Euler(0f, 0f, (f3 - 0.5f) * 7f);
+            burnBack.color = new Color(1f, 1f, 1f, 0.95f * fade);
+
+            // 몸 앞 아래: 다리를 감싸는 불 (키의 40%)
+            float lw = h * 0.95f;
+            burnBase.transform.localPosition = new Vector3((f3 - 0.5f) * 0.02f, -0.01f, 0f);
+            burnBase.transform.localScale = new Vector3(lw * (0.95f + 0.1f * f4), h * 0.3f / flameH * (0.85f + 0.3f * f4) * grow, 1f);   // 12/16 점검 "불이 인간을 뿌옇게 덮는다": 키의 42% → 30%
+            burnBase.color = new Color(1f, 1f, 1f, 0.7f * fade);
+
+            // 몸 앞 가운데: 허리 양옆에서 가슴까지 핥아 오르는 두 갈래 (반투명이라 몸이 비친다)
+            float tw = h * 0.3f;   // 12/16: 0.36 → 0.3, 더 옅게 (몸이 또렷이 보이게. 불길은 몸 뒤 큰 불이 맡는다)
+            burnFrontA.transform.localPosition = new Vector3(-h * 0.17f, h * 0.18f, -0.001f);
+            burnFrontA.transform.localScale = new Vector3(tw * (0.9f + 0.2f * f2), tw * (1.25f + 0.5f * f2) * grow, 1f);
+            burnFrontA.transform.localRotation = Quaternion.Euler(0f, 0f, -6f + (f1 - 0.5f) * 10f);
+            burnFrontA.color = new Color(1f, 1f, 1f, 0.38f * fade);
+            burnFrontB.transform.localPosition = new Vector3(h * 0.18f, h * 0.14f, -0.001f);
+            burnFrontB.transform.localScale = new Vector3(tw * (0.85f + 0.2f * f3), tw * (1.15f + 0.5f * f3) * grow, 1f);
+            burnFrontB.transform.localRotation = Quaternion.Euler(0f, 0f, 6f + (f4 - 0.5f) * 10f);
+            burnFrontB.color = new Color(1f, 1f, 1f, 0.38f * fade);
+
+            if (flashTime <= 0f && !IsCocooned)
+                body.color = Color.Lerp(tintColor, BurnTint, (0.24f + 0.1f * Mathf.Sin(time * 10f + burnSeed)) * fade);   // 12/16: 0.42±0.16 → 0.24±0.1 (몸이 허옇게 바래 보였다)
+        }
+        // 맞으면 0.07초 동안 몸이 하얗게 번쩍인다 (그림이 30% 비침, SpriteSilhouette._Amount) (독·불·고치 피해는 움찔하지 않으므로 번쩍이지도 않는다)
+        void Flash()
+        {
+            if (!animated || body == null) return;
+            Material m = FxArt.Silhouette;
+            if (m == null) return;
+            if (flashTime <= 0f)
+            {
+                bodyMaterial = body.sharedMaterial;
+                body.sharedMaterial = m;
+            }
+            flashTime = 0.07f;
+            body.color = new Color(1f, 1f, 0.97f, 1f);
+        }
+
+        void TickFlash()
+        {
+            if (flashTime <= 0f) return;
+            flashTime -= Time.deltaTime;
+            if (flashTime > 0f) return;
+            body.sharedMaterial = bodyMaterial;
+            body.color = tintColor;
         }
 
         internal void LiftCurse()
         {
             Curser = null;
-            if (curseFlame != null) curseFlame.enabled = false;
+            burnTime = 0f;
+            burnCarry = 0f;
+            SetBurnVisible(false);
+            RefreshTint();
+        }
+
+        public float BurnTimeLeft => IsCursed ? burnTime : 0f;
+
+        // 유령불 피해: 독처럼 초당 피해를 소수점까지 모았다가 1 이상이 될 때마다 준다 (받는 피해 증가는 적용)
+        void TickBurn()
+        {
+            if (Curser == null) { if (burnTime > 0f) LiftCurse(); return; }   // 묘지가 팔렸다
+            float dt = Mathf.Min(Time.deltaTime, burnTime);
+            burnTime -= Time.deltaTime;
+            burnCarry += burnDps * VulnerableFactor * dt;
+            int burn = Mathf.FloorToInt(burnCarry + 0.001f);
+            if (burn > 0)
+            {
+                burnCarry -= burn;
+                lastHitByMinion = false;
+                ApplyDamage(burn, false);
+                if (!IsAlive) return;
+            }
+            if (burnTime <= 0f) LiftCurse();
         }
 
         // 길을 거꾸로 distance만큼 끌려간다 (거미 진화 A 되감기). 막혀 있었으면 풀린다
@@ -699,7 +878,7 @@ namespace DemonCastle
             int prev = Mathf.Clamp(nextPoint - 1, 0, route.Count - 1);
             while (left > 0f)
             {
-                Vector3 target = route.GetPoint(prev) + laneOffset;
+                Vector3 target = route.GetPoint(prev) + LaneOffset(prev);
                 float d = Vector2.Distance(transform.position, target);
                 if (d <= left)
                 {
@@ -724,7 +903,7 @@ namespace DemonCastle
             Hp -= dealt;
             if (!hpBar.gameObject.activeSelf) hpBar.gameObject.SetActive(true);   // 처음 맞을 때부터 체력바를 보인다
             UpdateHpBar();
-            if (showFlinch) flinch = FlinchTime;
+            if (showFlinch) { flinch = FlinchTime; Flash(); }
             if (Hp <= 0) Remove(killed: true);
         }
 
@@ -750,10 +929,14 @@ namespace DemonCastle
             if (wrapped && CocoonOwner != null) CocoonOwner.OnCocoonGone(this);
             if (killed && Curser != null) Curser.OnCursedDied(this, lastHitByMinion);
             if (cocoonSprite != null) cocoonSprite.enabled = false;
-            if (curseFlame != null) curseFlame.enabled = false;
+            if (killed && Burning) Fx.GhostFlare(transform.position, Mathf.Max(0.3f, aimHeight * 2f));   // 12/15 푸른 불길이 확 솟는다
+            SetBurnVisible(false);
+            if (flashTime > 0f) { flashTime = 0f; body.sharedMaterial = bodyMaterial; }
             wrapped = false;
             CocoonOwner = null;
             Curser = null;
+            // 12/15 쓰러질 때 연기. 사진 검토: 진한 회색 4덩이는 솜뭉치처럼 보이고, 뒤따라오는 병사 머리에 얹혔다 → 옅고 작게 3덩이
+            if (killed) Fx.Smoke(transform.position + Vector3.up * 0.1f, new Color(Fx.SmokeGray.r, Fx.SmokeGray.g, Fx.SmokeGray.b, 0.5f), 3, 0.24f);
             if (killed && animated) StartCoroutine(FadeOut());
             else Destroy(gameObject);
         }

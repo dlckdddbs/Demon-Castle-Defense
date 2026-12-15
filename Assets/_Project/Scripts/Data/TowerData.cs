@@ -70,6 +70,8 @@ namespace DemonCastle
         [TextArea] public string description;
         public TowerRole role;
         public TowerBase prefab;   // 비어 있으면 건설 메뉴에서 잠김("2단계")으로 보인다
+        // 제물을 실제로 바칠 수 있는 타워 (canSacrifice여도 효과 코드가 없으면 false: 12/16 언데드 묘지 "망자의 행진"은 아직 없음)
+        public bool SacrificeReady => canSacrifice && prefab != null && prefab.HasSacrifice;
         [Min(0)] public int buildCost = 70;
         public int[] upgradeCosts = { 60, 90, 130 };   // 각 레벨에서 다음 단계로 올릴 때 드는 골드
 

@@ -1,0 +1,40 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 670ae63cdbe7bab4793503b4f8c33a18, type: 3}
+  m_Name: Anim_Minion_Attack
+  m_EditorClassIdentifier: Assembly-CSharp::DemonCastle.SpriteAnimData
+  frames:
+  - {fileID: 21300000, guid: 4b88b0213f914074ebed309551ead0d0, type: 3}
+  - {fileID: 21300000, guid: 65fd36c9678b6c045b9d034e9ef9c384, type: 3}
+  - {fileID: 21300000, guid: d02cfe6a6086bda438ac232e387d06b0, type: 3}
+  - {fileID: 21300000, guid: f20b1267b263dc94fb320a90e433ac41, type: 3}
+  - {fileID: 21300000, guid: e2e17498b935f8d49a5d1c6610679faa, type: 3}
+  - {fileID: 21300000, guid: 46b8ec0ee8af19d4992c6b15b5c9a58d, type: 3}
+  - {fileID: 21300000, guid: 1f57ad1579e980445b5f01a32e60fc89, type: 3}
+  - {fileID: 21300000, guid: 2485fcaec964907479025b2eca9f7840, type: 3}
+  - {fileID: 21300000, guid: f0e1cd25ad9924e49aa77a1cb69c7a68, type: 3}
+  - {fileID: 21300000, guid: 9bda9e61b8955034a9354409981980f2, type: 3}
+  - {fileID: 21300000, guid: 45fae015e1de505469d097b369c5551f, type: 3}
+  - {fileID: 21300000, guid: ab4e8a15ce0f62449b51d04ffede20d8, type: 3}
+  - {fileID: 21300000, guid: 8a3ce3ca473932949abb6aaa123e652e, type: 3}
+  - {fileID: 21300000, guid: f9d1bac6367342443aa887770bcf5d0b, type: 3}
+  - {fileID: 21300000, guid: 35061336e4e94b64a86a6bb3f2b84a83, type: 3}
+  - {fileID: 21300000, guid: d626cded3016cb34eb9dd2cc7401e99e, type: 3}
+  - {fileID: 21300000, guid: 834f371ff0534e643abfd53ce0bdf83f, type: 3}
+  - {fileID: 21300000, guid: f2d2d80904d3f0f44a63c1995bebcf09, type: 3}
+  - {fileID: 21300000, guid: c722e8ba9a7f2524ea776a2dd192fcb0, type: 3}
+  - {fileID: 21300000, guid: 734560784ec0e6940a1946427a23050c, type: 3}
+  - {fileID: 21300000, guid: e0bacf8619adf144d975881810de9282, type: 3}
+  - {fileID: 21300000, guid: 83ef3cd7621754b4f8f6ac2613d45596, type: 3}
+  fps: 20
+  loop: 0
+  eventFrame: 10

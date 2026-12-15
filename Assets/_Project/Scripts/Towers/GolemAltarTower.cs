@@ -18,6 +18,38 @@ namespace DemonCastle
         public Sprite glowSprite;
         public Color beamColor = new Color(0.45f, 1f, 0.95f, 0.9f);
 
+        [Header("제물: 거대 골렘 (12/16)")]
+        public GolemUnit giantPrefab;
+        public SpriteAnimData riseAnim;          // 제단이 무너지고 거대 골렘이 솟는 그림 (기준점 = 제단 바닥 가운데)
+        public Vector2 riseOffset;               // 타워 중심 → 소환 그림 기준점
+        public Vector2 giantOffset;              // 소환 그림 기준점 → 끝 그림 거대 골렘 발 (키우기 전)
+        public float riseGrow = 1.1f;            // 솟는 동안 키우는 배율
+        // 임시 수치 (12/16, 사용자 확인 전): 체력 = 골렘 x4, 피해 = 골렘 주먹 x2.5, 6명까지 막고 3초마다 반경 1.2칸 내려찍기
+        public const float GiantHpScale = 4f, GiantDamageScale = 2.5f, GiantInterval = 3f;
+        public const int GiantBlock = 6;
+        public float GiantSlamRadius => giantPrefab != null ? giantPrefab.slamRadius : 0f;
+        int GiantHp => Mathf.RoundToInt(SummonHp * GiantHpScale);
+        int GiantDamage => Mathf.RoundToInt(Damage * GiantDamageScale);
+
+        public override bool HasSacrifice => giantPrefab != null && riseAnim != null;
+        public override string SacrificeName => "거대 골렘";
+        public override string SacrificeText =>
+            // 설명 창 한 줄 = 한글 18자 안쪽 (넘으면 단어 중간에서 끊긴다, 12/16 사진)
+            $"제단이 무너지고 거대 골렘이 솟는다\n체력 {GiantHp}, {GiantBlock}명까지 막는다\n{GiantInterval:0.#}초마다 땅을 내려찍어\n반경 {GiantSlamRadius:0.#}칸 안 모두 피해 {GiantDamage}\n웨이브가 끝나면 사라진다 (제단도)";
+
+        protected internal override bool BeginSacrifice()
+        {
+            GolemSacrifice.Begin(this, new BlockerStats
+            {
+                maxHp = GiantHp,
+                damage = GiantDamage,
+                blockCount = GiantBlock,
+                punchInterval = GiantInterval,
+                damageTaken = GolemDamageTaken,
+            });
+            return false;   // 제단 자리에서 솟는 그림이 끝나면 자리를 비운다
+        }
+
         public Vector2 RallyPoint { get; private set; }
         public GolemUnit Golem => golem;
         public int SummonHp => Mathf.RoundToInt((Data.summonHp + UpgradeBonus(TowerUpgradeStat.SummonHp)) * (Evolution?.summonHpMultiplier ?? 1f) * Buffs.SummonHp(this));

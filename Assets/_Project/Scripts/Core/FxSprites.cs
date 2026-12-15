@@ -39,6 +39,65 @@ namespace DemonCastle
             return s;
         }
 
+        // ---------- 12/15 이펙트 알갱이 그림 (FxBit). 흰 면 + 짙은 외곽선, 색은 SpriteRenderer가 곱한다 ----------
+        static Sprite puff, drop, chip, bubble;
+        static readonly Color FxInk = new Color32(70, 52, 64, 255);   // 알갱이 외곽선 (인간 외곽선보다 조금 연하게)
+
+        static Color Inked(float d, float edge, Color fill, float band = 0.16f)
+        {
+            if (d > edge) return Color.clear;
+            Color c = d > edge - band ? FxInk : fill;
+            c.a = Mathf.Clamp01((edge - d) * 24f);
+            return c;
+        }
+
+        // 연기·포자 덩어리: 울퉁불퉁한 구름 원. 단단한 돌처럼 보이지 않게 (12/15 사진 확인) 테두리는 얇고 연하게,
+        //   속은 가장자리로 갈수록 조금 비치게, 위 왼쪽 밝게 / 아래 오른쪽 살짝 어둡게
+        public static Sprite Puff => puff != null ? puff : puff = MakeColor("FxPuff", 48, (x, y) =>
+        {
+            float ang = Mathf.Atan2(y, x);
+            float edge = 0.88f + 0.07f * Mathf.Sin(ang * 3f + 0.6f) + 0.04f * Mathf.Sin(ang * 5f);
+            float d = Mathf.Sqrt(x * x + y * y);
+            if (d > edge) return Color.clear;
+            float shade = Mathf.Clamp01(0.5f + (y - x) * 0.35f);
+            Color c = d > edge - 0.07f ? new Color(0.66f, 0.64f, 0.7f) : Color.Lerp(new Color(0.84f, 0.84f, 0.88f), Color.white, shade);
+            c.a = Mathf.Clamp01((edge - d) * 20f) * (d > edge - 0.07f ? 0.75f : Mathf.Lerp(0.95f, 0.7f, d / edge));
+            return c;
+        });
+
+        // 물방울: 위가 뾰족한 방울 (슬라임 점액)
+        public static Sprite Drop => drop != null ? drop : drop = MakeColor("FxDrop", 32, (x, y) =>
+        {
+            float cy = -0.3f, r = 0.6f;
+            float d;
+            if (y < cy) d = Mathf.Sqrt(x * x + (y - cy) * (y - cy)) / r;
+            else { float w = r * Mathf.Clamp01(1f - (y - cy) / 1.2f); d = w <= 0.001f ? 2f : Mathf.Abs(x) / w; }
+            Color fill = (x < -0.15f && y < 0.1f && y > -0.6f) ? Color.white : new Color(0.88f, 0.9f, 0.88f);
+            return Inked(d, 1f, fill, 0.3f);
+        });
+
+        // 돌·뼈 조각: 모난 다섯 모 조각
+        public static Sprite Chip => chip != null ? chip : chip = MakeColor("FxChip", 24, (x, y) =>
+        {
+            float ang = Mathf.Atan2(y, x);
+            float k = Mathf.Repeat(ang / (Mathf.PI * 2f) * 5f, 1f);
+            float edge = Mathf.Lerp(0.95f, 0.72f, Mathf.Abs(k - 0.5f) * 2f);
+            float d = Mathf.Sqrt(x * x + y * y);
+            Color fill = (y - x) > 0.2f ? Color.white : new Color(0.82f, 0.82f, 0.82f);
+            return Inked(d, edge, fill, 0.25f);
+        });
+
+        // 거품: 테두리 + 반투명 속 + 흰 반짝임 (독 거품)
+        public static Sprite Bubble => bubble != null ? bubble : bubble = MakeColor("FxBubble", 32, (x, y) =>
+        {
+            float d = Mathf.Sqrt(x * x + y * y);
+            if (d > 1f) return Color.clear;
+            if (Mathf.Sqrt((x + 0.32f) * (x + 0.32f) + (y - 0.32f) * (y - 0.32f)) < 0.2f) return Color.white;
+            Color c = d > 0.78f ? FxInk : new Color(1f, 1f, 1f, 0.45f);
+            c.a *= Mathf.Clamp01((1f - d) * 24f);
+            return c;
+        });
+
         // ---------- 12/14 새 타워 임시 효과 그림 (진짜 그림이 오면 바꾼다) ----------
         static Sprite cocoon, flame, skull, orb, glow, square;
 
@@ -50,8 +109,9 @@ namespace DemonCastle
         {
             float d = Mathf.Sqrt(x * x / 0.62f + y * y);
             if (d > 1f) return Color.clear;
-            bool strand = Mathf.Repeat((y + x * 0.35f) * 6f, 1f) < 0.22f;
-            Color c = d > 0.9f ? new Color32(120, 118, 136, 255) : strand ? new Color32(205, 206, 220, 255) : new Color32(244, 244, 250, 255);
+            // 12/15: 실이 두 방향으로 엇갈려 감긴 줄무늬 + 탑·인간 그림처럼 짙은 테두리
+            bool strand = Mathf.Repeat((y + x * 0.35f) * 6f, 1f) < 0.22f || Mathf.Repeat((y - x * 0.6f) * 3.5f + 0.4f, 1f) < 0.12f;
+            Color c = d > 0.88f ? new Color32(84, 70, 92, 255) : strand ? new Color32(196, 198, 214, 255) : new Color32(244, 244, 250, 255);
             if (d <= 0.9f && x - y > 0.6f) c *= 0.88f;   // 아래 오른쪽 그늘
             c.a = Mathf.Clamp01((1f - d) * 24f) * 0.95f;
             return c;

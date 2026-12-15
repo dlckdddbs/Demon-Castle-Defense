@@ -3,12 +3,12 @@ using UnityEngine;
 
 namespace DemonCastle
 {
-    // 덱 시너지 (기획서 v2.3 9장): 두 타워가 둘 다 맵에 지어져 있으면 켜진다
+    // 덱 시너지 (기획서 v2.3 9장): 두 타워가 둘 다 덱에 있으면 켜진다 (12/15 밤 사용자: 짓지 않아도, 전투 시작부터)
     public enum Synergy { BlockAndCrush, RottenSlime, DeathLegion, CocoonHunt }
 
     // 타워 밖에서 오는 강화를 한곳에서 계산한다 (12/14).
     //   마왕 간부 (8장): 반경 안 타워의 공격력, 소환 유닛 체력, 다시 소환 시간
-    //   덱 시너지 (9장): 두 타워가 다 지어져 있으면 켜진다
+    //   덱 시너지 (9장): 두 타워가 다 덱에 있으면 켜진다
     //   장비 연구 (10장): 타워마다 영구 강화 (ResearchRules)
     // 타워·소환 유닛은 수치를 읽을 때마다 여기를 거친다.
     public static class Buffs
@@ -66,25 +66,20 @@ namespace DemonCastle
 
         // ---------- 시너지 ----------
 
-        static readonly HashSet<string> built = new HashSet<string>();
-        static int builtFrame = -1;
-
-        static HashSet<string> Built()
-        {
-            if (builtFrame == Time.frameCount) return built;
-            builtFrame = Time.frameCount;
-            built.Clear();
-            if (Stage == null || Stage.Map == null) return built;
-            foreach (BuildSlot s in Stage.Map.slots)
-                if (s != null && s.Tower != null && s.Tower.Data != null) built.Add(s.Tower.Data.id);
-            return built;
-        }
-
+        // 12/15 밤 사용자: 지은 타워가 아니라 이번 판의 덱(StageManager.Towers)을 본다.
+        //   전투 중 덱을 바꾸면 바뀐 덱으로 다시 계산된다. 알림은 덱 편성 화면에서만 (전투 중 알림 띠 없음)
         public static bool IsOn(Synergy id)
         {
+            if (Stage == null || Stage.Towers == null) return false;
             SynergyInfo info = Synergies[(int)id];
-            HashSet<string> b = Built();
-            return b.Contains(info.towerA) && b.Contains(info.towerB);
+            bool a = false, b = false;
+            foreach (TowerData t in Stage.Towers)
+            {
+                if (t == null) continue;
+                if (t.id == info.towerA) a = true;
+                if (t.id == info.towerB) b = true;
+            }
+            return a && b;
         }
 
         // 덱(타워 id 목록)으로 켤 수 있는 시너지

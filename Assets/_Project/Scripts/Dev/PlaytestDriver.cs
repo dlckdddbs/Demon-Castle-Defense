@@ -368,6 +368,7 @@ namespace DemonCastle
             yield return null;
             Check("deck-change-after-wave1", stage.State == StageState.Prep && stage.CanChangeDeck && stage.DeckChangesLeft == 3 && view.bar.activeSelf);
             Check("deck-same-not-counted", !stage.TryChangeDeck(new List<TowerData>(stage.Towers)) && stage.DeckChangesLeft == 3);
+            if (shot != "") Capture(shot.Replace(".png", "_battlebar.png"), null, 1920, 1080);   // 웨이브 사이: 덱 바꾸기 + 봉인 해제 막대
             if (shot != "")
             {
                 view.Open();
@@ -375,6 +376,13 @@ namespace DemonCastle
                 Capture(shot.Replace(".png", "_deckchange.png"), null, 1920, 1080);
                 view.panel.Close();
             }
+            // 12/15 밤: 봉인 해제(장비) 버튼도 같은 막대에, 웨이브 사이에만. 열면 이번 판 장비 수로 보인다
+            Check("battle-mod-button", view.modButton != null && view.modButton.gameObject.activeInHierarchy && view.modPanel != null);
+            view.OpenMods();
+            yield return null;
+            Check("battle-mod-open", view.modPanel.IsOpen && view.modPanel.stockText.text.StartsWith("이번 판"), view.modPanel.stockText.text);
+            if (shot != "") Capture(shot.Replace(".png", "_battlemods.png"), null, 1920, 1080);
+            view.modPanel.Close();
             TowerData golemData = Find("golem_altar");
             var newDeck = stage.Towers.Where(t => t != golemData).ToList();
             Check("deck-change", stage.TryChangeDeck(newDeck) && stage.DeckChangesLeft == 2 && !stage.Towers.Contains(golemData)
@@ -392,14 +400,41 @@ namespace DemonCastle
             string shot = SessionState.GetString(ShotKey, "");
             var lobby = FindFirstObjectByType<LobbyUI>();
             yield return new WaitForSeconds(0.3f);
+            // 12/15 밤: 진짜 로비 = 타이틀 → 게임 시작 → 스테이지 지도
+            Check("lobby-title-first", lobby.titleScreen != null && lobby.titleScreen.activeSelf && !lobby.MapShown);
+            if (shot != "") Capture(shot.Replace(".png", "_title.png"), null, 1920, 1080);
+            if (shot != "") Capture(shot.Replace(".png", "_title_720.png"), null, 1280, 720);
+            lobby.gameStartButton.onClick.Invoke();
+            yield return null;
+            Check("lobby-map-open", lobby.MapShown && !lobby.titleScreen.activeSelf);
+            yield return new WaitForSeconds(0.2f);
+            // 깃발(이름표·후광)이 위아래 막대에 가리지 않는다
+            Canvas.ForceUpdateCanvases();
+            var c4 = new Vector3[4];
+            ((RectTransform)lobby.mapScreen.transform.Find("TopBar")).GetWorldCorners(c4);
+            float topBarY = c4[0].y;
+            ((RectTransform)lobby.mapScreen.transform.Find("BottomBar")).GetWorldCorners(c4);
+            float bottomBarY = c4[1].y;
+            string blocked = "";
+            foreach (LobbyUI.StageNodeView nd in lobby.stageNodes)
+            {
+                ((RectTransform)nd.nameText.transform.parent).GetWorldCorners(c4);
+                if (c4[0].y < bottomBarY) blocked += nd.nameText.text + " plate ";
+                ((RectTransform)nd.selectedFrame.transform).GetWorldCorners(c4);
+                if (c4[1].y > topBarY) blocked += nd.nameText.text + " glow ";
+            }
+            Check("lobby-flags-clear", blocked == "", blocked);
             if (shot != "") Capture(shot.Replace(".png", "_lobby.png"), null, 1920, 1080);
+            if (shot != "") Capture(shot.Replace(".png", "_lobby_720.png"), null, 1280, 720);   // 12/15 밤 점검: 작은 창
             Check("lobby-roster", lobby.roster.Length == 8, "towers=" + string.Join(",", lobby.roster.Select(t => t.id)));
 
             // 스테이지 고르기 (12/14): 5개, 앞 스테이지를 지켜 내야 열린다
             PlayerProfile clears = SaveService.Profile;
             clears.clearedStages.Clear();
-            Check("lobby-stages-5", lobby.stages.Length == 5 && lobby.prevStageButton != null && lobby.nextStageButton != null);
-            lobby.SelectStage(1);
+            // 12/15: 스테이지 칸 5개를 눌러 고른다 (칸마다 대표 병종 그림)
+            Check("lobby-stages-5", lobby.stages.Length == 5 && lobby.stageNodes.Length == 5 && lobby.stageNodes.All(nd => nd != null && nd.button != null && nd.portrait != null && nd.portrait.sprite != null));
+            lobby.stageNodes[1].button.onClick.Invoke();
+            Check("lobby-node-click", lobby.SelectedIndex == 1 && lobby.stageNodes[1].selectedFrame.activeSelf && !lobby.stageNodes[0].selectedFrame.activeSelf, "selected=" + lobby.SelectedIndex);
             Check("lobby-stage2-locked", !lobby.startButton.interactable && lobby.infoText.text.Contains("열린다"), lobby.infoText.text);
             if (shot != "") Capture(shot.Replace(".png", "_lobby_locked.png"), null, 1920, 1080);
             clears.clearedStages.Add(1);
@@ -424,6 +459,7 @@ namespace DemonCastle
                 && rp.purchases.Count(x => x.productId.StartsWith("contract_")) == 2);
             yield return null;
             if (shot != "") Capture(shot.Replace(".png", "_research.png"), null, 1920, 1080);
+            if (shot != "") Capture(shot.Replace(".png", "_research_720.png"), null, 1280, 720);
             ResearchOverlay.Close();
             rp.research.Clear();
             rp.purchases.RemoveAll(x => x.productId.StartsWith("contract_"));
@@ -434,7 +470,16 @@ namespace DemonCastle
             lobby.invasionButton.onClick.Invoke();
             Check("invasion-popup", lobby.invasionPopup.activeSelf);
             if (shot != "") Capture(shot.Replace(".png", "_invasion.png"), null, 1920, 1080);
+            if (shot != "") Capture(shot.Replace(".png", "_invasion_720.png"), null, 1280, 720);
             lobby.invasionPopup.SetActive(false);
+
+            // 타이틀로 → 다시 게임 시작
+            lobby.backToTitleButton.onClick.Invoke();
+            yield return null;
+            bool backOk = lobby.titleScreen.activeSelf && !lobby.MapShown;
+            lobby.gameStartButton.onClick.Invoke();
+            yield return null;
+            Check("lobby-back-to-title", backOk && lobby.MapShown);
 
             // 봉인 해제 화면: 방패 12개 → 골렘 제단 C 풀기 → 2개 남음 (테스트 중엔 저장 안 됨)
             PlayerProfile profile = SaveService.Profile;
@@ -450,7 +495,15 @@ namespace DemonCastle
             ModRow archerRow = rows.FirstOrDefault(r => r.Tower.id == "skeleton_archer");
             Check("mods-open", mods.IsOpen && rows.Length == lobby.roster.Length && golemRow != null && golemRow.button.interactable
                 && archerRow != null && !archerRow.button.interactable, "rows=" + rows.Length);
+            // 12/15: 줄이 상자 밖으로 넘치지 않는다 (타워 8종이 되며 마지막 줄이 화면 밖으로 나갔었다)
+            Canvas.ForceUpdateCanvases();
+            var listCorners = new Vector3[4];
+            var rowCorners = new Vector3[4];
+            mods.list.GetWorldCorners(listCorners);
+            ((RectTransform)rows[rows.Length - 1].transform).GetWorldCorners(rowCorners);
+            Check("mods-rows-fit", rowCorners[0].y >= listCorners[0].y - 0.5f, "rowBottom=" + rowCorners[0].y.ToString("0.#") + " listBottom=" + listCorners[0].y.ToString("0.#"));
             if (shot != "") Capture(shot.Replace(".png", "_mods.png"), null, 1920, 1080);
+            if (shot != "") Capture(shot.Replace(".png", "_mods_720.png"), null, 1280, 720);
             Check("mods-unlock", mods.Unlock(golemTower) && EquipmentRules.Count(profile, "shield") == 2 && EquipmentRules.IsUnlocked(profile, golemTower)
                 && !golemRow.button.interactable && !mods.Unlock(golemTower), "shield=" + EquipmentRules.Count(profile, "shield"));
             mods.Close();
@@ -474,13 +527,34 @@ namespace DemonCastle
                 DeckCard golemCard = deck.grid.GetComponentsInChildren<DeckCard>(false).FirstOrDefault(c => c.Data.id == "golem_altar");
                 if (golemCard) golemCard.OnPointerEnter(null);   // 오른쪽 설명 칸에 골렘 제단 (제물 문구 확인)
                 Capture(shot.Replace(".png", "_deck.png"), null, 1920, 1080);
+                Capture(shot.Replace(".png", "_deck_720.png"), null, 1280, 720);
             }
             TowerData locked = lobby.roster.FirstOrDefault(t => !DeckRules.IsPlayable(t));
-            TowerData archer = lobby.roster.First(t => t.id == "skeleton_archer");
+            // 12/16: 저장된 덱은 편집기에서 직접 해 본 판으로 바뀔 수 있다 (해골 궁수가 없을 수도) → 덱에 실제로 있는 탑으로 검사
+            TowerData archerT = lobby.roster.First(t => t.id == "skeleton_archer");
+            TowerData inDeck = deck.Deck.Contains(archerT) ? archerT : deck.Deck[0];
             Check("deck-locked-refused", locked == null || !deck.Toggle(locked), locked != null ? locked.id : "-");
-            Check("deck-remove", deck.Toggle(archer) && !deck.Deck.Contains(archer) && !deck.CanConfirm);
+            Check("deck-remove", deck.Toggle(inDeck) && !deck.Deck.Contains(inDeck) && !deck.CanConfirm, inDeck.id);
             if (shot != "") Capture(shot.Replace(".png", "_deck_missing.png"), null, 1920, 1080);
-            Check("deck-add", deck.Toggle(archer) && deck.Deck.Contains(archer) && deck.CanConfirm);
+            Check("deck-add", deck.Toggle(inDeck) && deck.Deck.Contains(inDeck) && deck.CanConfirm, inDeck.id);
+            // 12/15 밤: 시너지는 덱에만 있어도 켜진다 → 묘지 + 궁수가 둘 다 덱에 있으면 죽음의 군단이 "켜짐"
+            //   빠진 쪽은 다른 탑과 잠깐 바꿔 넣고, 사진을 찍은 뒤 원래 덱으로 되돌린다
+            TowerData cryptT = lobby.roster.First(t => t.id == "undead_crypt");
+            var need = new[] { cryptT, archerT }.Where(t => !deck.Deck.Contains(t)).ToList();
+            var spare = deck.Deck.Where(t => t != cryptT && t != archerT).Take(need.Count).ToList();
+            if (spare.Count == need.Count)
+            {
+                for (int i = 0; i < need.Count; i++) { deck.Toggle(spare[i]); deck.Toggle(need[i]); }
+                yield return null;
+                Check("deck-synergy-on-shown", deck.stageInfoText.text.Contains("켜짐"), "swapped=" + need.Count);
+                if (shot != "")
+                {
+                    DeckCard cryptCard = deck.grid.GetComponentsInChildren<DeckCard>(false).FirstOrDefault(c => c.Data.id == "undead_crypt");
+                    if (cryptCard) cryptCard.OnPointerEnter(null);
+                    Capture(shot.Replace(".png", "_deck_synergy.png"), null, 1920, 1080);
+                }
+                for (int i = need.Count - 1; i >= 0; i--) { deck.Toggle(need[i]); deck.Toggle(spare[i]); }
+            }
             List<string> chosen = DeckRules.ToIds(deck.Deck);
             deck.Confirm();
 
@@ -494,7 +568,7 @@ namespace DemonCastle
             BuildSlot slot = stage.Map.slots[0];
             Check("build-locked-refused", locked == null || !stage.TryBuild(slot, locked));
             stage.AddGold(1000);
-            Check("build-deck-ok", stage.TryBuild(slot, archer));
+            Check("build-deck-ok", stage.TryBuild(slot, inDeck), inDeck.id);
             // 덱에서 뺀 타워: 덱을 [궁수]로 바꾼 것처럼 판정 (지금은 고를 수 있는 3종을 모두 가져가야 해서 직접 확인)
             stage.Towers.Remove(lobby.roster.First(t => t.id == "golem_altar"));
             Check("build-out-of-deck-refused", !stage.TryBuild(stage.Map.slots[1], lobby.roster.First(t => t.id == "golem_altar")));
@@ -1340,6 +1414,26 @@ namespace DemonCastle
 
         static void Log(string message) => Debug.Log("[Playtest] " + message);
 
+        // 12/15: 사진 찍을 때마다 칸을 넘친 글자를 찾아 로그로 남긴다 (Jua에 "…"가 없어 넘치면 말없이 잘린다)
+        static readonly HashSet<string> overflowSeen = new HashSet<string>();
+
+        static void ReportOverflow(string shotPath)
+        {
+            foreach (TMPro.TMP_Text t in FindObjectsByType<TMPro.TMP_Text>(FindObjectsSortMode.None))
+            {
+                if (!t.isActiveAndEnabled || string.IsNullOrEmpty(t.text)) continue;
+                t.ForceMeshUpdate();
+                bool cut = t.isTextOverflowing || (t.textInfo != null && t.firstOverflowCharacterIndex >= 0);
+                if (!cut) continue;
+                string where = t.name;
+                for (Transform p = t.transform.parent; p != null && p.parent != null; p = p.parent) where = p.name + "/" + where;
+                if (!overflowSeen.Add(where)) continue;
+                string text = t.GetParsedText().Replace("\n", " ");
+                Debug.Log("[Playtest] text overflow " + System.IO.Path.GetFileName(shotPath) + " " + where + " size=" + t.fontSize.ToString("0.#")
+                          + " '" + (text.Length > 60 ? text.Substring(text.Length - 60) : text) + "'");
+            }
+        }
+
         // 배치 모드에는 화면이 없으므로 카메라를 1280x720(기본) 텍스처에 그려 PNG로 저장한다(HUD 포함).
         //   center를 주면 HUD 없이 그 지점을 orthoSize(화면 높이의 절반, 칸) 크기로 확대해서 찍는다.
         static void Capture(string path, System.Action beforeRender = null, int width = 1280, int height = 720, Vector2? center = null, float orthoSize = 5.625f)
@@ -1356,13 +1450,17 @@ namespace DemonCastle
             cam.targetTexture = rt;
             Canvas.ForceUpdateCanvases();
             beforeRender?.Invoke();
+            if (hud) ReportOverflow(path);
             // beforeRender에서 새로 생긴 화면(상점 등)도 사진에 들어가게, 가까울수록 위에 그려지도록 정렬 순서대로 거리 배치
+            // 12/15: 카메라 화면 모드에서는 화면(UI)도 스프라이트와 정렬 순서로 겨룬다 → 실제 게임(맨 위 오버레이)처럼 보이게 잠깐 +1000
+            var orders = new Dictionary<Canvas, int>();
             foreach (Canvas c in hud ? FindObjectsByType<Canvas>(FindObjectsSortMode.None) : new Canvas[0])
             {
                 if (!canvases.Contains(c)) canvases.Add(c);
                 c.renderMode = RenderMode.ScreenSpaceCamera;
                 c.worldCamera = cam;
                 c.planeDistance = 1f - Mathf.Clamp(c.sortingOrder, 0, 1000) * 0.0005f;
+                if (c.isRootCanvas) { orders[c] = c.sortingOrder; c.sortingOrder += 1000; }
             }
             Canvas.ForceUpdateCanvases();
             cam.Render();
@@ -1376,6 +1474,7 @@ namespace DemonCastle
             RenderTexture.active = null;
             cam.targetTexture = null;
             foreach (Canvas c in canvases) c.renderMode = RenderMode.ScreenSpaceOverlay;
+            foreach (var kv in orders) if (kv.Key != null) kv.Key.sortingOrder = kv.Value;
             Destroy(tex);
             Destroy(rt);
             Log("shot saved " + path);

@@ -28,6 +28,10 @@ namespace DemonCastle
         public float leapHeight = 0.55f;  // 포물선 꼭대기 높이 (칸)
         [Tooltip("뛰기 애니메이션에서 공중에 떠 있는 프레임 번호 (이때만 앞으로 간다)")]
         public int airFrom = 4, airTo = 9;
+        [Tooltip("두 번째 공중 구간 (12/16 에테르 시트는 한 바퀴에 두 번 뛴다). -1이면 없음")]
+        public int airFrom2 = -1, airTo2 = -1;
+        [Tooltip("공중 프레임 동안 코드가 몸을 띄우는 높이 (칸). 그림이 제자리에서 늘어나기만 해서")]
+        public float hopLift = 0.1f;
         [Tooltip("뛰기 애니메이션 재생 배율: 빠를수록 한 번에 뛰는 거리가 짧아진다")]
         public float hopAnimSpeed = 1.3f;
 
@@ -48,6 +52,7 @@ namespace DemonCastle
         bool exploded;
         SpriteRenderer shadow;
         static readonly Vector2 ShadowSize = new Vector2(0.55f, 0.17f);
+        static readonly Color SplashColor = new Color(0.61f, 0.85f, 0.34f);   // 슬라임 몸 색 #9BD957
         const float ShadowAlpha = 0.35f;
 
         // 그림이 한 장뿐일 때 (12/14 새 화풍 슬라임, Ether 애니메이션 전까지) 코드가 움직임을 낸다:
@@ -190,9 +195,15 @@ namespace DemonCastle
             {
                 body.speed = hopAnimSpeed;
                 int f = body.FrameIndex;
-                int airFrames = Mathf.Max(1, airTo - airFrom + 1);
-                // 공중 프레임에만 움직이되, 평균 속도는 summonMoveSpeed가 되게
-                speed = f >= airFrom && f <= airTo ? speed * move.frames.Length / airFrames : 0f;
+                bool second = airFrom2 >= 0 && airTo2 >= airFrom2;
+                int airFrames = Mathf.Max(1, airTo - airFrom + 1 + (second ? airTo2 - airFrom2 + 1 : 0));
+                // 공중 프레임에만 움직이되, 평균 속도는 summonMoveSpeed가 되게. 공중에서는 포물선으로 조금 띄운다
+                float u = -1f;
+                if (f >= airFrom && f <= airTo) u = (f - airFrom + 0.5f) / (airTo - airFrom + 1);
+                else if (second && f >= airFrom2 && f <= airTo2) u = (f - airFrom2 + 0.5f) / (airTo2 - airFrom2 + 1);
+                speed = u >= 0f ? speed * move.frames.Length / airFrames : 0f;
+                body.transform.localPosition = new Vector3(0f, u >= 0f ? hopLift * Mathf.Sin(u * Mathf.PI) : 0f, 0f);
+                if (shadow) shadow.transform.localScale = new Vector3(ShadowSize.x, ShadowSize.y * 2f, 1f) * (u >= 0f ? 1f - 0.2f * Mathf.Sin(u * Mathf.PI) : 1f);
             }
             Vector2 next = Vector2.MoveTowards(pos, point, speed * Time.deltaTime);
             transform.position = next;
@@ -266,6 +277,7 @@ namespace DemonCastle
             Vector2 center = transform.position;
             float radius = nest.BlastRadius;
             float radiusSquared = radius * radius;
+            Fx.Splash(center, SplashColor, 10, 2.4f);   // 12/15 점액 방울이 사방으로 튄다
             int hits = 0;
             // 피해로 인간이 죽으면 목록이 바뀌므로 복사해서 돈다
             foreach (HumanUnit h in new List<HumanUnit>(stage.Humans))

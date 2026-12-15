@@ -41,7 +41,7 @@ namespace DemonCastle
             }
             bool playable = DeckRules.IsPlayable(data);
             string kind = data.RoleLabel.TrimEnd('형');
-            if (data.canSacrifice) kind += ", 제물 가능";
+            if (data.SacrificeReady) kind += ", 제물 가능";
             tagText.text = playable ? kind : "준비 중";
         }
 
@@ -55,7 +55,7 @@ namespace DemonCastle
             if (!playable) iconColor = Color.Lerp(iconColor, new Color(0.25f, 0.25f, 0.3f), 0.6f);
             icon.color = iconColor;
             nameText.color = playable ? Color.white : new Color(0.6f, 0.58f, 0.64f);
-            tagText.color = !playable ? new Color(0.75f, 0.55f, 0.45f) : Data.canSacrifice ? new Color(1f, 0.62f, 0.55f) : new Color(0.78f, 0.72f, 0.88f);
+            tagText.color = !playable ? new Color(0.75f, 0.55f, 0.45f) : Data.SacrificeReady ? new Color(1f, 0.62f, 0.55f) : new Color(0.78f, 0.72f, 0.88f);
         }
     }
 }
