@@ -1,0 +1,525 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>마왕성 방어전 · 기말 발표</title>
+<style>
+@font-face { font-family: "Jua"; src: url("fonts/Jua-Regular.ttf"); }
+@page { size: 1280px 720px; margin: 0; }
+:root {
+  --bg: #120b19; --panel: #1d1428; --panel2: #251a33; --line: #3a2b4c;
+  --gold: #ffd166; --coral: #ff8a7a; --lav: #c9b8e8; --text: #f3ecfa; --muted: #a99cb8;
+  --green: #7fd69a; --blue: #8ab8ff;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { background: #000; }
+body { font-family: "Malgun Gothic", "NanumGothic", sans-serif; color: var(--text); word-break: keep-all; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+.slide { width: 1280px; height: 720px; position: relative; overflow: hidden; page-break-after: always; break-after: page;
+  background: radial-gradient(ellipse at 85% -10%, rgba(120, 60, 170, 0.28), transparent 55%), radial-gradient(ellipse at -10% 110%, rgba(255, 138, 122, 0.10), transparent 50%), var(--bg); }
+.slide:last-child { page-break-after: auto; break-after: auto; }
+.jua { font-family: "Jua", "Malgun Gothic", sans-serif; font-weight: normal; }
+
+/* 머리말 */
+.head { position: absolute; left: 56px; right: 56px; top: 34px; height: 64px; display: flex; align-items: center; gap: 18px; }
+.num { font-family: "Jua"; font-size: 20px; color: var(--bg); background: var(--gold); border-radius: 10px; padding: 6px 12px 4px; }
+.head h1 { font-family: "Jua"; font-weight: normal; font-size: 40px; letter-spacing: -0.5px; }
+.head .sub { font-size: 17px; color: var(--muted); margin-left: 6px; padding-top: 10px; }
+.brand { position: absolute; right: 56px; top: 50px; font-family: "Jua"; font-size: 16px; color: #6f5f84; }
+.pageno { position: absolute; right: 40px; bottom: 22px; font-size: 13px; color: #6f5f84; }
+.body { position: absolute; left: 56px; right: 56px; top: 116px; bottom: 40px; }
+
+.card { background: var(--panel); border: 1px solid var(--line); border-radius: 16px; }
+.shot { border-radius: 12px; border: 1px solid #4a3860; box-shadow: 0 10px 30px rgba(0,0,0,0.45); background-color: #000; background-repeat: no-repeat; display: block; }
+img.shot { object-fit: cover; }
+.cap { font-size: 13.5px; color: var(--muted); margin-top: 7px; }
+.pill { display: inline-block; font-size: 12.5px; padding: 2px 9px; border-radius: 99px; font-weight: bold; }
+.p-atk { background: rgba(255,138,122,0.18); color: var(--coral); }
+.p-sum { background: rgba(127,214,154,0.16); color: var(--green); }
+.p-spc { background: rgba(138,184,255,0.16); color: var(--blue); }
+ul.list { list-style: none; }
+ul.list li { position: relative; padding-left: 18px; font-size: 16px; line-height: 1.5; margin-bottom: 7px; color: #e7def2; }
+ul.list li::before { content: ""; position: absolute; left: 2px; top: 10px; width: 7px; height: 7px; border-radius: 2px; background: var(--gold); transform: rotate(45deg); }
+b, .hl { color: var(--gold); font-weight: bold; }
+.c-coral { color: var(--coral); }
+.c-lav { color: var(--lav); }
+.sec-title { font-family: "Jua"; font-size: 22px; color: var(--lav); margin-bottom: 10px; display: flex; align-items: center; gap: 10px; }
+.sec-title img { width: 28px; height: 28px; }
+.sec-title small { font-family: "Malgun Gothic"; font-size: 14px; color: var(--muted); }
+
+/* 1. 표지 */
+.cover-bg { position: absolute; inset: 0; background: url("img/battle.jpg") no-repeat; background-size: 1640px 922px; background-position: -300px -118px; }
+.cover-fade { position: absolute; inset: 0; background: linear-gradient(90deg, rgba(18,11,25,0.98) 0%, rgba(18,11,25,0.93) 42%, rgba(18,11,25,0.45) 75%, rgba(18,11,25,0.15) 100%); }
+.cover { position: absolute; left: 84px; top: 112px; width: 640px; }
+.cover .kicker { font-size: 17px; color: var(--lav); letter-spacing: 2px; }
+.cover h1 { font-family: "Jua"; font-weight: normal; font-size: 104px; color: var(--gold); line-height: 1.05; margin-top: 18px; text-shadow: 0 6px 0 #5a2e10, 0 12px 30px rgba(0,0,0,0.6); }
+.cover .en { font-family: "Jua"; font-size: 26px; color: #e9dcc0; margin-top: 10px; letter-spacing: 1px; }
+.cover .tag { font-size: 20px; color: #e7def2; margin-top: 26px; line-height: 1.55; }
+.cover .rule { width: 90px; height: 4px; background: var(--coral); border-radius: 2px; margin: 34px 0 26px; }
+.info { display: grid; grid-template-columns: 110px 1fr; row-gap: 12px; font-size: 18px; }
+.info .k { color: var(--muted); }
+.info .v { color: var(--text); }
+.info .url { color: var(--gold); font-weight: bold; }
+
+/* 2. 게임 소개 */
+.intro-left { position: absolute; left: 0; top: 0; width: 520px; }
+.lead { font-size: 21px; line-height: 1.6; color: #f1e8fb; margin-bottom: 16px; }
+.feat { display: flex; gap: 14px; margin-bottom: 12px; align-items: flex-start; }
+.feat .ic { width: 42px; height: 42px; border-radius: 12px; background: var(--panel2); border: 1px solid var(--line); display: flex; align-items: center; justify-content: center; flex: none; }
+.feat .ic img { width: 30px; height: 30px; }
+.feat h3 { font-family: "Jua"; font-weight: normal; font-size: 20px; color: var(--gold); margin-bottom: 2px; }
+.feat p { font-size: 15.5px; line-height: 1.5; color: #dcd2e8; }
+.controls { margin-top: 14px; padding: 14px 20px; }
+.controls h3 { font-family: "Jua"; font-weight: normal; font-size: 20px; color: var(--lav); margin-bottom: 8px; }
+.ctrl { display: grid; grid-template-columns: 170px 1fr; font-size: 15px; line-height: 1.85; }
+.ctrl .k { color: var(--gold); font-weight: bold; }
+.intro-right { position: absolute; right: 0; top: 0; width: 616px; }
+
+/* 3. 적 · 타워 */
+.row-title { font-family: "Jua"; font-size: 21px; color: var(--lav); margin-bottom: 9px; display: flex; align-items: baseline; gap: 10px; }
+.row-title small { font-family: "Malgun Gothic"; font-size: 13.5px; color: var(--muted); }
+.grid8 { display: grid; grid-template-columns: repeat(8, 1fr); gap: 11px; }
+.unit { height: 158px; padding: 10px 6px 8px; text-align: center; display: flex; flex-direction: column; align-items: center; }
+.unit .pic { height: 80px; display: flex; align-items: flex-end; justify-content: center; }
+.unit .pic img { height: 74px; image-rendering: auto; }
+.unit .nm { font-family: "Jua"; font-size: 18px; margin-top: 8px; }
+.unit .ds { font-size: 12.5px; color: var(--muted); line-height: 1.35; margin-top: 3px; }
+.unit.plan { border-style: dashed; border-color: #6a5583; }
+.tower { height: 186px; padding: 10px 7px 8px; text-align: center; display: flex; flex-direction: column; align-items: center; }
+.tower .pic { height: 84px; display: flex; align-items: center; justify-content: center; }
+.tower .pic img { max-height: 84px; max-width: 100px; }
+.tower .nm { font-family: "Jua"; font-size: 17.5px; margin-top: 6px; }
+.tower .pill { margin-top: 4px; }
+.tower .ds { font-size: 12.5px; color: #cfc4dc; line-height: 1.35; margin-top: 5px; }
+.generals { display: flex; gap: 12px; align-items: center; padding: 10px 16px; }
+.generals .lbl { font-family: "Jua"; font-size: 19px; color: var(--lav); width: 190px; line-height: 1.25; }
+.generals .lbl small { display: block; font-family: "Malgun Gothic"; font-size: 12.5px; color: var(--muted); }
+.gen { flex: 1; display: flex; align-items: center; gap: 12px; }
+.gen img { width: 54px; height: 54px; }
+.gen .nm { font-family: "Jua"; font-size: 18px; color: var(--gold); }
+.gen .ds { font-size: 13px; color: #cfc4dc; }
+
+/* 4. 시스템 */
+.cols3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; height: 100%; }
+.sys { padding: 14px 16px 12px; }
+.sys .shot { width: 100%; height: 212px; margin-bottom: 12px; }
+.sys ul.list li { font-size: 15px; line-height: 1.48; margin-bottom: 5px; }
+.inline-ic { height: 22px; vertical-align: -5px; margin: 0 1px; }
+.syn { display: grid; grid-template-columns: auto 1fr; column-gap: 8px; row-gap: 2px; font-size: 13px; color: #d6cce3; margin: 2px 0 6px 18px; }
+.syn .n { color: var(--coral); font-weight: bold; }
+
+/* 5. 로그인 */
+.steps { position: absolute; left: 0; top: 0; width: 470px; }
+.step { display: flex; gap: 14px; margin-bottom: 12px; }
+.step .no { width: 34px; height: 34px; border-radius: 50%; background: var(--gold); color: var(--bg); font-family: "Jua"; font-size: 19px; display: flex; align-items: center; justify-content: center; flex: none; margin-top: 2px; }
+.step h3 { font-family: "Jua"; font-weight: normal; font-size: 19.5px; margin-bottom: 2px; }
+.step p { font-size: 14.5px; color: #d6cce3; line-height: 1.5; }
+table.t { width: 100%; border-collapse: separate; border-spacing: 0; font-size: 14.5px; }
+table.t th { text-align: left; font-weight: bold; color: var(--muted); font-size: 13px; padding: 9px 12px; border-bottom: 1px solid var(--line); }
+table.t td { padding: 10px 12px; border-bottom: 1px solid #2c2039; vertical-align: top; line-height: 1.45; color: #e2d9ee; }
+table.t tr:last-child td { border-bottom: none; }
+code { font-family: Consolas, "Malgun Gothic", monospace; font-size: 13.5px; color: var(--gold); background: rgba(255,209,102,0.08); padding: 1px 6px; border-radius: 5px; white-space: nowrap; }
+.save-right { position: absolute; right: 0; top: 0; width: 640px; }
+.mapping { display: flex; gap: 10px; margin-top: 12px; }
+.mapping div { flex: 1; padding: 10px 12px; font-size: 14px; text-align: center; color: #e2d9ee; }
+.mapping b { display: block; font-family: "Jua"; font-weight: normal; font-size: 18px; margin-bottom: 2px; }
+.note { font-size: 14px; color: var(--muted); }
+
+/* 6. 광고 */
+.cols2 { display: grid; grid-template-columns: 1fr 1fr; gap: 22px; height: 100%; }
+.adcard { padding: 16px 20px; position: relative; }
+.adcard .badge { font-family: "Jua"; font-size: 17px; padding: 4px 12px 2px; border-radius: 9px; display: inline-block; }
+.b-full { background: var(--coral); color: #2a1010; }
+.b-rew { background: var(--green); color: #0f2a18; }
+.adcard h2 { font-family: "Jua"; font-weight: normal; font-size: 25px; margin: 10px 0 4px; }
+.where { font-size: 15.5px; color: var(--gold); font-weight: bold; margin-bottom: 10px; }
+.timeline { display: flex; gap: 4px; margin: 4px 0 14px; align-items: stretch; }
+.timeline div { font-size: 12.5px; text-align: center; padding: 7px 0; border-radius: 7px; background: #2b2038; color: #cdbfdc; flex: 1; }
+.timeline .w { background: #3a2a4c; }
+.timeline .ad { background: var(--coral); color: #2a1010; font-weight: bold; flex: 1.15; }
+.timeline .last { background: #5a2d3a; color: #ffd9d2; font-weight: bold; flex: 1.4; }
+.adcard ul.list li { font-size: 15px; }
+
+/* 7. 결제 */
+.pay-left { position: absolute; left: 0; top: 0; width: 600px; }
+.pay-right { position: absolute; right: 0; top: 0; width: 548px; }
+.use { display: grid; grid-template-columns: 150px 1fr; gap: 10px; align-items: stretch; margin-bottom: 10px; }
+.use .from { display: flex; align-items: center; gap: 8px; font-family: "Jua"; font-size: 19px; color: var(--gold); padding: 10px 12px; }
+.use .from img { width: 30px; height: 30px; }
+.use .to { padding: 10px 14px; font-size: 14.5px; line-height: 1.5; color: #e2d9ee; }
+.use .to b { color: var(--text); }
+.states { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 6px; }
+.states span { font-size: 13px; padding: 4px 10px; border-radius: 8px; background: #2b2038; color: #e2d9ee; }
+.states .ok { background: rgba(127,214,154,0.18); color: var(--green); }
+.states .no { background: rgba(255,138,122,0.16); color: var(--coral); }
+
+/* 8. 지표 */
+.met-left { position: absolute; left: 0; top: 0; width: 620px; }
+.met-right { position: absolute; right: 0; top: 0; width: 528px; }
+.funnel { display: flex; align-items: center; gap: 0; margin: 2px 0 16px; }
+.funnel div { flex: 1; font-size: 13px; text-align: center; padding: 10px 2px 10px 12px; background: #34264a; color: #eadff7; clip-path: polygon(0 0, 88% 0, 100% 50%, 88% 100%, 0 100%, 12% 50%); margin-right: -8px; }
+.funnel div:first-child { clip-path: polygon(0 0, 88% 0, 100% 50%, 88% 100%, 0 100%); padding-left: 4px; }
+.funnel div:last-child { background: #5b4a20; color: var(--gold); font-weight: bold; }
+.funnel div code { background: none; padding: 0; font-size: 11.5px; color: var(--lav); display: block; }
+.imp { padding: 11px 14px; margin-bottom: 9px; display: grid; grid-template-columns: 26px 1fr; gap: 10px; }
+.imp .n { width: 26px; height: 26px; border-radius: 8px; background: var(--panel2); border: 1px solid var(--line); font-family: "Jua"; color: var(--gold); display: flex; align-items: center; justify-content: center; font-size: 15px; }
+.imp .q { font-size: 14.5px; font-weight: bold; color: var(--text); }
+.imp .a { font-size: 13.5px; color: #cfc4dc; margin-top: 2px; line-height: 1.45; }
+.imp .a::before { content: "→ "; color: var(--coral); font-weight: bold; }
+
+/* 9. 피드백 */
+.fb-grid { display: grid; grid-template-columns: repeat(3, 1fr); grid-template-rows: 1fr 1fr; gap: 18px; height: 100%; }
+.fb { padding: 12px 14px; display: flex; flex-direction: column; }
+.fb .shot { width: 100%; height: 148px; margin-bottom: 10px; }
+.fb h3 { font-family: "Jua"; font-weight: normal; font-size: 20px; color: var(--gold); display: flex; gap: 8px; align-items: center; }
+.fb h3 .k { font-size: 14px; background: var(--gold); color: var(--bg); border-radius: 7px; padding: 2px 7px 0; }
+.fb p { font-size: 14px; color: #dcd2e8; line-height: 1.5; margin-top: 4px; }
+.fb .icons { display: flex; gap: 6px; height: 148px; align-items: center; justify-content: center; margin-bottom: 10px; background: #160f1f; border-radius: 12px; border: 1px solid #4a3860; flex-wrap: wrap; align-content: center; padding: 8px; }
+.fb .icons img { height: 56px; max-width: 72px; object-fit: contain; }
+.thanks { display: flex; flex-direction: column; justify-content: center; align-items: center; text-align: center; background: linear-gradient(160deg, #3a2148, #1d1428); }
+.thanks .big { font-family: "Jua"; font-size: 46px; color: var(--gold); }
+.thanks .small { font-size: 15px; color: var(--lav); margin-top: 10px; }
+.thanks .url { font-size: 15px; color: var(--text); margin-top: 6px; font-weight: bold; }
+</style>
+</head>
+<body>
+
+<!-- 1. 표지 -->
+<section class="slide" id="s1">
+  <div class="cover-bg"></div><div class="cover-fade"></div>
+  <div class="cover">
+    <div class="kicker">네트워크프로그래밍 기말 프로젝트</div>
+    <h1>마왕성 방어전</h1>
+    <div class="en">Demon Castle Defense</div>
+    <div class="tag">인간 침략군에게서 마왕성을 지키는<br>몬스터 타워 디펜스 · PC 웹 게임</div>
+    <div class="rule"></div>
+    <div class="info">
+      <div class="k">발표</div><div class="v">2023137015 &nbsp;이창윤</div>
+      <div class="k">플레이</div><div class="url">demon-castle-defense.booms5.workers.dev</div>
+      <div class="k">만든 것</div><div class="v">Unity WebGL · Cloudflare Workers · Firebase</div>
+    </div>
+  </div>
+</section>
+
+<!-- 2. 게임 소개 -->
+<section class="slide" id="s2">
+  <div class="head"><span class="num">02</span><h1>게임 소개</h1><span class="sub">무엇을 하는 게임인가</span></div>
+  <div class="brand">마왕성 방어전</div>
+  <div class="body">
+    <div class="intro-left">
+      <p class="lead">인간 군대가 강을 건너 <b>마왕성</b>으로 쳐들어온다.<br>마왕이 되어 몬스터 타워로 성을 지켜 내자.</p>
+      <div class="feat"><div class="ic"><img src="img/i_sword.png"></div><div><h3>웨이브 방어</h3><p>길가 깃발 자리에 타워를 지어 몰려오는 인간을 막는다. 성 체력이 0이 되면 패배, 웨이브를 모두 막으면 승리.</p></div></div>
+      <div class="feat"><div class="ic"><img src="img/i_unlock.png"></div><div><h3>스테이지 5개</h3><p>지켜 내면 다음 스테이지와 마왕 간부가 열린다. 뒤로 갈수록 인간이 더 단단해진다.</p></div></div>
+      <div class="feat"><div class="ic"><img src="img/i_book.png"></div><div><h3>판이 끝나도 남는 성장</h3><p>이긴 판에서 주운 장비는 계정에 남아, 다음 판의 타워를 영구히 강하게 만든다.</p></div></div>
+      <div class="card controls">
+        <h3>조작법 (마우스만)</h3>
+        <div class="ctrl">
+          <div class="k">빈 깃발 자리 클릭</div><div>타워 짓기 (덱의 4종 중 고르기)</div>
+          <div class="k">지은 타워 클릭</div><div>강화 · Lv3 진화 · 판매 · 제물</div>
+          <div class="k">침공 시작</div><div>다음 웨이브 시작 &nbsp;|&nbsp; 1x·2x 속도, 일시정지</div>
+          <div class="k">지도 화면</div><div>스테이지 선택, 덱 편성, 연구, 상점</div>
+        </div>
+      </div>
+    </div>
+    <div class="intro-right">
+      <div class="shot crop" data-src="img/battle.jpg" data-img="1920,1080" data-crop="60,78,1860,996" style="width:616px;height:330px"></div>
+      <div class="cap">전투 화면: 강과 나무다리 맵, 몬스터 타워와 인간 병사</div>
+      <div style="display:flex;gap:14px;margin-top:12px">
+        <div><div class="shot crop" data-src="img/build_menu.jpg" data-img="1920,1080" data-crop="380,110,1040,585" style="width:301px;height:169px"></div><div class="cap">깃발 자리를 누르면 짓기 메뉴</div></div>
+        <div><img class="shot" src="img/lobby.jpg" style="width:301px;height:169px"><div class="cap">지도 화면: 스테이지 5개</div></div>
+      </div>
+    </div>
+  </div>
+  <div class="pageno">2</div>
+</section>
+
+<!-- 3. 적 유닛 · 몬스터 타워 -->
+<section class="slide" id="s3">
+  <div class="head"><span class="num">02</span><h1>게임 소개</h1><span class="sub">적 유닛과 몬스터 타워</span></div>
+  <div class="brand">마왕성 방어전</div>
+  <div class="body">
+    <div class="row-title">쳐들어오는 인간 <small>장비를 가진 인간은 쓰러질 때 장비를 떨어뜨린다</small></div>
+    <div class="grid8">
+      <div class="card unit"><div class="pic"><img src="img/u_clubman.png"></div><div class="nm">몽둥이병</div><div class="ds">무리 지어 오는<br>기본 병사</div></div>
+      <div class="card unit"><div class="pic"><img src="img/u_swordsman.png"></div><div class="nm">검병</div><div class="ds">검을 든 보병<br>장비: 검</div></div>
+      <div class="card unit"><div class="pic"><img src="img/u_spearman.png"></div><div class="nm">창병</div><div class="ds">창을 든 보병</div></div>
+      <div class="card unit"><div class="pic"><img src="img/u_gunman.png"></div><div class="nm">총병</div><div class="ds">총을 든 병사<br>장비: 총</div></div>
+      <div class="card unit"><div class="pic"><img src="img/u_archer.png"></div><div class="nm">궁수</div><div class="ds">활을 든 병사<br>장비: 활</div></div>
+      <div class="card unit"><div class="pic"><img src="img/u_shieldman.png"></div><div class="nm">방패병</div><div class="ds">방어가 높다<br>장비: 방패</div></div>
+      <div class="card unit"><div class="pic"><img src="img/u_elite_shieldman.png" style="height:84px"></div><div class="nm">정예 방패병</div><div class="ds">크고 가장 단단한<br>정예 병사</div></div>
+      <div class="card unit plan"><div class="pic"><img src="img/u_priest.png" style="height:80px"></div><div class="nm">사제</div><div class="ds">새 적 유닛<br>(추가 예정)</div></div>
+    </div>
+
+    <div class="row-title" style="margin-top:16px">마왕의 몬스터 타워 8종 <small>공격 4 · 소환 3 · 특수 1</small></div>
+    <div class="grid8">
+      <div class="card tower"><div class="pic"><img src="img/t_skeleton_archer.png"></div><div class="nm">해골 궁수</div><span class="pill p-atk">공격</span><div class="ds">궁수 둘이 각자<br>화살을 쏜다</div></div>
+      <div class="card tower"><div class="pic"><img src="img/t_mage.png"></div><div class="nm">마법사</div><span class="pill p-atk">공격</span><div class="ds">방어 무시 마법탄<br>정예에게 강하다</div></div>
+      <div class="card tower"><div class="pic"><img src="img/t_skull_catapult.png"></div><div class="nm">해골 투석기</div><span class="pill p-atk">공격</span><div class="ds">해골 병사를 던져<br>범위 피해</div></div>
+      <div class="card tower"><div class="pic"><img src="img/t_poison_mushroom.png"></div><div class="nm">독버섯</div><span class="pill p-atk">공격</span><div class="ds">독 안개, 받는<br>피해 +15%</div></div>
+      <div class="card tower"><div class="pic"><img src="img/t_slime_nest.png"></div><div class="nm">슬라임 둥지</div><span class="pill p-sum">소환</span><div class="ds">뛰어들어 터지며<br>주변을 느리게</div></div>
+      <div class="card tower"><div class="pic"><img src="img/t_golem_altar.png"></div><div class="nm">골렘 제단</div><span class="pill p-sum">소환</span><div class="ds">골렘이 길을 막고<br>인간을 붙잡는다</div></div>
+      <div class="card tower"><div class="pic"><img src="img/t_undead_crypt.png"></div><div class="nm">언데드 묘지</div><span class="pill p-sum">소환</span><div class="ds">불타 죽은 인간이<br>우리 편 하수인으로</div></div>
+      <div class="card tower"><div class="pic"><img src="img/t_spider_nest.png"></div><div class="nm">거미 둥지</div><span class="pill p-spc">특수</span><div class="ds">인간을 고치로<br>묶어 먹는다</div></div>
+    </div>
+
+    <div class="card generals" style="margin-top:14px">
+      <div class="lbl">마왕 간부<small>덱에 1명, 스테이지 1·2·3 보상</small></div>
+      <div class="gen"><img src="img/g_demon_eye.png"><div><div class="nm">악마의 눈</div><div class="ds">주변 타워가 더 세게 쏜다</div></div></div>
+      <div class="gen"><img src="img/g_necromancer.png"><div><div class="nm">강령술사</div><div class="ds">주변 소환 유닛이 더 튼튼해진다</div></div></div>
+      <div class="gen"><img src="img/g_black_knight.png"><div><div class="nm">흑기사</div><div class="ds">길로 나가 인간을 막고 벤다</div></div></div>
+    </div>
+  </div>
+  <div class="pageno">3</div>
+</section>
+
+<!-- 4. 핵심 시스템 -->
+<section class="slide" id="s4">
+  <div class="head"><span class="num">02</span><h1>게임 소개</h1><span class="sub">장비 · 덱 편성 · 제물 소환</span></div>
+  <div class="brand">마왕성 방어전</div>
+  <div class="body">
+    <div class="cols3">
+      <div class="card sys">
+        <div class="sec-title"><img src="img/e_shield.png">장비 시스템</div>
+        <div class="shot crop" data-src="img/result.jpg" data-img="1920,1080" data-crop="430,190,1060,596"></div>
+        <ul class="list">
+          <li>인간이 <img class="inline-ic" src="img/e_shield.png"><img class="inline-ic" src="img/e_sword.png"><img class="inline-ic" src="img/e_bow.png"><img class="inline-ic" src="img/e_gun.png"> 방패·검·활·총을 떨어뜨린다</li>
+          <li>종류마다 최대 <b>15개</b>. 이기면 전부 가져가고, 지면 <b>이번 판에 주운 것만</b> 잃는다</li>
+          <li><b>봉인 해제</b>(장비 10개) 뒤 Lv3에서 <b>장비 개조</b>(3개)를 고를 수 있다</li>
+          <li><b>장비 연구</b>: 장비 3·5·8개로 타워 핵심 수치 +5%씩, 영구</li>
+        </ul>
+      </div>
+      <div class="card sys">
+        <div class="sec-title"><img src="img/i_cards.png">덱 편성</div>
+        <img class="shot" src="img/deck.jpg">
+        <ul class="list">
+          <li>타워 8종 중 <b>4종</b> + 마왕 간부 <b>1명</b>을 골라 출전한다</li>
+          <li>두 타워를 함께 넣으면 <b>시너지</b>가 켜진다</li>
+        </ul>
+        <div class="syn">
+          <span class="n">막고 부수기</span><span>골렘 제단 + 해골 투석기</span>
+          <span class="n">썩은 점액</span><span>슬라임 둥지 + 독버섯</span>
+          <span class="n">죽음의 군단</span><span>언데드 묘지 + 해골 궁수</span>
+          <span class="n">고치 사냥</span><span>거미 둥지 + 마법사</span>
+        </div>
+        <ul class="list"><li>웨이브 사이에 덱 바꾸기 <b>3번</b> (지은 타워는 남는다)</li></ul>
+      </div>
+      <div class="card sys">
+        <div class="sec-title"><img src="img/giant_golem.png" style="width:34px;height:32px">제물 소환</div>
+        <div class="shot crop" data-src="img/sacrifice_menu.jpg" data-img="1920,1080" data-crop="760,170,940,529"></div>
+        <ul class="list">
+          <li>소환형 타워를 <b>웨이브 중에</b> 바치면 그 웨이브 동안 거대 유닛이 나온다</li>
+          <li><b>골렘 제단 → 거대 골렘</b>: 인간 6명까지 막고 땅을 내려찍어 범위 피해</li>
+          <li><b>슬라임 둥지 → 거대 슬라임</b>: 가장 큰 무리로 뛰어들어 폭발 + 둔화</li>
+          <li>바친 타워는 사라진다 → <b>위기에 쓰는 한 방</b> (두 번 눌러 확인)</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+  <div class="pageno">4</div>
+</section>
+
+<!-- 5. 로그인과 저장 -->
+<section class="slide" id="s5">
+  <div class="head"><span class="num">03</span><h1>로그인과 저장</h1><span class="sub">Firebase 게스트 로그인 + Realtime Database</span></div>
+  <div class="brand">마왕성 방어전</div>
+  <div class="body">
+    <div class="steps">
+      <div class="step"><div class="no">1</div><div><h3>게스트 로그인</h3><p>"게임 시작"을 누르면 Firebase Authentication에 익명 손님으로 가입한다 (REST 요청).</p></div></div>
+      <div class="step"><div class="no">2</div><div><h3>다음 접속도 같은 손님</h3><p>refreshToken을 브라우저에 보관해 같은 손님으로 다시 들어온다. 1시간짜리 토큰이 만료되면 저절로 새로 받는다.</p></div></div>
+      <div class="step"><div class="no">3</div><div><h3>서버 기록 불러오기</h3><p>로그인 직후 서버의 진행도, 마석, 구매 기록을 불러와 <b>이어서 플레이</b>한다 (구매 복원).</p></div></div>
+      <div class="step"><div class="no">4</div><div><h3>바뀔 때마다 서버에 저장</h3><p>판이 끝나거나 무언가를 사면 바로 서버에 올린다. 로그인 없이 하면 이 기기에만 저장한다.</p></div></div>
+      <div class="shot crop" data-src="img/title.jpg" data-img="1920,1080" data-crop="120,200,1700,543" style="width:470px;height:150px;margin-top:6px"></div>
+      <div class="cap">타이틀 화면: 불러온 기록 (방어 성공 스테이지, 마석)</div>
+    </div>
+    <div class="save-right">
+      <div class="sec-title">서버에 저장되는 것</div>
+      <div class="card" style="padding:4px 6px">
+        <table class="t">
+          <tr><th style="width:196px">경로</th><th>내용</th><th style="width:168px">규칙</th></tr>
+          <tr><td><code>dcd/profiles/{uid}</code></td><td>진행도(지켜 낸 스테이지), 장비 창고, 덱·간부, 연구·계약 단계</td><td>본인만 읽기·쓰기</td></tr>
+          <tr><td><code>wallets/{uid}/coins</code></td><td>마석 (게임 코인)</td><td>0 ~ 100,000 숫자만</td></tr>
+          <tr><td><code>purchases/{uid}/{거래}</code></td><td>구매 기록 (상품, 서버 시간)</td><td>한 번 쓰면 수정·삭제 불가</td></tr>
+          <tr><td><code>events/{uid}</code></td><td>플레이 이벤트 (지표용)</td><td>추가만 가능</td></tr>
+          <tr><td><code>dcd/adstats/{uid}</code></td><td>광고를 본 횟수</td><td>본인만 읽기·쓰기</td></tr>
+        </table>
+      </div>
+      <div class="mapping">
+        <div class="card"><b>점수</b>지켜 낸 스테이지</div>
+        <div class="card"><b>코인</b>마석 지갑</div>
+        <div class="card"><b>구매</b>거래마다 한 줄</div>
+      </div>
+      <p class="note" style="margin-top:12px">보안은 DB 규칙이 맡는다: <code>auth.uid === $uid</code> 남의 기록은 읽을 수도, 쓸 수도 없다.</p>
+    </div>
+  </div>
+  <div class="pageno">5</div>
+</section>
+
+<!-- 6. 광고 -->
+<section class="slide" id="s6">
+  <div class="head"><span class="num">04</span><h1>광고</h1><span class="sub">전투 중에는 광고를 띄우지 않는다</span></div>
+  <div class="brand">마왕성 방어전</div>
+  <div class="body">
+    <div class="cols2">
+      <div class="card adcard">
+        <span class="badge b-full">전면 광고</span>
+        <h2>마지막 웨이브 직전</h2>
+        <div class="where">위치: 마지막 웨이브를 앞둔 준비 시간</div>
+        <div class="timeline"><div class="w">웨이브 1</div><div>준비</div><div class="w">웨이브 …</div><div class="ad">광고</div><div class="last">마지막 웨이브</div></div>
+        <ul class="list">
+          <li>웨이브 사이 <b>쉬는 시간</b>이라 전투 흐름을 끊지 않는다</li>
+          <li>결전 직전에 잠깐 쉬고 나면 <b>마지막 웨이브에 더 집중</b>할 수 있다</li>
+          <li>한 판에 한 번뿐이라 부담이 적다</li>
+          <li>광고가 준비되지 않았으면 기다리게 하지 않고 바로 진행, <b>광고 제거</b>를 사면 나오지 않는다</li>
+        </ul>
+        <div class="shot crop" data-src="img/ad.jpg" data-img="1280,720" data-crop="250,262,780,262" style="width:100%;height:178px;margin-top:8px"></div>
+        <div class="cap">광고 화면 (수업용 더미 광고)</div>
+      </div>
+      <div class="card adcard">
+        <span class="badge b-rew">보상형 광고</span>
+        <h2>광고 보고 골드 +100</h2>
+        <div class="where">위치: 준비 시간, 화면 왼쪽 아래 버튼</div>
+        <div class="shot crop" data-src="img/prep.jpg" data-img="1280,720" data-crop="0,520,640,200" style="width:100%;height:162px;margin-bottom:14px"></div>
+        <ul class="list">
+          <li><b>보고 싶은 사람만</b> 누르는 광고, 강요하지 않는다</li>
+          <li>골드가 조금 모자랄 때 <b>타워 하나를 더</b> 지을 수 있어 볼 가치가 있다</li>
+          <li><b>끝까지 봐야</b> 보상, 중간에 닫으면 보상 없이 버튼이 그대로 남는다</li>
+          <li>광고가 준비됐을 때만 버튼이 보인다</li>
+          <li>성이 무너졌을 때 부활 창에서도 광고를 보고 부활할 수 있다</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+  <div class="pageno">6</div>
+</section>
+
+<!-- 7. 결제 -->
+<section class="slide" id="s7">
+  <div class="head"><span class="num">05</span><h1>결제</h1><span class="sub">테스트 결제, 실제 돈은 나가지 않는다</span></div>
+  <div class="brand">마왕성 방어전</div>
+  <div class="body">
+    <div class="pay-left">
+      <div class="sec-title"><img src="img/i_shop.png">상품 목록</div>
+      <div class="card" style="padding:4px 6px">
+        <table class="t">
+          <tr><th>상품</th><th style="width:176px">가격</th><th style="width:124px">구매</th></tr>
+          <tr><td><img class="inline-ic" src="img/i_gem.png"> 마석 100개</td><td>1,100원</td><td>여러 번</td></tr>
+          <tr><td><img class="inline-ic" src="img/i_gem.png"> 마석 600개</td><td>5,500원</td><td>여러 번</td></tr>
+          <tr><td>광고 제거</td><td>3,300원</td><td>한 번</td></tr>
+          <tr><td>마왕의 계약: 시작 골드 +30 / +60 / +100</td><td>1,100 / 2,200 / 3,300원</td><td>단계마다 한 번</td></tr>
+          <tr><td>마왕의 계약: 덱 바꾸기 +1번</td><td>3,300원</td><td>한 번</td></tr>
+        </table>
+      </div>
+      <div class="sec-title" style="margin-top:16px">산 것을 쓰는 곳</div>
+      <div class="use"><div class="card from"><img src="img/i_gem.png">마석</div><div class="card to"><b>부활</b>: 성이 무너진 순간 마석 30개로 부활 (판마다 1번)<br><b>장비 구매</b>: 방패·검·활·총을 마석으로 산다</div></div>
+      <div class="use"><div class="card from">광고 제거</div><div class="card to">전면 광고가 나오지 않는다 (보상형 광고는 그대로)</div></div>
+      <div class="use"><div class="card from">마왕의 계약</div><div class="card to">모든 판의 시작 골드 · 덱 바꾸기 횟수가 늘어난다</div></div>
+    </div>
+    <div class="pay-right">
+      <div class="shot crop" data-src="img/shop.jpg" data-img="1280,720" data-crop="335,80,610,520" style="width:548px;height:367px"></div>
+      <div class="cap">마석 상점: 이미 산 광고 제거는 "구매 완료"</div>
+      <div class="card" style="padding:12px 16px;margin-top:12px">
+        <div style="font-size:14.5px;color:#e2d9ee">결제 확인 → 결제 중 → <b>결과 5가지</b></div>
+        <div class="states"><span class="ok">성공: 지급</span><span>취소: 아무 일 없음</span><span class="no">실패: 다시 시도</span><span>이미 보유: 구매 완료</span><span>대기: 잠시 뒤 완료</span></div>
+        <div style="font-size:13.5px;color:var(--muted);margin-top:8px">서버에 구매 기록을 먼저 남기고 지급한다. 마석을 쓸 때도 서버 지갑을 먼저 깎은 뒤 효과를 준다.</div>
+      </div>
+    </div>
+  </div>
+  <div class="pageno">7</div>
+</section>
+
+<!-- 8. 지표 -->
+<section class="slide" id="s8">
+  <div class="head"><span class="num">06</span><h1>지표</h1><span class="sub">events/{uid}에 쌓이는 플레이 기록</span></div>
+  <div class="brand">마왕성 방어전</div>
+  <div class="body">
+    <div class="met-left">
+      <div class="sec-title">수집하는 이벤트 <small>이름·값은 영어 소문자, 시간은 서버 시간, 개인 정보 없음</small></div>
+      <div class="card" style="padding:4px 6px">
+        <table class="t">
+          <tr><th style="width:250px">이벤트</th><th style="width:150px">값</th><th>보는 것</th></tr>
+          <tr><td><code>session_start</code></td><td>first</td><td>접속, 첫 방문인지</td></tr>
+          <tr><td><code>game_start</code></td><td>stage</td><td>판 시작</td></tr>
+          <tr><td><code>game_over</code></td><td>result, stage, wave</td><td>클리어 / 실패한 웨이브</td></tr>
+          <tr><td><code>ad_show</code> · <code>ad_reward</code></td><td>kind, placement</td><td>광고 노출, 끝까지 본 비율</td></tr>
+          <tr><td><code>purchase</code></td><td>product, state</td><td>결제 결과 5가지</td></tr>
+          <tr><td><code>coin_spend</code></td><td>amount, where</td><td>마석을 어디에 쓰는지</td></tr>
+          <tr><td><code>tower_build</code> · <code>deck_confirm</code><br><code>tower_evolve</code> · <code>tower_sacrifice</code></td><td>tower, wave</td><td>타워 · 덱 · 진화 갈래 선택</td></tr>
+        </table>
+      </div>
+      <div class="sec-title" style="margin-top:16px">지표 보기 퍼널</div>
+      <div class="funnel">
+        <div>접속<code>session_start</code></div><div>판 시작<code>game_start</code></div><div>판 끝<code>game_over</code></div><div>광고<code>ad_show</code></div><div>결제 성공<code>purchase</code></div>
+      </div>
+      <p class="note">Firebase 콘솔에서 <code>events</code>를 내보내 수업 도구 "지표 보기"로 열면, 단계마다 몇 명이 남는지 퍼널로 볼 수 있다.</p>
+    </div>
+    <div class="met-right">
+      <div class="sec-title">수집하고 싶은 지표와 개선 방향</div>
+      <div class="card imp"><div class="n">1</div><div><div class="q">스테이지별 클리어율, 실패한 웨이브</div><div class="a">실패가 몰린 웨이브의 적 수와 체력을 조정해 난이도 곡선을 다듬는다</div></div></div>
+      <div class="card imp"><div class="n">2</div><div><div class="q">타워 · 진화 갈래 · 시너지 선택률</div><div class="a">안 쓰이는 타워는 올리고, 너무 많이 쓰이는 조합은 내린다</div></div></div>
+      <div class="card imp"><div class="n">3</div><div><div class="q">보상 광고를 끝까지 본 비율 (ad_reward ÷ ad_show)</div><div class="a">낮으면 보상 골드를 늘리거나 버튼 위치를 바꾼다</div></div></div>
+      <div class="card imp"><div class="n">4</div><div><div class="q">결제 성공 · 취소 · 실패, 마석 사용처</div><div class="a">취소가 많은 상품은 가격과 구성을, 부활과 장비 중 덜 쓰이는 쪽은 가치를 조정한다</div></div></div>
+      <div class="card imp"><div class="n">5</div><div><div class="q">재방문 (first = false 인 접속)</div><div class="a">낮으면 스테이지 보상과 다시 올 이유(새 적, 간부)를 늘린다</div></div></div>
+    </div>
+  </div>
+  <div class="pageno">8</div>
+</section>
+
+<!-- 9. 피드백 반영과 마무리 -->
+<section class="slide" id="s9">
+  <div class="head"><span class="num">07</span><h1>피드백 반영과 마무리</h1><span class="sub">12강 피드백에서 고친 것</span></div>
+  <div class="brand">마왕성 방어전</div>
+  <div class="body">
+    <div class="fb-grid">
+      <div class="card fb">
+        <img class="shot" src="img/lobby.jpg">
+        <h3><span class="k">1</span>스테이지 추가</h3>
+        <p>스테이지 1개 → <b>5개</b>. 지도에서 고르고, 지켜 내면 다음 스테이지가 열린다.</p>
+      </div>
+      <div class="card fb">
+        <div class="shot crop" data-src="img/tower_info.jpg" data-img="1920,1080" data-crop="760,170,940,529"></div>
+        <h3><span class="k">2</span>설치한 건물 판매</h3>
+        <p>타워를 누르고 판매를 두 번 누르면 쓴 골드의 <b>60%</b>를 돌려받는다.</p>
+      </div>
+      <div class="card fb">
+        <div class="shot crop" data-src="img/build_menu.jpg" data-img="1920,1080" data-crop="560,170,860,484"></div>
+        <h3><span class="k">3</span>타워 정보 표시</h3>
+        <p>짓기 전·지은 뒤 타워를 누르면 역할, 레벨, 다음 강화 효과를 보여 준다.</p>
+      </div>
+      <div class="card fb">
+        <div class="shot crop" data-src="img/evolve.jpg" data-img="1920,1080" data-crop="80,190,940,529"></div>
+        <h3><span class="k">4</span>타워 강화 요소</h3>
+        <p>Lv1→Lv3 골드 강화, Lv3에서 <b>진화 A · B</b> 또는 <b>장비 개조 C</b>를 고른다.</p>
+      </div>
+      <div class="card fb">
+        <div class="icons">
+          <img src="img/t_skeleton_archer.png"><img src="img/t_mage.png"><img src="img/t_skull_catapult.png"><img src="img/t_poison_mushroom.png">
+          <img src="img/t_slime_nest.png"><img src="img/t_golem_altar.png"><img src="img/t_undead_crypt.png"><img src="img/t_spider_nest.png">
+        </div>
+        <h3><span class="k">5</span>레벨 밸런스와 타워 추가</h3>
+        <p>타워 <b>8종</b> (해골 투석기·언데드 묘지 추가). 스테이지별 인간 체력 x1.0~x2.3, 시작 골드를 자동 플레이로 맞췄다.</p>
+      </div>
+      <div class="card thanks">
+        <div class="big">감사합니다</div>
+        <div class="small">지금 바로 플레이</div>
+        <div class="url">demon-castle-defense.booms5.workers.dev</div>
+        <div class="small" style="margin-top:14px;color:var(--muted)">2023137015 이창윤</div>
+      </div>
+    </div>
+  </div>
+  <div class="pageno">9</div>
+</section>
+
+<script>
+// 사진 일부만 보여 주기: data-crop="x,y,w,h" (원본 픽셀), data-img="원본 너비,높이"
+document.querySelectorAll(".crop").forEach(function (el) {
+  var c = el.dataset.crop.split(",").map(Number), s = el.dataset.img.split(",").map(Number);
+  var w = el.getBoundingClientRect().width, k = w / c[2];
+  el.style.backgroundImage = "url('" + el.dataset.src + "')";
+  el.style.backgroundSize = (s[0] * k) + "px " + (s[1] * k) + "px";
+  el.style.backgroundPosition = (-c[0] * k) + "px " + (-c[1] * k) + "px";
+});
+// 미리 보기용: ?only=3 이면 3번 장만
+var only = new URLSearchParams(location.search).get("only");
+if (only) document.querySelectorAll(".slide").forEach(function (s, i) { if (String(i + 1) !== only) s.style.display = "none"; });
+</script>
+</body>
+</html>

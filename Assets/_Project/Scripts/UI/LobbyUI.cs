@@ -156,7 +156,7 @@ namespace DemonCastle
                 if (close) close.onClick.AddListener(() => invasionPopup.SetActive(false));
                 invasionPopup.SetActive(false);
             }
-            if (shopButton) shopButton.onClick.AddListener(() => ShopOverlay.Open());
+            if (shopButton) shopButton.onClick.AddListener(() => ShopOverlay.Open(null, roster));   // roster: 마석으로 살 장비 종류
             if (logoutButton) logoutButton.onClick.AddListener(Logout);
             if (deckPanel) { deckPanel.Saved += Refresh; deckPanel.gameObject.SetActive(false); }
             if (modPanel) { modPanel.Changed += Refresh; modPanel.gameObject.SetActive(false); }

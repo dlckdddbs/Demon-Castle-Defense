@@ -482,7 +482,12 @@ namespace DemonCastle
             WaveScope.EndAll();
             WaveEnded?.Invoke();
             if (WaveIndex >= WaveCount) EndStage(true);
-            else SetState(StageState.Prep);
+            else
+            {
+                SetState(StageState.Prep);
+                // 전면 광고: 마지막 웨이브를 앞둔 준비 시간에 한 번 (광고 제거를 샀거나 광고가 없으면 그냥 진행, AdService)
+                if (WaveIndex == WaveCount - 1) AdService.ShowBeforeFinalWave(null);
+            }
         }
 
         public void DamageCastle(int amount)
@@ -541,7 +546,6 @@ namespace DemonCastle
         {
             if (IsOver) return;
             StopAllCoroutines();
-            AdService.NotifyRunEnded();
             PlayerProfile profile = SaveService.Profile;
             if (cleared) profile.MarkCleared(Stage.stageNumber);
             StageSession.JustCleared = cleared;
@@ -567,9 +571,9 @@ namespace DemonCastle
             Changed?.Invoke();
         }
 
-        // 결과 화면 버튼. 전면 광고는 판과 판 사이에서만 (11강 2.4)
-        public void GoToLobby() => AdService.ShowInterstitialBetweenRuns(() => SceneManager.LoadScene(SceneNames.Lobby));
-        public void Retry() => AdService.ShowInterstitialBetweenRuns(() => SceneManager.LoadScene(SceneNames.Game));
+        // 결과 화면 버튼. 전면 광고는 마지막 웨이브 전으로 옮겼다 (판 사이에는 광고 없음)
+        public void GoToLobby() => SceneManager.LoadScene(SceneNames.Lobby);
+        public void Retry() => SceneManager.LoadScene(SceneNames.Game);
 
 #if UNITY_EDITOR || DEVELOPMENT_BUILD
         // 개발용 단축키: K = 성 체력 -5, G = 골드 +100

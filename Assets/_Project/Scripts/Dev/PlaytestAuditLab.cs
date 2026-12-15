@@ -294,7 +294,7 @@ namespace DemonCastle
             Capture(P("ui_shop_owned_720"), () => ShopOverlay.Open(), 1280, 720);
             ShopOverlay.CloseIfOpen();
             bool next = false;
-            AdService.ShowInterstitialBetweenRuns(() => next = true);
+            AdService.ShowBeforeFinalWave(() => next = true);
             Check("noads-skips-interstitial", next && !DummyAds.Instance.IsShowing, "");
 
             // 마석 쓰기 (로그인했으면 서버 지갑을 먼저 깎는다)

@@ -179,7 +179,7 @@ namespace DemonCastle
 
         // ---------- 마석 쓰기 (서버 먼저) ----------
 
-        public static IEnumerator SpendGems(int amount, string where, Action<bool> done)
+        public static IEnumerator SpendGems(int amount, string where, Action<bool> done, Action grant = null)
         {
             PlayerProfile p = SaveService.Profile;
             if (amount <= 0 || p.gems < amount || !Loaded) { done(false); yield break; }
@@ -190,6 +190,7 @@ namespace DemonCastle
                 if (!ok) { Debug.LogWarning("[Pay] 지갑 차감 실패 → 효과를 주지 않음"); done(false); yield break; }
             }
             p.gems -= amount;
+            grant?.Invoke();   // 산 것 (장비 등)을 같은 저장에 넣는다
             SaveService.Save();
             GameEvents.Track(GameEvents.CoinSpend, "amount=" + amount + " where=" + where + " left=" + p.gems);
             Changed?.Invoke();
