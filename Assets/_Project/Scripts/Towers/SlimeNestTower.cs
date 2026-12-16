@@ -29,7 +29,7 @@ namespace DemonCastle
         public float SacrificeRange => Range + 1f;
         int GiantDamage => Mathf.RoundToInt(Damage * GiantDamageScale);
 
-        public override bool HasSacrifice => giantSquash != null && giantFly != null && giantBurst != null;
+        public override bool HasSacrifice => true;   // 12/16 거대 슬라임은 이제 그림 한 장 (Resources/Fx/GiantSlime.png). giant* 애니메이션은 안 씀
         public override string SacrificeName => "거대 슬라임";
         public override string SacrificeText =>
             // 설명 창 한 줄 = 한글 18자 안쪽 (넘으면 단어 중간에서 끊긴다, 12/16 사진)

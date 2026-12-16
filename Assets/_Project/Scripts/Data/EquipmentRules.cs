@@ -12,7 +12,7 @@ namespace DemonCastle
     public static class EquipmentRules
     {
         public const int Cap = 15;
-        public const int OverflowGold = 10;
+        public const int OverflowGold = 5;
 
         public static int KeepAfterRun(int carriedIn, int now, bool cleared) =>
             cleared ? Mathf.Clamp(now, 0, Cap) : Mathf.Clamp(Mathf.Min(carriedIn, now), 0, Cap);

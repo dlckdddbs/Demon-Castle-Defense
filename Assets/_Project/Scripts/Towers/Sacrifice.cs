@@ -141,19 +141,39 @@ namespace DemonCastle
             public Vector2 nest;
         }
 
-        SpriteAnimator anim;
+        // 12/16 사용자: 거대 슬라임 그림을 프레임 애니메이션 대신 그림 한 장으로 (Resources/Fx/GiantSlime.png).
+        //   웅크림 → 뛰어듦 → 착지 찌그러짐 → 터짐을 크기·투명도로 움직인다. 둥지의 giant* 애니메이션은 더 쓰지 않는다
+        SpriteRenderer body;
         SpriteRenderer shadow;
         Stats stats;
-        SpriteAnimData squash, fly, land, burst;
         Vector2 from, to;
-        float flyTimer;
+        float flyTimer, phaseTimer;
+        int phase;   // 0 웅크림, 1 날기, 2 착지, 3 터짐
         bool flying, exploded, ended;
 
+        const float SquashTime = 0.45f;
+        const float LandTime = 0.16f;
+        const float BurstTime = 0.3f;
         const float FlyTime = 0.75f;      // 뛰어드는 시간 (초)
         const float FlyHeight = 1.8f;     // 포물선 꼭대기 (칸)
-        const float BodyScale = 1.2f;     // 작은 슬라임 프리팹과 같은 배율 (그림은 이미 2.6배로 잘려 있음)
+        const float BodyWidth = 1.8f;     // 그림 너비 (칸). 예전 프레임(198px ÷ 128 × 1.2)과 비슷하게
         static readonly Vector2 ShadowSize = new Vector2(1.3f, 0.4f);
         static readonly Color SplashColor = new Color(0.36f, 0.62f, 0.22f);   // 게임 슬라임 초록 (둥지 몸 색)
+
+        static Sprite bodySprite;
+        static Sprite BodySprite
+        {
+            get
+            {
+                if (bodySprite != null) return bodySprite;
+                Texture2D tex = Resources.Load<Texture2D>("Fx/GiantSlime");
+                if (tex == null) return null;
+                tex.wrapMode = TextureWrapMode.Clamp;
+                bodySprite = Sprite.Create(tex, new Rect(0, 0, tex.width, tex.height), new Vector2(0.5f, 0.1f), tex.width, 0, SpriteMeshType.FullRect);
+                bodySprite.name = "FxGiantSlime";
+                return bodySprite;
+            }
+        }
 
         public static GiantSlimeLeap Begin(SlimeNestTower nest, Vector2 target, Stats stats)
         {
@@ -162,31 +182,22 @@ namespace DemonCastle
             var s = go.AddComponent<GiantSlimeLeap>();
             s.stats = stats;
             s.to = target;
-            s.squash = nest.giantSquash; s.fly = nest.giantFly; s.land = nest.giantLand; s.burst = nest.giantBurst;
-            var body = new GameObject("Body");
-            body.transform.SetParent(go.transform, false);
-            body.transform.localScale = Vector3.one * BodyScale;
-            var sr = body.AddComponent<SpriteRenderer>();
-            sr.sortingOrder = 2;
-            sr.flipX = target.x < go.transform.position.x;   // 그림은 오른쪽을 보고 있음
-            s.anim = body.AddComponent<SpriteAnimator>();
-            s.anim.EventFrame += s.OnEvent;
-            s.anim.Finished += s.OnFinished;
+            var bodyGo = new GameObject("Body");
+            bodyGo.transform.SetParent(go.transform, false);
+            s.body = bodyGo.AddComponent<SpriteRenderer>();
+            s.body.sprite = BodySprite;
+            s.body.sortingOrder = 2;
+            s.SetShape(1f, 1f);
             s.shadow = FxSprites.AddShadow(go.transform, ShadowSize, 0.35f);
             // 둥지가 터진다: 점액 방울 + 흙먼지
             Fx.Splash(go.transform.position, SplashColor, 14, 2.6f);
             Fx.Dust(go.transform.position, 0.8f, Fx.Dirt, 8, 0.5f);
-            s.anim.Play(s.squash, true);
             WaveScope.Add(s);
             return s;
         }
 
-        void OnFinished(SpriteAnimData clip)
-        {
-            if (clip == squash) StartFly();
-            else if (clip == land) anim.Play(burst, true);
-            else if (clip == burst) Destroy(gameObject);
-        }
+        // 그림 너비를 BodyWidth칸으로 맞춘 뒤 가로·세로를 따로 늘이고 줄인다 (발밑 기준)
+        void SetShape(float sx, float sy) => body.transform.localScale = new Vector3(BodyWidth * sx, BodyWidth * sy, 1f);
 
         void StartFly()
         {
@@ -195,36 +206,59 @@ namespace DemonCastle
             from = transform.position;
             flyTimer = 0f;
             flying = true;
-            anim.Renderer.flipX = to.x < from.x;
-            anim.Renderer.sortingOrder = 40;   // 날아가는 동안은 인간·탑 위에
-            anim.Play(fly, true);
+            phase = 1;
+            body.sortingOrder = 40;   // 날아가는 동안은 인간·탑 위에
+            SetShape(0.88f, 1.14f);
         }
 
         void Update()
         {
+            if (ended) return;
+            if (phase == 0)
+            {
+                phaseTimer += Time.deltaTime;
+                float k = Mathf.Clamp01(phaseTimer / SquashTime);
+                float sq = Mathf.Sin(k * Mathf.PI);   // 낮게 웅크렸다가 튀어 오르기 직전
+                SetShape(1f + 0.22f * sq, 1f - 0.28f * sq);
+                if (k >= 1f) StartFly();
+                return;
+            }
+            if (phase == 2)
+            {
+                phaseTimer += Time.deltaTime;
+                float k = Mathf.Clamp01(phaseTimer / LandTime);
+                SetShape(Mathf.Lerp(1.3f, 1f, k), Mathf.Lerp(0.68f, 1f, k));
+                if (k >= 1f) { phase = 3; phaseTimer = 0f; Explode(); }
+                return;
+            }
+            if (phase == 3)
+            {
+                phaseTimer += Time.deltaTime;
+                float k = Mathf.Clamp01(phaseTimer / BurstTime);
+                SetShape(1f + 0.5f * k, 1f - 0.45f * k);   // 납작하게 퍼지며 사라진다
+                body.color = new Color(1f, 1f, 1f, 1f - k);
+                if (k >= 1f) Destroy(gameObject);
+                return;
+            }
             if (!flying) return;
             flyTimer += Time.deltaTime;
-            float k = Mathf.Clamp01(flyTimer / FlyTime);
-            transform.position = Vector2.Lerp(from, to, k);
-            float lift = 4f * k * (1f - k);
-            anim.transform.localPosition = new Vector3(0f, FlyHeight * lift, 0f);
+            float t = Mathf.Clamp01(flyTimer / FlyTime);
+            transform.position = Vector2.Lerp(from, to, t);
+            float lift = 4f * t * (1f - t);
+            body.transform.localPosition = new Vector3(0f, FlyHeight * lift, 0f);
             if (shadow)
             {
                 shadow.transform.localScale = new Vector3(ShadowSize.x, ShadowSize.y * 2f, 1f) * (1f - 0.5f * lift);
                 shadow.color = new Color(0f, 0f, 0f, 0.35f * (1f - 0.5f * lift));
             }
-            if (k < 1f) return;
+            if (t < 1f) return;
             flying = false;
-            anim.transform.localPosition = Vector3.zero;
-            anim.Renderer.sortingOrder = 2;
+            body.transform.localPosition = Vector3.zero;
+            body.sortingOrder = 2;
             if (shadow) shadow.enabled = false;
             Fx.Dust(transform.position, stats.radius * 0.6f, Fx.Dirt, 10, 0.5f);
-            if (land != null) anim.Play(land, true); else anim.Play(burst, true);
-        }
-
-        void OnEvent(SpriteAnimData clip)
-        {
-            if (clip == burst) Explode();
+            phase = 2;
+            phaseTimer = 0f;
         }
 
         void Explode()
@@ -258,7 +292,7 @@ namespace DemonCastle
 
         IEnumerator FadeOut()
         {
-            SpriteRenderer sr = anim.Renderer;
+            SpriteRenderer sr = body;
             Color c = sr.color;
             for (float t = 0f; t < 0.3f; t += Time.deltaTime)
             {

@@ -86,6 +86,7 @@ namespace DemonCastle
         {
             upgradeBonuses[upgrade.stat] = UpgradeBonus(upgrade.stat) + upgrade.bonus;
             Level++;
+            ShowLevelLook();
             OnUpgraded();
         }
 
@@ -95,7 +96,52 @@ namespace DemonCastle
             Evolution = Data.GetEvolution(branch);
             EvolutionBranch = branch;
             Level++;
+            ShowLevelLook();
             OnUpgraded();
+        }
+
+        // 12/16 사용자: 강화하면 "강화했구나" 정도로만 살짝 커진다 (Lv2 +5%, Lv3 +10%, 진화 Lv4 +14%). 발밑 기준이라 위로 자란다
+        static readonly float[] LevelScale = { 1f, 1.05f, 1.1f, 1.14f };
+        Vector3 baseScale;
+        bool baseScaleSet;
+
+        // 발밑에 옅은 금빛 자국: 레벨이 오를수록 조금 더 진하다. 강화 순간에는 잠깐 밝아졌다가 가라앉는다 (그림자 아래, 길·풀 위)
+        static readonly float[] GlowAlpha = { 0f, 0.18f, 0.27f, 0.36f };
+        static readonly Color GlowColor = new Color(1f, 0.82f, 0.38f);
+        SpriteRenderer levelGlow;
+        Coroutine glowPulse;
+
+        void ShowLevelLook()
+        {
+            if (!baseScaleSet) { baseScale = transform.localScale; baseScaleSet = true; }
+            int i = Mathf.Clamp(Level - 1, 0, LevelScale.Length - 1);
+            transform.localScale = baseScale * LevelScale[i];
+            if (levelGlow == null)
+            {
+                var go = new GameObject("LevelGlow");
+                go.transform.SetParent(transform, false);
+                go.transform.localPosition = new Vector3(shadowX, shadowY, 0f);
+                go.transform.localScale = new Vector3(shadowSize.x * 1.9f, shadowSize.y * 1.9f, 1f);
+                levelGlow = go.AddComponent<SpriteRenderer>();
+                levelGlow.sprite = FxSprites.Glow;
+                levelGlow.sortingOrder = -3;
+                levelGlow.color = new Color(GlowColor.r, GlowColor.g, GlowColor.b, 0f);
+            }
+            if (glowPulse != null) StopCoroutine(glowPulse);
+            glowPulse = StartCoroutine(GlowPulse(GlowAlpha[Mathf.Min(i, GlowAlpha.Length - 1)]));
+        }
+
+        System.Collections.IEnumerator GlowPulse(float settle)
+        {
+            const float time = 0.6f;
+            for (float t = 0f; t < time; t += Time.deltaTime)
+            {
+                float k = t / time;
+                levelGlow.color = new Color(GlowColor.r, GlowColor.g, GlowColor.b, Mathf.Lerp(settle + 0.3f, settle, k * k));
+                yield return null;
+            }
+            levelGlow.color = new Color(GlowColor.r, GlowColor.g, GlowColor.b, settle);
+            glowPulse = null;
         }
 
         protected float UpgradeBonus(TowerUpgradeStat stat) => upgradeBonuses.TryGetValue(stat, out float bonus) ? bonus : 0f;

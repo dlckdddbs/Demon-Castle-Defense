@@ -18,7 +18,7 @@ MonoBehaviour:
   armor: 1
   moveSpeed: 0.62
   castleDamage: 1
-  goldReward: 7
+  goldReward: 5
   elite: 0
   ranged: 0
   attackDamage: 6

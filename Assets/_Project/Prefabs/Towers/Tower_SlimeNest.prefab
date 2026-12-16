@@ -267,7 +267,7 @@ MonoBehaviour:
   slimePrefab: {fileID: 4996352734607277657, guid: 99537ba50038ac749a729bd408d79db6, type: 3}
   mouthOffset: {x: 0.02, y: 0.75}
   jelly: {fileID: 6454413881705026581}
-  giantSquash: {fileID: 11400000, guid: 605ff6b99a89603408d6f58490c0d017, type: 2}
-  giantFly: {fileID: 11400000, guid: a8e360fd6f473dc47922c892120a9c47, type: 2}
-  giantLand: {fileID: 11400000, guid: 07c5a1e31374fe64e884f36170e2b73d, type: 2}
-  giantBurst: {fileID: 11400000, guid: 8e66003eee4d7f544bfa91b65aca3171, type: 2}
+  giantSquash: {fileID: 0}
+  giantFly: {fileID: 0}
+  giantLand: {fileID: 0}
+  giantBurst: {fileID: 0}

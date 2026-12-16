@@ -16,8 +16,8 @@ MonoBehaviour:
   displayName: "\uCD1D\uBCD1 \uC9C4\uAD70"
   mapPrefab: {fileID: 1272852265685397603, guid: 91f5b117bb873444eba1b1b7f2760a2f, type: 3}
   castleHp: 20
-  startGold: 350
-  humanHpScale: 2
+  startGold: 425
+  humanHpScale: 1.65
   towers:
   - {fileID: 11400000, guid: ed52d5930f7fe3347ac61f08263bf510, type: 2}
   - {fileID: 11400000, guid: 9d709e01b82fdd34993ebd5ad87bf27a, type: 2}
@@ -25,99 +25,189 @@ MonoBehaviour:
   waves:
   - groups:
     - human: {fileID: 11400000, guid: eb17281401afadb4088f47993fd401e5, type: 2}
-      count: 10
-      interval: 0.9
-      startDelay: 0
-      route: 0
-    - human: {fileID: 11400000, guid: 0235310eb238c25469431a93931ea38e, type: 2}
-      count: 3
-      interval: 2
-      startDelay: 3
-      route: 0
-  - groups:
-    - human: {fileID: 11400000, guid: 47c1547a52a84104b9e1bdc2788ff35a, type: 2}
-      count: 6
-      interval: 1.6
-      startDelay: 0
-      route: 0
-    - human: {fileID: 11400000, guid: 0235310eb238c25469431a93931ea38e, type: 2}
       count: 4
-      interval: 1.8
-      startDelay: 3
+      interval: 0.26
+      startDelay: 0
       route: 0
-  - groups:
     - human: {fileID: 11400000, guid: eb17281401afadb4088f47993fd401e5, type: 2}
-      count: 9
-      interval: 0.7
-      startDelay: 0
-      route: 0
-    - human: {fileID: 11400000, guid: f2f0d80d4d6ba2848ab3ef9749e32ec9, type: 2}
-      count: 5
-      interval: 1.3
-      startDelay: 4
-      route: 0
-    - human: {fileID: 11400000, guid: d9532cb5df6e1a44da4bf8ad8edf8b83, type: 2}
-      count: 5
-      interval: 1.5
-      startDelay: 3
-      route: 0
-  - groups:
-    - human: {fileID: 11400000, guid: eba1392d969ea8c4ba632ce987d2e398, type: 2}
-      count: 12
-      interval: 0.7
-      startDelay: 0
-      route: 0
-    - human: {fileID: 11400000, guid: 0235310eb238c25469431a93931ea38e, type: 2}
-      count: 6
-      interval: 1.5
-      startDelay: 3
-      route: 0
-    - human: {fileID: 11400000, guid: 089eb4a446334f14e822699c76213634, type: 2}
-      count: 1
-      interval: 1
-      startDelay: 7
-      route: 0
-  - groups:
-    - human: {fileID: 11400000, guid: eb17281401afadb4088f47993fd401e5, type: 2}
-      count: 14
-      interval: 0.7
-      startDelay: 0
-      route: 0
-    - human: {fileID: 11400000, guid: 47c1547a52a84104b9e1bdc2788ff35a, type: 2}
-      count: 6
-      interval: 1.5
+      count: 8
+      interval: 0.85
       startDelay: 2
       route: 0
     - human: {fileID: 11400000, guid: 0235310eb238c25469431a93931ea38e, type: 2}
       count: 6
-      interval: 1.5
-      startDelay: 5
+      interval: 1.7
+      startDelay: 4
+      route: 0
+  - groups:
+    - human: {fileID: 11400000, guid: 47c1547a52a84104b9e1bdc2788ff35a, type: 2}
+      count: 3
+      interval: 0.26
+      startDelay: 0
+      route: 0
+    - human: {fileID: 11400000, guid: 47c1547a52a84104b9e1bdc2788ff35a, type: 2}
+      count: 6
+      interval: 1.4
+      startDelay: 2.5
+      route: 0
+    - human: {fileID: 11400000, guid: eb17281401afadb4088f47993fd401e5, type: 2}
+      count: 4
+      interval: 0.26
+      startDelay: 4.2
+      route: 0
+    - human: {fileID: 11400000, guid: 0235310eb238c25469431a93931ea38e, type: 2}
+      count: 9
+      interval: 1.48
+      startDelay: 5.3
+      route: 0
+    - human: {fileID: 11400000, guid: eb17281401afadb4088f47993fd401e5, type: 2}
+      count: 3
+      interval: 0.26
+      startDelay: 8.8
+      route: 0
+  - groups:
+    - human: {fileID: 11400000, guid: eb17281401afadb4088f47993fd401e5, type: 2}
+      count: 4
+      interval: 0.26
+      startDelay: 0
+      route: 0
+    - human: {fileID: 11400000, guid: eb17281401afadb4088f47993fd401e5, type: 2}
+      count: 10
+      interval: 0.78
+      startDelay: 1.6
+      route: 0
+    - human: {fileID: 11400000, guid: d9532cb5df6e1a44da4bf8ad8edf8b83, type: 2}
+      count: 8
+      interval: 1.4
+      startDelay: 4.5
+      route: 0
+    - human: {fileID: 11400000, guid: f2f0d80d4d6ba2848ab3ef9749e32ec9, type: 2}
+      count: 4
+      interval: 0.26
+      startDelay: 4.8
+      route: 0
+    - human: {fileID: 11400000, guid: f2f0d80d4d6ba2848ab3ef9749e32ec9, type: 2}
+      count: 4
+      interval: 1.6
+      startDelay: 9
+      route: 0
+    - human: {fileID: 11400000, guid: eb17281401afadb4088f47993fd401e5, type: 2}
+      count: 4
+      interval: 0.26
+      startDelay: 11
+      route: 0
+  - groups:
+    - human: {fileID: 11400000, guid: eba1392d969ea8c4ba632ce987d2e398, type: 2}
+      count: 4
+      interval: 0.26
+      startDelay: 0
+      route: 0
+    - human: {fileID: 11400000, guid: eba1392d969ea8c4ba632ce987d2e398, type: 2}
+      count: 12
+      interval: 0.67
+      startDelay: 1.9
+      route: 0
+    - human: {fileID: 11400000, guid: 0235310eb238c25469431a93931ea38e, type: 2}
+      count: 4
+      interval: 0.26
+      startDelay: 4.8
+      route: 0
+    - human: {fileID: 11400000, guid: 0235310eb238c25469431a93931ea38e, type: 2}
+      count: 12
+      interval: 1.15
+      startDelay: 5.5
+      route: 0
+    - human: {fileID: 11400000, guid: eba1392d969ea8c4ba632ce987d2e398, type: 2}
+      count: 4
+      interval: 0.26
+      startDelay: 9.2
       route: 0
     - human: {fileID: 11400000, guid: 089eb4a446334f14e822699c76213634, type: 2}
       count: 2
       interval: 3
-      startDelay: 9
+      startDelay: 12
+      route: 0
+    - human: {fileID: 11400000, guid: eb17281401afadb4088f47993fd401e5, type: 2}
+      count: 4
+      interval: 0.26
+      startDelay: 12.8
       route: 0
   - groups:
     - human: {fileID: 11400000, guid: eb17281401afadb4088f47993fd401e5, type: 2}
-      count: 16
-      interval: 0.65
+      count: 4
+      interval: 0.26
       startDelay: 0
       route: 0
-    - human: {fileID: 11400000, guid: d9532cb5df6e1a44da4bf8ad8edf8b83, type: 2}
-      count: 6
-      interval: 1.4
-      startDelay: 2
+    - human: {fileID: 11400000, guid: eb17281401afadb4088f47993fd401e5, type: 2}
+      count: 14
+      interval: 0.72
+      startDelay: 1.5
+      route: 0
+    - human: {fileID: 11400000, guid: 47c1547a52a84104b9e1bdc2788ff35a, type: 2}
+      count: 8
+      interval: 1.6
+      startDelay: 2.1
       route: 0
     - human: {fileID: 11400000, guid: 0235310eb238c25469431a93931ea38e, type: 2}
-      count: 6
-      interval: 1.4
+      count: 10
+      interval: 1.48
+      startDelay: 5.6
+      route: 0
+    - human: {fileID: 11400000, guid: 0235310eb238c25469431a93931ea38e, type: 2}
+      count: 4
+      interval: 0.26
+      startDelay: 6.4
+      route: 0
+    - human: {fileID: 11400000, guid: eb17281401afadb4088f47993fd401e5, type: 2}
+      count: 4
+      interval: 0.26
+      startDelay: 12
+      route: 0
+    - human: {fileID: 11400000, guid: 089eb4a446334f14e822699c76213634, type: 2}
+      count: 2
+      interval: 3
+      startDelay: 13.1
+      route: 0
+  - groups:
+    - human: {fileID: 11400000, guid: eb17281401afadb4088f47993fd401e5, type: 2}
+      count: 4
+      interval: 0.26
+      startDelay: 0
+      route: 0
+    - human: {fileID: 11400000, guid: eb17281401afadb4088f47993fd401e5, type: 2}
+      count: 17
+      interval: 0.74
+      startDelay: 1.5
+      route: 0
+    - human: {fileID: 11400000, guid: d9532cb5df6e1a44da4bf8ad8edf8b83, type: 2}
+      count: 4
+      interval: 0.26
+      startDelay: 3.5
+      route: 0
+    - human: {fileID: 11400000, guid: 0235310eb238c25469431a93931ea38e, type: 2}
+      count: 10
+      interval: 1.52
       startDelay: 5
+      route: 0
+    - human: {fileID: 11400000, guid: 0235310eb238c25469431a93931ea38e, type: 2}
+      count: 3
+      interval: 0.26
+      startDelay: 6.5
+      route: 0
+    - human: {fileID: 11400000, guid: d9532cb5df6e1a44da4bf8ad8edf8b83, type: 2}
+      count: 5
+      interval: 1.6
+      startDelay: 8
       route: 0
     - human: {fileID: 11400000, guid: 089eb4a446334f14e822699c76213634, type: 2}
       count: 3
-      interval: 2.5
-      startDelay: 9
+      interval: 2.6
+      startDelay: 12.9
+      route: 0
+    - human: {fileID: 11400000, guid: eb17281401afadb4088f47993fd401e5, type: 2}
+      count: 4
+      interval: 0.26
+      startDelay: 14.2
       route: 0
   loot:
   - {fileID: 11400000, guid: 2c4de3a5c9d8a4d43b4fad7f9aa84921, type: 2}

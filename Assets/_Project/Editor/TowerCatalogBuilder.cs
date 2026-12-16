@@ -37,8 +37,8 @@ namespace DemonCastle.EditorTools
             TowerData mage = Data("Tower_Mage", "mage", "마법사", TowerRole.Attack, t =>
             {
                 t.description = "2초마다 마법탄을 쏜다. 방어를 무시하고, 정예에게는 50% 더 아프다.";
-                t.buildCost = 100; t.upgradeCosts = new[] { 90, 130, 180 };
-                t.range = 3.2f; t.attackInterval = 2f; t.damage = 30; t.aoeRadius = 0f;
+                t.buildCost = 100; t.upgradeCosts = new[] { 85, 120, 165 };
+                t.range = 3.5f; t.attackInterval = 2f; t.damage = 30; t.aoeRadius = 0f;
                 t.ignoreArmor = true; t.eliteBonus = 0.5f;
                 t.goldUpgrade = Upgrade("강화 마법탄", TowerUpgradeStat.Damage, 8f);
                 t.placeholderColor = SB.C("#6A5ACD");
@@ -55,8 +55,8 @@ namespace DemonCastle.EditorTools
             TowerData mushroom = Data("Tower_PoisonMushroom", "poison_mushroom", "독버섯", TowerRole.Attack, t =>
             {
                 t.description = "2초마다 주변에 독 안개를 뿜는다. 독에 걸린 인간은 4초 동안 방어를 무시하는 피해를 입고, 받는 피해가 15% 늘어난다.";
-                t.buildCost = 75; t.upgradeCosts = new[] { 65, 105, 155 };
-                t.range = 1.8f; t.attackInterval = 2f; t.damage = 0;   // 12/15 사용자: 사거리 2.2 → 3, 2.5초 → 2초. 12/15 밤 사용자: 너무 넓다 → 60% (3 → 1.8)
+                t.buildCost = 75; t.upgradeCosts = new[] { 60, 95, 145 };
+                t.range = 2.35f; t.attackInterval = 2f; t.damage = 0;
                 t.ignoreArmor = true; t.poisonDps = 3f; t.poisonDuration = 4f; t.damageTakenBonus = 0.15f;
                 t.goldUpgrade = Upgrade("넓은 포자", TowerUpgradeStat.Range, 0.25f);   // 12/15 밤: 사거리와 같이 60% (0.4 → 0.25)
                 t.placeholderColor = SB.C("#B04A7A");

@@ -198,8 +198,8 @@ namespace DemonCastle.EditorTools
             {
                 t.id = "skeleton_archer"; t.displayName = "해골 궁수"; t.role = TowerRole.Attack;
                 t.description = "일정 시간마다 화살을 쏜다. Lv3에서 연사형과 관통형 중 하나를 고른다.";
-                t.buildCost = 70; t.upgradeCosts = new[] { 60, 100, 150 };
-                t.range = 3.5f; t.attackInterval = 1.2f; t.damage = 8; t.placeholderColor = C("#E8E2D0");
+                t.buildCost = 70; t.upgradeCosts = new[] { 55, 90, 140 };
+                t.range = 3.5f; t.attackInterval = 1.2f; t.damage = 9; t.placeholderColor = C("#E8E2D0");
             });
             var slime = Asset<TowerData>(DataDir + "/Towers/Tower_SlimeNest.asset", t =>
             {

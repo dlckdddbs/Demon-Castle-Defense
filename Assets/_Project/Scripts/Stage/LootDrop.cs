@@ -8,7 +8,7 @@ namespace DemonCastle
     public class LootDrop : MonoBehaviour
     {
         const float PopTime = 0.42f, RestTime = 0.4f, FlyTime = 0.45f, FadeTime = 0.3f;
-        const float IconSize = 0.5f;    // 칸 (1080p에서 약 48px, 인간 키의 약 0.9배)
+        const float IconSize = 0.3f;    // 칸 (12/16 사용자: 0.5의 60%로 줄임)
         const int SortOrder = 400;       // 인간(50)과 체력바보다 위
 
         SpriteRenderer body, shadow;

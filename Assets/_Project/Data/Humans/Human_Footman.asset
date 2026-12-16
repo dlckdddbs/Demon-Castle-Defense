@@ -18,7 +18,7 @@ MonoBehaviour:
   armor: 0
   moveSpeed: 0.76
   castleDamage: 1
-  goldReward: 5
+  goldReward: 4
   elite: 0
   ranged: 0
   attackDamage: 4
@@ -27,7 +27,7 @@ MonoBehaviour:
   shot: {fileID: 0}
   shotOffset: {x: 0, y: 0}
   dropItem: {fileID: 11400000, guid: cd5bf580a414df64e918c495ddeff8af, type: 2}
-  dropChance: 0.4
+  dropChance: 0.15
   walk: {fileID: 11400000, guid: 2fe19b95089eea54899f46339e6e8a57, type: 2}
   walkUp: {fileID: 11400000, guid: b0658d3772abbe346942127b820b911f, type: 2}
   walkDown: {fileID: 11400000, guid: 08aacb1b7558455449d8f62c21757778, type: 2}

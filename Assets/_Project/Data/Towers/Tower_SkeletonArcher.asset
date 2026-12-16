@@ -19,7 +19,7 @@ MonoBehaviour:
   role: 0
   prefab: {fileID: 6986485371073536527, guid: 78444b6783db14643b70f561a268b251, type: 3}
   buildCost: 70
-  upgradeCosts: 3c0000006400000096000000
+  upgradeCosts: 370000005a0000008c000000
   goldUpgrade:
     displayName: "\uAC15\uD654 \uD654\uC0B4"
     stat: 0
@@ -32,7 +32,7 @@ MonoBehaviour:
   upgradeEquipmentCount: 3
   range: 3.5
   attackInterval: 1.2
-  damage: 8
+  damage: 9
   summonInterval: 5
   maxSummons: 2
   respawnDelay: 12

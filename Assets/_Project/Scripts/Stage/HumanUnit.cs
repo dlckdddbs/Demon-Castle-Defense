@@ -102,6 +102,10 @@ namespace DemonCastle
         bool attacking;
         GolemUnit attackTarget;   // 지금 휘두르는/쏘는 대상
         GolemUnit rangedTarget;   // 원거리병이 멈춰서 쏘는 골렘
+        const int RangedVolleySize = 3;
+        const float AdvanceAfterVolley = 1.3f;
+        int shotsFromPosition;
+        float rangedAdvanceRemaining;
         bool animated;
         float aimHeight;
         Color baseColor = Color.white;
@@ -155,6 +159,8 @@ namespace DemonCastle
             IsAlive = true;
             Progress = 0f;
             nextPoint = 1;
+            shotsFromPosition = 0;
+            rangedAdvanceRemaining = 0f;
             laneSide = Random.Range(-1f, 1f) * laneSpread;
             transform.position = route.GetPoint(0) + LaneOffset(0);
 
@@ -239,7 +245,14 @@ namespace DemonCastle
             if (!attacking)
             {
                 // 원거리병은 막히지 않고 앞쪽 골렘을 멀리서 쏜다, 근접병은 골렘에게 막힌다
-                if (Data.ranged) rangedTarget = FindGolemToShoot();
+                if (Data.ranged)
+                {
+                    // 한 자리에서 세 번 쏘면 공격 동작을 마친 뒤 전진한다.
+                    if (shotsFromPosition >= RangedVolleySize)
+                        rangedAdvanceRemaining = AdvanceAfterVolley;
+                    rangedTarget = rangedAdvanceRemaining > 0f ? null : FindGolemToShoot();
+                    if (rangedTarget == null) shotsFromPosition = 0;
+                }
                 else if (Blocker == null) TryGetBlocked();
             }
 
@@ -258,9 +271,12 @@ namespace DemonCastle
 
             Vector3 before = transform.position;
             float speed = Data.moveSpeed * MoveFactor;
+            float step = speed * Time.deltaTime;
             Vector2 laneBefore = (Vector2)before - detour;
             transform.position = new Vector3(laneBefore.x, laneBefore.y, before.z);
-            Walk(speed * Time.deltaTime);
+            Walk(step);
+            if (rangedAdvanceRemaining > 0f)
+                rangedAdvanceRemaining -= step;
             Vector2 lane = transform.position;
             Vector2 want = WantedDetour(lane, lane - laneBefore);
             detour = Vector2.MoveTowards(detour, want, speed * DetourLateralRatio * Time.deltaTime);
@@ -529,6 +545,7 @@ namespace DemonCastle
                 return;
             }
             attackCooldown = Data.attackInterval;
+            if (Data.ranged) shotsFromPosition++;
             attackTarget = foe;
             if (animated && Data.attack != null)
             {

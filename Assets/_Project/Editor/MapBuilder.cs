@@ -188,7 +188,7 @@ namespace DemonCastle.EditorTools
         static readonly Vector2[] RiverSlots =
         {
             new(-6.56f, 0.73f), new(-3.02f, 2.19f), new(-5.1f, -1.98f), new(-1.04f, -2.81f), new(1f, 1.6f),
-            new(3.12f, 1.67f), new(2.71f, -1.09f), new(5.6f, 1f), new(6.98f, -0.31f), new(8.2f, -3.2f),
+            new(3.12f, 1.67f), new(2.71f, -1.09f), new(5.6f, 1f), new(6.98f, -0.31f), new(3.8f, -3.5f),   // 12/16 사용자: 10번을 오른쪽 아래 길 끝(8.2,-3.2)에서 다리 아래 강과 길 사이 풀밭으로
         };
 
         static readonly Vector2 RiverGate = new(9.35f, -6.26f);

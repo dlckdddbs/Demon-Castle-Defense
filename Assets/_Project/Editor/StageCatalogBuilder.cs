@@ -6,13 +6,13 @@ using SB = DemonCastle.EditorTools.SkeletonBuilder;
 namespace DemonCastle.EditorTools
 {
     // 12/14 스테이지 5개 (맵은 강과 다리 하나를 같이 쓴다). 스테이지마다 웨이브, 인간 구성, 시작 골드, 성 체력이 다르다.
-    //   1 첫 침입      : 몽둥이병·검병·방패병·궁수병 (지금 그대로, 장비 목록만 검·활 추가)
+    //   1 첫 침입      : 몽둥이병으로 시작해 검병·방패병·궁수를 차례로 소개한다
     //   2 숲길의 검    : 검병이 많다 → 검 모으기, 정예 첫 등장
     //   3 궁수 부대    : 궁수병·총병 등장 → 활·총, 골렘을 멀리서 쏜다
     //   4 총병 진군    : 총병이 많고 정예가 섞인다
     //   5 왕국의 정예  : 7웨이브, 정예 방패병 무리
     // 클리어하면 다음 스테이지가 열린다 (로비). 간부 보상은 GeneralData.unlockStage.
-    // 2~5는 매번 덮어쓴다 (밸런스 조정은 여기서). 1은 웨이브를 건드리지 않는다.
+    // 웨이브는 짧은 무리와 한 명씩 이어지는 대열을 섞는다.
     // 메뉴: Tools > 스테이지 5개 만들기 / 배치: -executeMethod DemonCastle.EditorTools.StageCatalogBuilder.Build
     public static class StageCatalogBuilder
     {
@@ -35,38 +35,69 @@ namespace DemonCastle.EditorTools
 
             var first = AssetDatabase.LoadAssetAtPath<StageData>(StageDir + "/Stage_01.asset");
             first.loot = new List<EquipmentData> { eShield, eSword, eBow };
+            first.startGold = 330;
             first.humanHpScale = 1f;
+            first.waves = new List<WaveData>
+            {
+                W(Burst(club, 3, 0f), G(club, 5, 0.95f, 2.4f), Burst(club, 4, 8.2f)),
+                W(Burst(club, 4, 0f), G(club, 8, 0.82f, 2.2f), G(shield, 4, 1.7f, 5.1f)),
+                W(Burst(foot, 4, 0f), G(foot, 8, 0.78f, 2.4f), Burst(foot, 4, 9.3f), G(archer, 6, 1.3f, 4.1f)),
+                W(Burst(foot, 4, 0f), G(foot, 9, 0.85f, 1.8f), Burst(foot, 4, 10f),
+                    G(shield, 5, 1.9f, 2.7f), G(archer, 6, 1.25f, 5f)),
+                W(Burst(foot, 4, 0f), G(foot, 10, 0.85f, 1.8f), Burst(foot, 4, 10.4f), Burst(foot, 4, 14.4f),
+                    G(shield, 6, 1.75f, 3f), G(archer, 6, 1.4f, 4.6f)),
+            };
             EditorUtility.SetDirty(first);
 
-            Stage(2, "숲길의 검", 20, 260, 1.3f, new[] { eSword, eShield, eBow },
-                W(G(club, 8, 1.1f, 0f)),
-                W(G(foot, 8, 1f, 0f), G(club, 4, 1f, 5f)),
-                W(G(foot, 10, 0.9f, 0f), G(shield, 3, 2.2f, 4f)),
-                W(G(foot, 10, 0.9f, 0f), G(archer, 4, 1.8f, 3f), G(shield, 3, 2f, 7f)),
-                W(G(foot, 8, 0.8f, 0f), G(spear, 4, 1.4f, 4f), G(shield, 5, 1.8f, 3f), G(archer, 5, 1.6f, 6f)),
-                W(G(foot, 14, 0.75f, 0f), G(shield, 6, 1.6f, 2f), G(archer, 6, 1.5f, 5f), G(elite, 1, 1f, 9f)));
-            Stage(3, "궁수 부대", 20, 300, 1.6f, new[] { eBow, eGun, eSword, eShield },
-                W(G(foot, 8, 1f, 0f), G(archer, 3, 1.8f, 3f)),
-                W(G(archer, 8, 1.3f, 0f), G(shield, 5, 1.8f, 2f)),
-                W(G(foot, 12, 0.85f, 0f), G(gunner, 3, 2f, 4f)),
-                W(G(shield, 8, 1.5f, 0f), G(archer, 6, 1.4f, 2f), G(gunner, 3, 2f, 6f)),
-                W(G(foot, 8, 0.8f, 0f), G(spear, 4, 1.4f, 4f), G(gunner, 5, 1.6f, 3f), G(elite, 1, 1f, 8f)),
-                W(G(foot, 14, 0.75f, 0f), G(archer, 6, 1.4f, 2f), G(gunner, 5, 1.6f, 5f), G(elite, 2, 3f, 9f)));
-            Stage(4, "총병 진군", 20, 350, 2f, new[] { eGun, eShield, eSword, eBow },
-                W(G(foot, 10, 0.9f, 0f), G(gunner, 3, 2f, 3f)),
-                W(G(shield, 6, 1.6f, 0f), G(gunner, 4, 1.8f, 3f)),
-                W(G(foot, 9, 0.7f, 0f), G(spear, 5, 1.3f, 4f), G(archer, 5, 1.5f, 3f)),
-                W(G(club, 12, 0.7f, 0f), G(gunner, 6, 1.5f, 3f), G(elite, 1, 1f, 7f)),
-                W(G(foot, 14, 0.7f, 0f), G(shield, 6, 1.5f, 2f), G(gunner, 6, 1.5f, 5f), G(elite, 2, 3f, 9f)),
-                W(G(foot, 16, 0.65f, 0f), G(archer, 6, 1.4f, 2f), G(gunner, 6, 1.4f, 5f), G(elite, 3, 2.5f, 9f)));
-            Stage(5, "왕국의 정예", 20, 420, 2.3f, new[] { eShield, eGun, eSword, eBow },
-                W(G(foot, 12, 0.8f, 0f), G(shield, 4, 1.8f, 3f)),
-                W(G(archer, 6, 1.4f, 0f), G(gunner, 6, 1.5f, 3f)),
-                W(G(elite, 3, 2.5f, 0f), G(foot, 12, 0.8f, 2f)),
-                W(G(shield, 8, 1.4f, 0f), G(gunner, 8, 1.4f, 3f), G(elite, 2, 3f, 8f)),
-                W(G(foot, 16, 0.65f, 0f), G(archer, 8, 1.3f, 2f), G(gunner, 6, 1.4f, 5f), G(elite, 3, 2.5f, 9f)),
-                W(G(foot, 12, 0.6f, 0f), G(spear, 6, 1.2f, 4f), G(shield, 8, 1.3f, 2f), G(gunner, 8, 1.3f, 5f), G(elite, 4, 2.2f, 10f)),
-                W(G(elite, 6, 2f, 0f), G(foot, 20, 0.55f, 3f), G(gunner, 8, 1.3f, 6f)));
+            Stage(2, "숲길의 검", 20, 360, 1.2f, new[] { eSword, eShield, eBow },
+                W(Burst(club, 4, 0f), G(club, 5, 0.95f, 2.2f), Burst(club, 3, 8f)),
+                W(Burst(club, 4, 0f), G(foot, 8, 0.9f, 2.2f), G(shield, 2, 2.4f, 6f),
+                    Burst(foot, 4, 10.5f), Burst(club, 4, 13.1f)),
+                W(Burst(foot, 4, 0f), G(foot, 12, 0.65f, 1.5f), G(shield, 8, 1.5f, 3f),
+                    Burst(club, 4, 5f), Burst(foot, 4, 9f), Burst(foot, 4, 12.8f), Burst(club, 4, 15.8f)),
+                W(Burst(foot, 4, 0f), G(foot, 14, 0.69f, 1.6f), G(shield, 6, 1.8f, 3.8f),
+                    Burst(archer, 4, 6f), G(archer, 6, 1.6f, 7f), Burst(foot, 4, 8.8f), Burst(foot, 4, 14f)),
+                W(Burst(foot, 4, 0f), G(foot, 14, 0.67f, 1.75f), G(shield, 7, 1.85f, 3f),
+                    Burst(spear, 4, 4.4f), G(archer, 7, 1.7f, 6f), Burst(foot, 4, 10.6f), G(spear, 4, 1.15f, 11f)),
+                W(Burst(foot, 4, 0f), G(foot, 17, 0.74f, 1.5f), G(shield, 10, 1.52f, 2f),
+                    Burst(archer, 4, 5.5f), G(archer, 6, 1.62f, 7.1f), G(elite, 1, 1f, 14f), Burst(foot, 4, 15.1f)));
+            Stage(3, "궁수 부대", 20, 390, 1.4f, new[] { eBow, eGun, eSword, eShield },
+                W(Burst(foot, 4, 0f), G(foot, 6, 0.9f, 2f), G(archer, 6, 1.45f, 3.5f)),
+                W(Burst(archer, 4, 0f), G(archer, 8, 1.05f, 2f), G(shield, 8, 1.55f, 2.5f), Burst(foot, 4, 11f)),
+                W(Burst(foot, 4, 0f), G(foot, 12, 0.72f, 1.8f), Burst(archer, 4, 4f),
+                    G(gunner, 6, 1.7f, 6f), G(archer, 4, 1.36f, 8.5f), Burst(foot, 4, 10.8f)),
+                W(Burst(shield, 4, 0f), Burst(foot, 4, 2.8f), G(shield, 8, 1.5f, 3f), Burst(archer, 4, 5f),
+                    G(archer, 6, 1.5f, 6f), G(foot, 8, 0.95f, 9.2f), G(gunner, 4, 2f, 10f)),
+                W(Burst(foot, 4, 0f), G(foot, 13, 0.73f, 1.5f), Burst(spear, 4, 4.2f), G(archer, 6, 1.45f, 4.8f),
+                    G(gunner, 6, 1.6f, 7f), G(spear, 4, 1.4f, 10f), Burst(foot, 4, 12f), G(elite, 1, 1f, 14.2f)),
+                W(Burst(foot, 4, 0f), G(foot, 16, 0.72f, 1.6f), Burst(archer, 4, 3.4f), G(gunner, 10, 1.55f, 4.8f),
+                    G(archer, 6, 1.3f, 7f), G(elite, 2, 3f, 12f), Burst(foot, 4, 14f)));
+            Stage(4, "총병 진군", 20, 425, 1.65f, new[] { eGun, eShield, eSword, eBow },
+                W(Burst(foot, 4, 0f), G(foot, 8, 0.85f, 2f), G(gunner, 6, 1.7f, 4f)),
+                W(Burst(shield, 3, 0f), G(shield, 6, 1.4f, 2.5f), Burst(foot, 4, 4.2f),
+                    G(gunner, 9, 1.48f, 5.3f), Burst(foot, 3, 8.8f)),
+                W(Burst(foot, 4, 0f), G(foot, 10, 0.78f, 1.6f), G(archer, 8, 1.4f, 4.5f),
+                    Burst(spear, 4, 4.8f), G(spear, 4, 1.6f, 9f), Burst(foot, 4, 11f)),
+                W(Burst(club, 4, 0f), G(club, 12, 0.67f, 1.9f), Burst(gunner, 4, 4.8f), G(gunner, 12, 1.15f, 5.5f),
+                    Burst(club, 4, 9.2f), G(elite, 2, 3f, 12f), Burst(foot, 4, 12.8f)),
+                W(Burst(foot, 4, 0f), G(foot, 14, 0.72f, 1.5f), G(shield, 8, 1.6f, 2.1f), G(gunner, 10, 1.48f, 5.6f),
+                    Burst(gunner, 4, 6.4f), Burst(foot, 4, 12f), G(elite, 2, 3f, 13.1f)),
+                W(Burst(foot, 4, 0f), G(foot, 17, 0.74f, 1.5f), Burst(archer, 4, 3.5f), G(gunner, 10, 1.52f, 5f),
+                    Burst(gunner, 3, 6.5f), G(archer, 5, 1.6f, 8f), G(elite, 3, 2.6f, 12.9f), Burst(foot, 4, 14.2f)));
+            Stage(5, "왕국의 정예", 20, 480, 1.85f, new[] { eShield, eGun, eSword, eBow },
+                W(Burst(foot, 4, 0f), G(foot, 10, 0.83f, 1.5f), G(shield, 6, 1.65f, 3.1f)),
+                W(Burst(archer, 4, 0f), G(archer, 8, 1.3f, 2.4f), G(gunner, 10, 1.46f, 3f), Burst(foot, 4, 12.8f)),
+                W(Burst(foot, 4, 0f), G(foot, 16, 0.75f, 1.8f), G(shield, 6, 1.6f, 4.8f),
+                    G(elite, 2, 3.3f, 7.6f), Burst(spear, 4, 8.6f), Burst(foot, 4, 14.8f)),
+                W(Burst(shield, 4, 0f), G(shield, 7, 1.44f, 1.6f), Burst(foot, 4, 3.6f), G(gunner, 7, 1.43f, 5.9f),
+                    G(foot, 11, 0.76f, 6.5f), Burst(gunner, 3, 7.6f), G(elite, 2, 2.8f, 10.9f), Burst(foot, 4, 14.6f)),
+                W(Burst(foot, 4, 0f), G(foot, 16, 0.71f, 1.5f), Burst(archer, 4, 3.8f), G(gunner, 10, 1.45f, 5.6f),
+                    G(archer, 5, 1.35f, 8.2f), Burst(foot, 4, 13.8f), G(elite, 3, 2.45f, 14f)),
+                W(Burst(foot, 4, 0f), G(foot, 16, 0.71f, 1.5f), G(shield, 8, 1.53f, 3.2f), Burst(spear, 4, 4.2f),
+                    G(gunner, 6, 1.62f, 9.2f), G(spear, 4, 1.35f, 9.7f), G(elite, 4, 2.5f, 11.9f), Burst(foot, 4, 13.6f)),
+                W(G(elite, 2, 1.6f, 0f), Burst(foot, 4, 1f), G(foot, 20, 0.7f, 2.7f), Burst(gunner, 4, 5f),
+                    G(gunner, 12, 1.22f, 5.7f), G(elite, 2, 1.75f, 8.7f), Burst(foot, 4, 9.4f),
+                    G(elite, 2, 2.5f, 15.1f), Burst(foot, 4, 16.5f)));
             AssetDatabase.SaveAssets();
             Debug.Log("[Stages] 스테이지 5개 준비 완료");
         }
@@ -75,6 +106,7 @@ namespace DemonCastle.EditorTools
         static EquipmentData E(string file) => AssetDatabase.LoadAssetAtPath<EquipmentData>(EquipDir + "/" + file + ".asset");
         static WaveData W(params SpawnGroup[] groups) => SB.Wave(groups);
         static SpawnGroup G(HumanData h, int count, float interval, float delay) => SB.Group(h, count, interval, delay);
+        static SpawnGroup Burst(HumanData h, int count, float delay) => G(h, count, 0.26f, delay);
 
         static void Stage(int number, string name, int castleHp, int gold, float hpScale, EquipmentData[] loot, params WaveData[] waves)
         {

@@ -92,7 +92,8 @@ namespace DemonCastle.EditorTools
             SessionState.SetString(PlaytestDriver.ModeKey, mode);
             SessionState.SetBool(BatchKey, batch);
             SessionState.SetInt(ErrorKey, 0);
-            SessionState.SetFloat(DeadlineKey, (float)EditorApplication.timeSinceStartup + (mode == "golemlab" ? 1500f : 300f));
+            float timeout = mode == "golemlab" ? 1500f : mode == "balance" ? 900f : 300f;
+            SessionState.SetFloat(DeadlineKey, (float)EditorApplication.timeSinceStartup + timeout);
             EditorSceneManager.OpenScene(mode == "lobby" ? LobbyScene : GameScene, OpenSceneMode.Single);
             EditorApplication.EnterPlaymode();
         }

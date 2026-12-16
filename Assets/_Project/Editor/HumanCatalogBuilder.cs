@@ -24,22 +24,24 @@ namespace DemonCastle.EditorTools
             EquipmentData sword = Load<EquipmentData>(EquipDir + "/Equip_Sword.asset");
             EquipmentData bow = Load<EquipmentData>(EquipDir + "/Equip_Bow.asset");
             EquipmentData gun = Load<EquipmentData>(EquipDir + "/Equip_Gun.asset");
+            HumanData clubman = Load<HumanData>(HumanDir + "/Human_Clubman.asset");
             HumanData footman = Load<HumanData>(HumanDir + "/Human_Footman.asset");
             HumanData archer = Load<HumanData>(HumanDir + "/Human_Archer.asset");
             HumanData shieldman = Load<HumanData>(HumanDir + "/Human_Shieldman.asset");
 
-            Drop(footman, sword, 0.4f);
-            Drop(archer, bow, 0.4f);
-            Drop(shieldman, shield, 0.5f);
+            Rewards(clubman, 3, null, 0f);
+            Rewards(footman, 4, sword, 0.15f);
+            Rewards(archer, 5, bow, 0.25f);
+            Rewards(shieldman, 6, shield, 0.27f);
 
             Human("Human_Gunman", h =>
             {
                 bool ownArt = h.walk != null && h.walk.name.StartsWith("Anim_Gunman");
                 if (!ownArt) CopyArt(archer, h);
                 h.id = "gunman"; h.displayName = "총병";
-                h.maxHp = 32; h.armor = 1; h.moveSpeed = 0.62f; h.castleDamage = 1; h.goldReward = 10;   // 속도 = HumanBuilder.GunNew
+                h.maxHp = 32; h.armor = 1; h.moveSpeed = 0.62f; h.castleDamage = 1; h.goldReward = 7;   // 속도 = HumanBuilder.GunNew
                 h.ranged = true; h.attackDamage = 7; h.attackInterval = 1.8f; h.attackRange = 3f;
-                h.dropItem = gun; h.dropChance = 0.5f;
+                h.dropItem = gun; h.dropChance = 0.26f;
                 h.tint = ownArt ? Color.white : new Color(0.66f, 0.74f, 0.98f);
                 h.sizeScale = 1f;
                 h.elite = false;
@@ -48,7 +50,7 @@ namespace DemonCastle.EditorTools
             Human("Human_Spearman", h =>
             {
                 h.id = "spearman"; h.displayName = "창병";
-                h.maxHp = 38; h.armor = 1; h.moveSpeed = 0.62f; h.castleDamage = 1; h.goldReward = 7;    // 속도 = HumanBuilder.SpearNew
+                h.maxHp = 38; h.armor = 1; h.moveSpeed = 0.62f; h.castleDamage = 1; h.goldReward = 5;    // 속도 = HumanBuilder.SpearNew
                 h.ranged = false; h.attackDamage = 6; h.attackInterval = 1.3f; h.attackRange = 0f;
                 h.dropItem = null; h.dropChance = 0f;
                 h.tint = Color.white;
@@ -60,7 +62,7 @@ namespace DemonCastle.EditorTools
             {
                 CopyArt(shieldman, h);
                 h.id = "elite_shieldman"; h.displayName = "정예 방패병";
-                h.maxHp = 160; h.armor = 4; h.moveSpeed = 0.42f; h.castleDamage = 3; h.goldReward = 25;
+                h.maxHp = 160; h.armor = 4; h.moveSpeed = 0.42f; h.castleDamage = 3; h.goldReward = 20;
                 h.ranged = false; h.attackDamage = 9; h.attackInterval = 1.2f;
                 h.dropItem = shield; h.dropChance = 1f;
                 h.tint = new Color(1f, 0.86f, 0.55f);
@@ -79,9 +81,10 @@ namespace DemonCastle.EditorTools
             return a;
         }
 
-        static void Drop(HumanData h, EquipmentData item, float chance)
+        static void Rewards(HumanData h, int gold, EquipmentData item, float chance)
         {
             if (h == null) return;
+            h.goldReward = gold;
             h.dropItem = item;
             h.dropChance = chance;
             EditorUtility.SetDirty(h);
