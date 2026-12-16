@@ -13,6 +13,9 @@ namespace DemonCastle
     [CreateAssetMenu(menuName = "DemonCastle/General", fileName = "General_")]
     public class GeneralData : ScriptableObject
     {
+        // 덱 편성과 간부 데이터는 유지하고, 현재 전투에서의 배치만 비활성화한다.
+        public static bool BattleEnabled => false;
+
         public string id;
         public string displayName;
         [TextArea] public string description;

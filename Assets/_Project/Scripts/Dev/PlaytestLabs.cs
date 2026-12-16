@@ -12,10 +12,12 @@ namespace DemonCastle
     //   content: 스테이지 5개, 마왕 간부 3명, 덱 시너지 4개, 마왕 연구(장비 연구·계약) 확인 + 사진
     public partial class PlaytestDriver
     {
-        static readonly HashSet<string> LabModes = new HashSet<string> { "towers", "content", "balance", "fx", "watch", "audit", "sacrifice" };
+        static readonly HashSet<string> LabModes = new HashSet<string> { "towers", "content", "balance", "fx", "watch", "audit", "sacrifice", "pause", "presentation" };
 
         void StartLab(StageManager stage)
         {
+            if (mode == "pause") StartCoroutine(PauseLab(stage));
+            if (mode == "presentation") StartCoroutine(PresentationLab(stage));
             if (mode == "watch") StartCoroutine(WatchLab());   // 12/15 실제 판 관찰 (PlaytestWatchLab.cs)
             if (mode == "fx") StartCoroutine(FxLab(stage));   // 12/15 이펙트 사진 (PlaytestFxLab.cs)
             if (mode == "towers") { GameSpeed.SetSpeed(2f); StartCoroutine(TowerLab(stage)); }

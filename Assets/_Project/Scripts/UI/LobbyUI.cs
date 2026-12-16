@@ -71,7 +71,7 @@ namespace DemonCastle
         public Button shopButton;
         public Button logoutButton;
 
-        // 고른 스테이지 (전투에서 돌아와도 그대로). 처음에는 열린 스테이지 중 가장 뒤
+        // 고른 스테이지 (전투에서 돌아와도 그대로). 처음에는 아직 지키지 못한 첫 스테이지
         static int selected = -1;
         TMP_Text startLabel;
         Image startImage;
@@ -80,9 +80,9 @@ namespace DemonCastle
         StageData Stage => stages.Length > 0 ? stages[Mathf.Clamp(selected, 0, stages.Length - 1)] : null;
         public int SelectedIndex => Mathf.Clamp(selected, 0, Mathf.Max(0, stages.Length - 1));
 
-        // 스테이지 1은 늘 열려 있고, 나머지는 앞 스테이지를 지켜 내면 열린다
+        // 시연용: 클리어 기록과 관계없이 모든 스테이지를 바로 선택할 수 있다.
         public static bool IsUnlocked(StageData stage, PlayerProfile profile) =>
-            stage != null && (stage.stageNumber <= 1 || profile.IsCleared(stage.stageNumber - 1));
+            stage != null;
 
         public void SelectStage(int index)
         {
@@ -97,9 +97,7 @@ namespace DemonCastle
             versionText.text = "v" + Application.version;
             if (selected < 0 || selected >= stages.Length)
             {
-                selected = 0;
-                for (int i = 0; i < stages.Length; i++)
-                    if (IsUnlocked(stages[i], SaveService.Profile)) selected = i;
+                selected = Mathf.Max(0, NextStageIndex(SaveService.Profile));
             }
             // 방금 지켜 낸 스테이지에서 돌아왔으면 다음 스테이지를 골라 둔다
             if (StageSession.JustCleared && StageSession.Current != null)
@@ -111,7 +109,8 @@ namespace DemonCastle
             if (StageSession.JustCleared) mapOpen = true;
             if (gameStartButton) gameStartButton.onClick.AddListener(() => ShowMap(true));
             if (backToTitleButton) backToTitleButton.onClick.AddListener(() => ShowMap(false));
-            ShowMap(mapOpen || titleScreen == null);
+            ShowMap(mapOpen || StageSession.ReturnToMap || titleScreen == null);
+            StageSession.ReturnToMap = false;
             if (prevStageButton) prevStageButton.onClick.AddListener(() => SelectStage(selected - 1));
             if (nextStageButton) nextStageButton.onClick.AddListener(() => SelectStage(selected + 1));
             for (int i = 0; i < stageNodes.Length; i++)

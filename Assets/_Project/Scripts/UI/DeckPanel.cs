@@ -144,10 +144,7 @@ namespace DemonCastle
             sb.Append("<size=115%><b>다음 웨이브 ").Append(battle.WaveIndex + 1).Append(" / ").Append(battle.WaveCount).Append("</b></size>\n");
             if (next != null)
             {
-                var counts = new List<string>();
-                foreach (SpawnGroup g in next.groups)
-                    if (g.human != null) counts.Add(g.human.displayName + " " + g.count);
-                sb.Append("적: ").Append(string.Join(", ", counts)).Append('\n');
+                sb.Append("적: ").Append(WaveEnemies(next)).Append('\n');
             }
             sb.Append("<color=#C9B8E8>이미 지은 타워는 덱에서 빼도 그대로 남는다. 새로 짓기만 못 한다</color>");
             return sb.ToString();
@@ -272,7 +269,9 @@ namespace DemonCastle
             if (general == null)
             {
                 sb.Append("<size=120%><b>마왕 간부</b></size>\n");
-                sb.Append("한 판에 1명을 데려가 준비 시간에 빈 타워 자리에 세운다 (골드 0). 준비 시간에는 거두었다 다시 세워 옮길 수 있다.\n");
+                sb.Append(GeneralData.BattleEnabled
+                    ? "한 판에 1명을 데려가 준비 시간에 빈 타워 자리에 세운다 (골드 0). 준비 시간에는 거두었다 다시 세워 옮길 수 있다.\n"
+                    : "마왕 간부를 덱에 편성하고 저장할 수 있다.\n");
             }
             else
             {
@@ -280,6 +279,7 @@ namespace DemonCastle
                 if (!string.IsNullOrEmpty(general.description)) sb.Append(general.description.Trim()).Append('\n');
                 sb.Append("<color=#C9B8E8>").Append(general.EffectText).Append("</color>\n");
             }
+            if (!GeneralData.BattleEnabled) sb.Append("<color=#EBC58B>현재 전투에서는 간부를 사용할 수 없다.</color>\n");
             if (generals != null)
                 foreach (GeneralData g in generals)
                     if (g != null && !IsGeneralUnlocked(g))
@@ -353,11 +353,13 @@ namespace DemonCastle
         {
             WaveData next = battle != null ? battle.NextWave : null;
             if (next == null) return "";
-            var counts = new List<string>();
-            foreach (SpawnGroup g in next.groups)
-                if (g.human != null) counts.Add(g.human.displayName + " " + g.count);
-            return "<color=#E8E0F0>다음 웨이브 " + (battle.WaveIndex + 1) + " / " + battle.WaveCount + "</color>   적: " + string.Join(", ", counts);
+            return "<color=#E8E0F0>다음 웨이브 " + (battle.WaveIndex + 1) + " / " + battle.WaveCount + "</color>   적: " + WaveEnemies(next);
         }
+
+        static string WaveEnemies(WaveData wave) => string.Join(", ", wave.groups
+            .Where(g => g.human != null && g.count > 0)
+            .GroupBy(g => g.human)
+            .Select(group => group.Key.displayName + " " + group.Sum(g => g.count)));
 
         string StageInfo()
         {

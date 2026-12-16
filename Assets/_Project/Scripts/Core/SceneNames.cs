@@ -20,5 +20,6 @@ namespace DemonCastle
         public static GeneralData General;
         // 12/15: 방금 스테이지를 지켜 냈다 → 로비로 돌아가면 다음 스테이지 칸을 골라 둔다
         public static bool JustCleared;
+        public static bool ReturnToMap;
     }
 }

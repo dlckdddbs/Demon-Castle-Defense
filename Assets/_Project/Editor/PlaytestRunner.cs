@@ -48,6 +48,12 @@ namespace DemonCastle.EditorTools
         [MenuItem("Tools/자동 플레이 테스트/로비·덱 편성")]
         static void MenuLobby() => Begin("lobby", false);
 
+        [MenuItem("Tools/자동 플레이 테스트/일시정지·로비 귀환·간부 배치 차단")]
+        static void MenuPause() => Begin("pause", false);
+
+        [MenuItem("Tools/자동 플레이 테스트/발표 점검 (스테이지 재진입 반복)")]
+        static void MenuPresentation() => Begin("presentation", false);
+
         // 궁수·슬라임·골렘 Lv3 → 진화 A/B, 진화한 채로 웨이브 1
         [MenuItem("Tools/자동 플레이 테스트/Lv3 진화")]
         static void MenuEvolve() => Begin("evolve", false);

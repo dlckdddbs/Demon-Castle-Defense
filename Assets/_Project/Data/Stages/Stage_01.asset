@@ -16,7 +16,7 @@ MonoBehaviour:
   displayName: "\uCCAB \uCE68\uC785"
   mapPrefab: {fileID: 1272852265685397603, guid: 91f5b117bb873444eba1b1b7f2760a2f, type: 3}
   castleHp: 20
-  startGold: 330
+  startGold: 2000
   humanHpScale: 1
   towers:
   - {fileID: 11400000, guid: ed52d5930f7fe3347ac61f08263bf510, type: 2}

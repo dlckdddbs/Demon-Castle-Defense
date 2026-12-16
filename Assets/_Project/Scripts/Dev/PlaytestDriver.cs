@@ -429,15 +429,20 @@ namespace DemonCastle
             if (shot != "") Capture(shot.Replace(".png", "_lobby_720.png"), null, 1280, 720);   // 12/15 밤 점검: 작은 창
             Check("lobby-roster", lobby.roster.Length == 8, "towers=" + string.Join(",", lobby.roster.Select(t => t.id)));
 
-            // 스테이지 고르기 (12/14): 5개, 앞 스테이지를 지켜 내야 열린다
+            // 시연용: 클리어 기록이 없어도 스테이지 5개 모두 출전할 수 있다.
             PlayerProfile clears = SaveService.Profile;
             clears.clearedStages.Clear();
             // 12/15: 스테이지 칸 5개를 눌러 고른다 (칸마다 대표 병종 그림)
             Check("lobby-stages-5", lobby.stages.Length == 5 && lobby.stageNodes.Length == 5 && lobby.stageNodes.All(nd => nd != null && nd.button != null && nd.portrait != null && nd.portrait.sprite != null));
             lobby.stageNodes[1].button.onClick.Invoke();
             Check("lobby-node-click", lobby.SelectedIndex == 1 && lobby.stageNodes[1].selectedFrame.activeSelf && !lobby.stageNodes[0].selectedFrame.activeSelf, "selected=" + lobby.SelectedIndex);
-            Check("lobby-stage2-locked", !lobby.startButton.interactable && lobby.infoText.text.Contains("열린다"), lobby.infoText.text);
-            if (shot != "") Capture(shot.Replace(".png", "_lobby_locked.png"), null, 1920, 1080);
+            foreach (StageData demoStage in lobby.stages)
+            {
+                lobby.SelectStage(System.Array.IndexOf(lobby.stages, demoStage));
+                Check("lobby-demo-stage" + demoStage.stageNumber + "-open", lobby.startButton.interactable
+                    && LobbyUI.IsUnlocked(demoStage, clears) && demoStage.startGold == StageData.DemoStartGold, lobby.infoText.text);
+            }
+            if (shot != "") Capture(shot.Replace(".png", "_lobby_open.png"), null, 1920, 1080);
             clears.clearedStages.Add(1);
             lobby.SelectStage(1);
             Check("lobby-stage2-open", lobby.startButton.interactable && lobby.stageTitleText.text.Contains("2"), lobby.stageTitleText.text);
@@ -564,8 +569,10 @@ namespace DemonCastle
             StageManager stage = StageManager.Instance;
             Check("game-loaded", stage != null);
             if (stage == null) { Log("done lobby"); yield break; }
+            Check("game-demo-start-gold", stage.Gold == StageData.DemoStartGold, "gold=" + stage.Gold);
             Check("game-towers=deck", stage.Towers.Select(t => t.id).SequenceEqual(chosen), "towers=" + string.Join(",", stage.Towers.Select(t => t.id)));
-            Check("game-general", stage.General != null && stage.General.id == "demon_eye" && stage.BuildOptions.Contains(stage.GeneralPlace), stage.General != null ? stage.General.id : "none");
+            Check("game-general-deck-only", stage.General != null && stage.General.id == "demon_eye" && !stage.CanPlaceGeneral
+                && !stage.BuildOptions.Contains(stage.GeneralPlace), stage.General != null ? stage.General.id : "none");
             BuildSlot slot = stage.Map.slots[0];
             Check("build-locked-refused", locked == null || !stage.TryBuild(slot, locked));
             stage.AddGold(1000);

@@ -218,7 +218,7 @@ namespace DemonCastle.EditorTools
 
             return Asset<StageData>(DataDir + "/Stages/Stage_01.asset", s =>
             {
-                s.stageNumber = 1; s.displayName = "첫 침입"; s.castleHp = 20; s.startGold = 250;
+                s.stageNumber = 1; s.displayName = "첫 침입"; s.castleHp = 20; s.startGold = StageData.DemoStartGold;
                 s.towers = new List<TowerData> { skeleton, slime, golem };
                 s.loot = new List<EquipmentData> { shield };
                 s.extractionLimits = new List<ExtractionLimit> { new ExtractionLimit { item = shield, limit = 7 } };

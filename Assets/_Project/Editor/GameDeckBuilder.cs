@@ -76,7 +76,7 @@ namespace DemonCastle.EditorTools
             if (menu != null && menu.ring != null)
             {
                 foreach (BuildOption o in menu.ring.GetComponentsInChildren<BuildOption>(true)) Object.DestroyImmediate(o.gameObject);
-                const int count = DeckRules.Size + 1;
+                int count = DeckRules.Size + (GeneralData.BattleEnabled ? 1 : 0);
                 menu.options = new BuildOption[count];
                 for (int i = 0; i < count; i++)
                 {
@@ -105,6 +105,7 @@ namespace DemonCastle.EditorTools
             buffs.text.raycastTarget = false;
             buffsRoot.SetSiblingIndex(view.transform.GetSiblingIndex());   // 덱 편성 화면보다 아래
 
+            BattleControlsBuilder.ApplyToScene(scene);
             EditorUtility.SetDirty(view);
             EditorSceneManager.MarkSceneDirty(scene);
             EditorSceneManager.SaveScene(scene);

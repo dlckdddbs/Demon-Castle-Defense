@@ -37,6 +37,7 @@ namespace DemonCastle
             // 골라 돌리기: -balanceOnly 1-5,3-4 (덱-스테이지), -balanceHp 3 (인간 체력 배율 덮어쓰기, 에셋은 그대로)
             string only = CommandArg("-balanceOnly");
             bool tactics = CommandArg("-balanceTactics") == "1";
+            bool noGeneral = CommandArg("-balanceNoGeneral") == "1";   // 시연: 이전 클리어 없이 바로 출전
             float speed = Mathf.Clamp(ParseInt(CommandArg("-balanceSpeed"), 12), 1, 16);
             float.TryParse(CommandArg("-balanceHp"), System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out float hpOverride);
             try
@@ -56,7 +57,7 @@ namespace DemonCastle
                         if (hpOverride > 0f) s.humanHpScale = hpOverride;
                         StageSession.Current = s;
                         StageSession.Deck = new List<TowerData>(deck);
-                        StageSession.General = general != null && general.unlockStage < s.stageNumber ? general : null;
+                        StageSession.General = !noGeneral && general != null && general.unlockStage < s.stageNumber ? general : null;
                         StageManager old = StageManager.Instance;
                         SceneManager.LoadScene(SceneNames.Game);
                         for (float t = 0f; (StageManager.Instance == null || StageManager.Instance == old) && t < 10f; t += Time.unscaledDeltaTime) yield return null;

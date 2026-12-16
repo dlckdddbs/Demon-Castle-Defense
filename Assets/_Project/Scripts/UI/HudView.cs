@@ -24,6 +24,7 @@ namespace DemonCastle
 
         public ResultPanel resultPanel;
         public RevivePanel revivePanel;
+        public PausePanel pausePanel;
 
         [Header("보상형 광고: 준비 시간에 골드 +100 (판당 1회)")]
         public Button goldAdButton;
@@ -65,7 +66,10 @@ namespace DemonCastle
             stage.Changed += Refresh;
             GameSpeed.Changed += RefreshSpeed;
 
-            pauseButton.onClick.AddListener(GameSpeed.TogglePause);
+            Canvas rootCanvas = GetComponentInParent<Canvas>().rootCanvas;
+            if (pausePanel == null) pausePanel = PausePanel.Create(rootCanvas.transform, waveText.font);
+            pausePanel.Initialize(stage);
+            pauseButton.onClick.AddListener(() => pausePanel.Open(stage));
             // 12/16 아이콘 (UIIcons): 골드 앞 금화 주머니, 일시정지 버튼은 "II" 글자 대신 그림
             UIIcons.AddBeforeText(goldText, "Gold", 30f);
             pauseIcon = UIIcons.AddCentered(pauseButton, "Pause", 24f);
@@ -123,6 +127,9 @@ namespace DemonCastle
 
         void Refresh()
         {
+            // 종료 직전의 상태 전환에서도 설정 창이 부활·결과 화면을 덮지 않게 한다.
+            if (pausePanel != null && pausePanel.IsOpen && (stage.IsOver || stage.State == StageState.ReviveOffer))
+                pausePanel.Continue();
             castleText.text = "성 " + stage.CastleHp + "/" + stage.Stage.castleHp;
             goldText.text = "골드 " + stage.Gold;
             // 이 스테이지에서 나오는 장비만 "방패 6/15"처럼 (보유 최대 15)

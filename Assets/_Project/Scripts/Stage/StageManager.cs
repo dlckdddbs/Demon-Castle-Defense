@@ -180,6 +180,7 @@ namespace DemonCastle
         public bool TryBuild(BuildSlot slot, TowerData data)
         {
             if (IsOver || slot == null || !slot.IsEmpty || data == null || data.prefab == null) return false;
+            if (!GeneralData.BattleEnabled && data.prefab is GeneralTower) return false;
             bool general = data == GeneralPlace;
             if (general ? !CanPlaceGeneral : !Towers.Contains(data)) return false;   // 덱에서 뺀 타워는 이 스테이지에서 지을 수 없다
             if (!TrySpendGold(data.buildCost)) return false;
@@ -394,7 +395,7 @@ namespace DemonCastle
         public GeneralData General { get; private set; }
         public TowerData GeneralPlace { get; private set; }   // 건설 메뉴에 보이는 간부 칸 (이번 판에만 쓰는 임시 데이터)
         public GeneralTower PlacedGeneral => GeneralTower.Placed.Count > 0 ? GeneralTower.Placed[0] : null;
-        public bool CanPlaceGeneral => GeneralPlace != null && !IsOver && State == StageState.Prep && PlacedGeneral == null;
+        public bool CanPlaceGeneral => GeneralData.BattleEnabled && GeneralPlace != null && !IsOver && State == StageState.Prep && PlacedGeneral == null;
 
         // 건설 메뉴에 보일 것: 덱 타워 + (세울 수 있으면) 간부
         public List<TowerData> BuildOptions
@@ -571,8 +572,14 @@ namespace DemonCastle
             Changed?.Invoke();
         }
 
-        // 결과 화면 버튼. 전면 광고는 마지막 웨이브 전으로 옮겼다 (판 사이에는 광고 없음)
-        public void GoToLobby() => SceneManager.LoadScene(SceneNames.Lobby);
+        // 결과 창과 일시정지 창에서 공통으로 사용한다. 중도 귀환은 기존 패배 정산 규칙을 따른다.
+        public void GoToLobby()
+        {
+            if (!IsOver) EndStage(false);
+            GameSpeed.ResetAll();
+            StageSession.ReturnToMap = true;
+            SceneManager.LoadScene(SceneNames.Lobby);
+        }
         public void Retry() => SceneManager.LoadScene(SceneNames.Game);
 
 #if UNITY_EDITOR || DEVELOPMENT_BUILD

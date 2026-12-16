@@ -11,7 +11,8 @@ namespace DemonCastle.EditorTools
     //   3 궁수 부대    : 궁수병·총병 등장 → 활·총, 골렘을 멀리서 쏜다
     //   4 총병 진군    : 총병이 많고 정예가 섞인다
     //   5 왕국의 정예  : 7웨이브, 정예 방패병 무리
-    // 클리어하면 다음 스테이지가 열린다 (로비). 간부 보상은 GeneralData.unlockStage.
+    // 시연용: 시작 골드 2000, 모든 스테이지 개방, 2~5는 웨이브마다 일반병 4명 추가.
+    // 간부 보상은 GeneralData.unlockStage.
     // 웨이브는 짧은 무리와 한 명씩 이어지는 대열을 섞는다.
     // 메뉴: Tools > 스테이지 5개 만들기 / 배치: -executeMethod DemonCastle.EditorTools.StageCatalogBuilder.Build
     public static class StageCatalogBuilder
@@ -35,7 +36,7 @@ namespace DemonCastle.EditorTools
 
             var first = AssetDatabase.LoadAssetAtPath<StageData>(StageDir + "/Stage_01.asset");
             first.loot = new List<EquipmentData> { eShield, eSword, eBow };
-            first.startGold = 330;
+            first.startGold = StageData.DemoStartGold;
             first.humanHpScale = 1f;
             first.waves = new List<WaveData>
             {
@@ -49,7 +50,7 @@ namespace DemonCastle.EditorTools
             };
             EditorUtility.SetDirty(first);
 
-            Stage(2, "숲길의 검", 20, 360, 1.2f, new[] { eSword, eShield, eBow },
+            Stage(2, "숲길의 검", 20, 1.2f, new[] { eSword, eShield, eBow },
                 W(Burst(club, 4, 0f), G(club, 5, 0.95f, 2.2f), Burst(club, 3, 8f)),
                 W(Burst(club, 4, 0f), G(foot, 8, 0.9f, 2.2f), G(shield, 2, 2.4f, 6f),
                     Burst(foot, 4, 10.5f), Burst(club, 4, 13.1f)),
@@ -61,7 +62,7 @@ namespace DemonCastle.EditorTools
                     Burst(spear, 4, 4.4f), G(archer, 7, 1.7f, 6f), Burst(foot, 4, 10.6f), G(spear, 4, 1.15f, 11f)),
                 W(Burst(foot, 4, 0f), G(foot, 17, 0.74f, 1.5f), G(shield, 10, 1.52f, 2f),
                     Burst(archer, 4, 5.5f), G(archer, 6, 1.62f, 7.1f), G(elite, 1, 1f, 14f), Burst(foot, 4, 15.1f)));
-            Stage(3, "궁수 부대", 20, 390, 1.4f, new[] { eBow, eGun, eSword, eShield },
+            Stage(3, "궁수 부대", 20, 1.4f, new[] { eBow, eGun, eSword, eShield },
                 W(Burst(foot, 4, 0f), G(foot, 6, 0.9f, 2f), G(archer, 6, 1.45f, 3.5f)),
                 W(Burst(archer, 4, 0f), G(archer, 8, 1.05f, 2f), G(shield, 8, 1.55f, 2.5f), Burst(foot, 4, 11f)),
                 W(Burst(foot, 4, 0f), G(foot, 12, 0.72f, 1.8f), Burst(archer, 4, 4f),
@@ -72,7 +73,7 @@ namespace DemonCastle.EditorTools
                     G(gunner, 6, 1.6f, 7f), G(spear, 4, 1.4f, 10f), Burst(foot, 4, 12f), G(elite, 1, 1f, 14.2f)),
                 W(Burst(foot, 4, 0f), G(foot, 16, 0.72f, 1.6f), Burst(archer, 4, 3.4f), G(gunner, 10, 1.55f, 4.8f),
                     G(archer, 6, 1.3f, 7f), G(elite, 2, 3f, 12f), Burst(foot, 4, 14f)));
-            Stage(4, "총병 진군", 20, 425, 1.65f, new[] { eGun, eShield, eSword, eBow },
+            Stage(4, "총병 진군", 20, 1.65f, new[] { eGun, eShield, eSword, eBow },
                 W(Burst(foot, 4, 0f), G(foot, 8, 0.85f, 2f), G(gunner, 6, 1.7f, 4f)),
                 W(Burst(shield, 3, 0f), G(shield, 6, 1.4f, 2.5f), Burst(foot, 4, 4.2f),
                     G(gunner, 9, 1.48f, 5.3f), Burst(foot, 3, 8.8f)),
@@ -84,7 +85,7 @@ namespace DemonCastle.EditorTools
                     Burst(gunner, 4, 6.4f), Burst(foot, 4, 12f), G(elite, 2, 3f, 13.1f)),
                 W(Burst(foot, 4, 0f), G(foot, 17, 0.74f, 1.5f), Burst(archer, 4, 3.5f), G(gunner, 10, 1.52f, 5f),
                     Burst(gunner, 3, 6.5f), G(archer, 5, 1.6f, 8f), G(elite, 3, 2.6f, 12.9f), Burst(foot, 4, 14.2f)));
-            Stage(5, "왕국의 정예", 20, 480, 1.85f, new[] { eShield, eGun, eSword, eBow },
+            Stage(5, "왕국의 정예", 20, 1.85f, new[] { eShield, eGun, eSword, eBow },
                 W(Burst(foot, 4, 0f), G(foot, 10, 0.83f, 1.5f), G(shield, 6, 1.65f, 3.1f)),
                 W(Burst(archer, 4, 0f), G(archer, 8, 1.3f, 2.4f), G(gunner, 10, 1.46f, 3f), Burst(foot, 4, 12.8f)),
                 W(Burst(foot, 4, 0f), G(foot, 16, 0.75f, 1.8f), G(shield, 6, 1.6f, 4.8f),
@@ -108,7 +109,82 @@ namespace DemonCastle.EditorTools
         static SpawnGroup G(HumanData h, int count, float interval, float delay) => SB.Group(h, count, interval, delay);
         static SpawnGroup Burst(HumanData h, int count, float delay) => G(h, count, 0.26f, delay);
 
-        static void Stage(int number, string name, int castleHp, int gold, float hpScale, EquipmentData[] loot, params WaveData[] waves)
+        // 병종별 대열을 하나의 시간표로 묶는다. 작은 무리 3~6명, 큰 묶음 10~20명 뒤에 잠깐 쉰다.
+        // 시드가 스테이지·웨이브마다 달라 박자가 반복되지 않고, 데이터를 다시 만들어도 같은 구성이 된다.
+        static void ArrangeDemoWave(WaveData wave, int seed, int routeCount)
+        {
+            var planned = new List<SpawnGroup>();
+            foreach (SpawnGroup group in wave.groups)
+                for (int i = 0; i < group.count; i++)
+                {
+                    SpawnGroup unit = G(group.human, 1, 0.4f, group.startDelay + i * group.interval);
+                    unit.route = group.route >= 0 ? group.route : i % routeCount;
+                    planned.Add(unit);
+                }
+            planned.Sort((a, b) => a.startDelay.CompareTo(b.startDelay));
+
+            // 추가 일반병 4명도 대열 중간에 나누어 넣는다.
+            HumanData extra = wave.groups.Exists(g => g.human == foot) ? foot : club;
+            int originalCount = planned.Count;
+            for (int i = 0; i < 4; i++)
+            {
+                SpawnGroup unit = G(extra, 1, 0.4f, 0f);
+                unit.route = i % routeCount;
+                planned.Insert((i + 1) * originalCount / 5 + i, unit);
+            }
+
+            var random = new System.Random(seed);
+            var scheduled = new List<SpawnGroup>();
+            int cursor = 0, previousBatchSize = 0;
+            float time = 0f;
+            while (cursor < planned.Count)
+            {
+                int remaining = planned.Count - cursor;
+                int batchSize = remaining;
+                if (remaining > 20)
+                {
+                    var sizes = new List<int>();
+                    for (int size = 10; size <= 20; size++)
+                    {
+                        int rest = remaining - size;
+                        if (size != previousBatchSize && rest >= 10 && (rest > 20 || rest != size)) sizes.Add(size);
+                    }
+                    batchSize = sizes[random.Next(sizes.Count)];
+                }
+                previousBatchSize = batchSize;
+                int inBatch = 0;
+                while (inBatch < batchSize)
+                {
+                    int left = batchSize - inBatch;
+                    int squadSize = left <= 6 ? left : random.Next(3, 7);
+                    if (left > 6 && left - squadSize < 3) squadSize = left - 3;
+                    float interval = SpawnDelay(random, 0.3f, 0.5f);
+                    for (int i = 0; i < squadSize; i++)
+                    {
+                        SpawnGroup unit = planned[cursor++];
+                        SpawnGroup last = scheduled.Count > 0 ? scheduled[scheduled.Count - 1] : null;
+                        if (i > 0 && last.human == unit.human && last.route == unit.route) last.count++;
+                        else
+                        {
+                            SpawnGroup group = G(unit.human, 1, interval, time);
+                            group.route = unit.route;
+                            scheduled.Add(group);
+                        }
+                        if (i < squadSize - 1) time = Mathf.Round((time + interval) * 100f) / 100f;
+                    }
+                    inBatch += squadSize;
+                    if (inBatch < batchSize) time += SpawnDelay(random, 0.8f, 1.5f);
+                }
+                // 다른 병종도 이 휴식 구간에 끼어들지 않도록 전체 출현 시간을 함께 밀어 둔다.
+                if (cursor < planned.Count) time += SpawnDelay(random, 3.2f, 4.8f);
+            }
+            wave.groups = scheduled;
+        }
+
+        static float SpawnDelay(System.Random random, float min, float max) =>
+            Mathf.Round((min + (max - min) * (float)random.NextDouble()) * 100f) / 100f;
+
+        static void Stage(int number, string name, int castleHp, float hpScale, EquipmentData[] loot, params WaveData[] waves)
         {
             var first = AssetDatabase.LoadAssetAtPath<StageData>(StageDir + "/Stage_01.asset");
             string path = StageDir + "/Stage_" + number.ToString("00") + ".asset";
@@ -122,13 +198,16 @@ namespace DemonCastle.EditorTools
             s.displayName = name;
             s.mapPrefab = first.mapPrefab;
             s.castleHp = castleHp;
-            s.startGold = gold;
+            s.startGold = StageData.DemoStartGold;
             s.humanHpScale = hpScale;   // 난이도: 인간 체력 배율 (balance 자동 플레이로 맞춤)
             s.towers = new List<TowerData>(first.towers);
             s.loot = new List<EquipmentData>(loot);
             s.extractionLimits = new List<ExtractionLimit>();
             foreach (EquipmentData e in loot) s.extractionLimits.Add(new ExtractionLimit { item = e, limit = 7 });
             s.waves = new List<WaveData>(waves);
+            StageMap map = s.mapPrefab != null ? s.mapPrefab.GetComponent<StageMap>() : null;
+            int routeCount = Mathf.Max(1, map != null ? map.RouteCount : 1);
+            for (int i = 0; i < s.waves.Count; i++) ArrangeDemoWave(s.waves[i], number * 100 + i, routeCount);
             s.onlyHuman = null;
             EditorUtility.SetDirty(s);
         }

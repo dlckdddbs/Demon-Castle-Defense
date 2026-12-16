@@ -51,9 +51,9 @@ namespace DemonCastle
             Check("humans-drops", LoadHuman("footman").dropItem?.id == "sword" && LoadHuman("archer").dropItem?.id == "bow" && LoadHuman("shieldman").dropItem?.id == "shield");
             var saved = new List<int>(profile.clearedStages);
             profile.clearedStages.Clear();
-            Check("stage-lock", LobbyUI.IsUnlocked(stages[0], profile) && !LobbyUI.IsUnlocked(stages[1], profile) && !LobbyUI.IsUnlocked(stages[4], profile));
+            Check("stages-demo-open", stages.All(s => LobbyUI.IsUnlocked(s, profile)));
             profile.clearedStages.Add(1);
-            Check("stage-unlock-next", LobbyUI.IsUnlocked(stages[1], profile) && !LobbyUI.IsUnlocked(stages[2], profile));
+            Check("stages-demo-stay-open", stages.All(s => LobbyUI.IsUnlocked(s, profile)));
             profile.clearedStages.Clear();
             profile.clearedStages.AddRange(saved);
 
@@ -79,72 +79,84 @@ namespace DemonCastle
             Log("content slots A=" + A?.name + " B=" + B?.name + " C=" + C?.name);
             if (A == null) { Check("content-slots", false); Log("done content"); yield break; }
 
-            stage.SetupGeneral(null);
-            Check("no-general-no-option", stage.GeneralPlace == null && stage.BuildOptions.Count == 8);
-            stage.SetupGeneral(eye);
-            Check("eye-option", stage.CanPlaceGeneral && stage.BuildOptions.Contains(stage.GeneralPlace) && stage.GeneralPlace.buildCost == 0);
-            TowerBase near = BuildAt(stage, A, archerD);
-            TowerBase far = BuildAt(stage, C, archerD);
-            int baseDmg = near.Damage;
-            int gold = stage.Gold;
-            Check("eye-place", stage.TryBuild(B, stage.GeneralPlace) && B.Tower is GeneralTower && stage.Gold == gold && !stage.CanPlaceGeneral
-                && !stage.BuildOptions.Contains(stage.GeneralPlace));
-            Check("eye-aura", near.Damage == Mathf.RoundToInt(archerD.damage * 1.2f) && far.Damage == baseDmg, "near=" + near.Damage + " far=" + far.Damage + " base=" + baseDmg);
-            BuildSlot other = slots.First(s => s.IsEmpty);
-            Check("eye-only-one", !stage.TryBuild(other, stage.GeneralPlace));
-            Check("eye-recall", stage.CanSell(B.Tower) && stage.SellValue(B.Tower) == 0 && stage.TrySell(B.Tower) && stage.Gold == gold);
-            yield return null;
-            Check("eye-recalled", B.IsEmpty && stage.CanPlaceGeneral && near.Damage == baseDmg, "dmg=" + near.Damage);
-            Check("eye-move", stage.TryBuild(other, stage.GeneralPlace) && other.Tower is GeneralTower);
-            stage.TrySell(other.Tower);
-            yield return null;
-
-            // 강령술사: 이미 나와 있는 골렘도 체력이 오른다
-            stage.SetupGeneral(necro);
-            var altar = (GolemAltarTower)BuildAt(stage, A, golemD);
-            for (float t = 0f; altar.Golem == null && t < 8f; t += Time.deltaTime) yield return null;
-            int golemHp0 = altar.Golem != null ? altar.Golem.MaxHp : -1;
-            stage.TryBuild(B, stage.GeneralPlace);
-            Check("necro-hp", altar.SummonHp == Mathf.RoundToInt(golemD.summonHp * 1.3f) && altar.Golem != null && altar.Golem.MaxHp == altar.SummonHp
-                && Mathf.Approximately(Buffs.RespawnTime(altar), 0.8f), "before=" + golemHp0 + " after=" + (altar.Golem != null ? altar.Golem.MaxHp : -1));
-            stage.TrySell(B.Tower);
-            yield return null;
-            Check("necro-recalled", altar.Golem != null && altar.Golem.MaxHp == golemD.summonHp, "hp=" + (altar.Golem != null ? altar.Golem.MaxHp : -1));
-            stage.TrySell(altar);
-            yield return null;
-
-            // 흑기사: 길로 나가 막고 싸우고, 쓰러지면 15초 뒤 다시
-            stage.SetupGeneral(knight);
-            stage.TryBuild(B, stage.GeneralPlace);
-            var gt = (GeneralTower)B.Tower;
-            for (float t = 0f; gt.Fighter == null && t < 3f; t += Time.deltaTime) yield return null;
-            GolemUnit f = gt.Fighter;
-            Check("knight-out", f != null && f.IsAlive && f.MaxHp == knight.fighterHp && (Vector2)f.transform.position == gt.RallyPoint && f.Owner == (IBlockerOwner)gt,
-                f != null ? "hp=" + f.MaxHp : "none");
-            if (f != null)
+            if (GeneralData.BattleEnabled)
             {
-                PathRoute route = stage.Map.routes[0];
-                float at = Along(route, gt.RallyPoint);
-                HumanData club = LoadHuman("clubman");
-                HumanUnit h1 = stage.DevSpawn(Clone(club, "kc1", 400), 0, Mathf.Max(0.2f, at - 1.6f));
-                HumanUnit h2 = stage.DevSpawn(Clone(club, "kc2", 400), 0, Mathf.Max(0.1f, at - 2.2f));
-                for (float t = 0f; f.BlockedCount < 2 && t < 8f; t += Time.deltaTime) yield return null;
-                Check("knight-blocks-2", f.BlockedCount == 2, "blocked=" + f.BlockedCount);
-                int hp1 = h1.Hp;
-                yield return WaitHit(h1, 4f);
-                Check("knight-hits", h1.Hp < hp1 || !h1.IsAlive, "lost=" + (hp1 - h1.Hp));
-                ClearHumans(stage);
-                f.TakeDamage(99999);
-                yield return new WaitForSeconds(1.5f);
-                Check("knight-respawn-wait", gt.Fighter == null || gt.Fighter != f);
-            }
-            stage.TrySell(B.Tower);
-            yield return null;
-            Check("knight-recall-dismiss", GolemUnit.Active.Count(g => g != null && g.IsAlive && g.Owner is GeneralTower) == 0);
-            stage.SetupGeneral(null);
-            ClearSlots(stage);
-            yield return null;
+                stage.SetupGeneral(null);
+                Check("no-general-no-option", stage.GeneralPlace == null && stage.BuildOptions.Count == 8);
+                stage.SetupGeneral(eye);
+                Check("eye-option", stage.CanPlaceGeneral && stage.BuildOptions.Contains(stage.GeneralPlace) && stage.GeneralPlace.buildCost == 0);
+                TowerBase near = BuildAt(stage, A, archerD);
+                TowerBase far = BuildAt(stage, C, archerD);
+                int baseDmg = near.Damage;
+                int gold = stage.Gold;
+                Check("eye-place", stage.TryBuild(B, stage.GeneralPlace) && B.Tower is GeneralTower && stage.Gold == gold && !stage.CanPlaceGeneral
+                    && !stage.BuildOptions.Contains(stage.GeneralPlace));
+                Check("eye-aura", near.Damage == Mathf.RoundToInt(archerD.damage * 1.2f) && far.Damage == baseDmg, "near=" + near.Damage + " far=" + far.Damage + " base=" + baseDmg);
+                BuildSlot other = slots.First(s => s.IsEmpty);
+                Check("eye-only-one", !stage.TryBuild(other, stage.GeneralPlace));
+                Check("eye-recall", stage.CanSell(B.Tower) && stage.SellValue(B.Tower) == 0 && stage.TrySell(B.Tower) && stage.Gold == gold);
+                yield return null;
+                Check("eye-recalled", B.IsEmpty && stage.CanPlaceGeneral && near.Damage == baseDmg, "dmg=" + near.Damage);
+                Check("eye-move", stage.TryBuild(other, stage.GeneralPlace) && other.Tower is GeneralTower);
+                stage.TrySell(other.Tower);
+                yield return null;
 
+                // 강령술사: 이미 나와 있는 골렘도 체력이 오른다
+                stage.SetupGeneral(necro);
+                var altar = (GolemAltarTower)BuildAt(stage, A, golemD);
+                for (float t = 0f; altar.Golem == null && t < 8f; t += Time.deltaTime) yield return null;
+                int golemHp0 = altar.Golem != null ? altar.Golem.MaxHp : -1;
+                stage.TryBuild(B, stage.GeneralPlace);
+                Check("necro-hp", altar.SummonHp == Mathf.RoundToInt(golemD.summonHp * 1.3f) && altar.Golem != null && altar.Golem.MaxHp == altar.SummonHp
+                    && Mathf.Approximately(Buffs.RespawnTime(altar), 0.8f), "before=" + golemHp0 + " after=" + (altar.Golem != null ? altar.Golem.MaxHp : -1));
+                stage.TrySell(B.Tower);
+                yield return null;
+                Check("necro-recalled", altar.Golem != null && altar.Golem.MaxHp == golemD.summonHp, "hp=" + (altar.Golem != null ? altar.Golem.MaxHp : -1));
+                stage.TrySell(altar);
+                yield return null;
+
+                // 흑기사: 길로 나가 막고 싸우고, 쓰러지면 15초 뒤 다시
+                stage.SetupGeneral(knight);
+                stage.TryBuild(B, stage.GeneralPlace);
+                var gt = (GeneralTower)B.Tower;
+                for (float t = 0f; gt.Fighter == null && t < 3f; t += Time.deltaTime) yield return null;
+                GolemUnit f = gt.Fighter;
+                Check("knight-out", f != null && f.IsAlive && f.MaxHp == knight.fighterHp && (Vector2)f.transform.position == gt.RallyPoint && f.Owner == (IBlockerOwner)gt,
+                    f != null ? "hp=" + f.MaxHp : "none");
+                if (f != null)
+                {
+                    PathRoute route = stage.Map.routes[0];
+                    float at = Along(route, gt.RallyPoint);
+                    HumanData club = LoadHuman("clubman");
+                    HumanUnit h1 = stage.DevSpawn(Clone(club, "kc1", 400), 0, Mathf.Max(0.2f, at - 1.6f));
+                    HumanUnit h2 = stage.DevSpawn(Clone(club, "kc2", 400), 0, Mathf.Max(0.1f, at - 2.2f));
+                    for (float t = 0f; f.BlockedCount < 2 && t < 8f; t += Time.deltaTime) yield return null;
+                    Check("knight-blocks-2", f.BlockedCount == 2, "blocked=" + f.BlockedCount);
+                    int hp1 = h1.Hp;
+                    yield return WaitHit(h1, 4f);
+                    Check("knight-hits", h1.Hp < hp1 || !h1.IsAlive, "lost=" + (hp1 - h1.Hp));
+                    ClearHumans(stage);
+                    f.TakeDamage(99999);
+                    yield return new WaitForSeconds(1.5f);
+                    Check("knight-respawn-wait", gt.Fighter == null || gt.Fighter != f);
+                }
+                stage.TrySell(B.Tower);
+                yield return null;
+                Check("knight-recall-dismiss", GolemUnit.Active.Count(g => g != null && g.IsAlive && g.Owner is GeneralTower) == 0);
+                stage.SetupGeneral(null);
+                ClearSlots(stage);
+                yield return null;
+            }
+            else
+            {
+                foreach (GeneralData general in new[] { eye, necro, knight })
+                {
+                    stage.SetupGeneral(general);
+                    Check("general-deck-only-" + general.id, stage.General == general && !stage.CanPlaceGeneral
+                        && !stage.BuildOptions.Contains(stage.GeneralPlace) && !stage.TryBuild(B, stage.GeneralPlace) && B.IsEmpty);
+                }
+                stage.SetupGeneral(null);
+            }
             // ---------- 덱 시너지 (12/15 밤 사용자: 두 타워가 덱에 있으면 켜진다, 짓지 않아도) ----------
             var archer = (ArcherTower)BuildAt(stage, slots[0], archerD);
             stage.DevSetDeck(new List<TowerData> { archerD, mageD, slimeD, golemD });   // 짝이 하나도 없는 덱
@@ -225,7 +237,7 @@ namespace DemonCastle
             BuildAt(stage, slots.First(s => s.IsEmpty), catD);
             stage.StartNextWave();
             yield return null;
-            Check("wave-no-recall", B.Tower is GeneralTower && !stage.CanSell(B.Tower) && !stage.CanPlaceGeneral);
+            Check("wave-general-placement", !stage.CanPlaceGeneral && (GeneralData.BattleEnabled ? B.Tower is GeneralTower && !stage.CanSell(B.Tower) : B.IsEmpty));
             GameSpeed.SetSpeed(1f);
             yield return new WaitForSeconds(6f);
             if (shot != "") Capture(shot.Replace(".png", "_content.png"), null, 1920, 1080);

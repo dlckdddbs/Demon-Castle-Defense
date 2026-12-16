@@ -43,7 +43,7 @@ namespace DemonCastle
             // 12/15 사용자: 시너지 설명은 덱 편성 화면에만 둔다 (전투 중에는 켜지는 순간 알림 띠, BattleBanner).
             //   여기에는 아직 세우지 않은 간부 안내만 남긴다 (세우면 판을 숨긴다)
             var sb = new StringBuilder();
-            if (stage.General != null && stage.PlacedGeneral == null)
+            if (GeneralData.BattleEnabled && stage.General != null && stage.PlacedGeneral == null)
             {
                 sb.Append("간부 ").Append(stage.General.displayName);
                 sb.Append(stage.CanPlaceGeneral ? " <color=#C9B8E8>(빈 자리를 눌러 세우기)</color>" : " <color=#8F86A0>(준비 시간에 세운다)</color>");
