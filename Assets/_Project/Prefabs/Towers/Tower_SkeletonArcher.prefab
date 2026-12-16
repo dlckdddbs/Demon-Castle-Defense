@@ -305,6 +305,7 @@ MonoBehaviour:
   idle: {fileID: 11400000, guid: c4353e2d635f1384ba0fab768df3f98a, type: 2}
   attack: {fileID: 11400000, guid: dc25da928b15d214f9aa2ae737c7c36a, type: 2}
   muzzleOffset: {x: 0.2142, y: 0.23219998}
+  nockLead: 0.035
 --- !u!1 &7402326616588932915
 GameObject:
   m_ObjectHideFlags: 0
@@ -362,6 +363,7 @@ MonoBehaviour:
   - {fileID: 4608264508916948089}
   - {fileID: 9062376847048390463}
   arrowPrefab: {fileID: 1392643217260436430, guid: 0bc7bfbfd3c2ac649bcb9fb1bf60de49, type: 3}
+  arrowScale: 0.24
 --- !u!210 &8192919859422395284
 SortingGroup:
   m_ObjectHideFlags: 0
@@ -498,3 +500,4 @@ MonoBehaviour:
   idle: {fileID: 11400000, guid: c4353e2d635f1384ba0fab768df3f98a, type: 2}
   attack: {fileID: 11400000, guid: dc25da928b15d214f9aa2ae737c7c36a, type: 2}
   muzzleOffset: {x: 0.2142, y: 0.23219998}
+  nockLead: 0.035

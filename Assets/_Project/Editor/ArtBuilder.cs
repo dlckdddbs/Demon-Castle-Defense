@@ -87,6 +87,8 @@ namespace DemonCastle.EditorTools
         //   궁수 프레임 안에서 발 가운데 위치(서 있기·쏘기 같은 캔버스), 화살이 나가는 위치(가장 당긴 화살촉, 발 기준 칸)
         static readonly Vector2 ArcherPivot = new Vector2(0.357f, 0.030f);
         static readonly Vector2 ArcherMuzzle = new Vector2(0.238f, 0.258f);
+        // 12/16 활 손잡이(손 가운데)는 화살촉보다 5px 뒤 (쏘기 f10: 손 x50, 활 앞 끝 x55) = 5/128칸. 화살은 손잡이에서 쏘는 방향으로 이만큼 내밀고 나간다
+        const float ArcherNockLead = 5f / 128f;
 
         // 망루 그림 기준 배치 (타워 중심 = 슬롯 중심)
         //   망루 = 새 화풍 GPT 그림 "정면 해골 망루" (12/8 킹덤 러쉬 분석 뒤 새 8장 규칙, 다운로드 타워 만들기\5_망루_GPT정면.png,
@@ -651,6 +653,7 @@ namespace DemonCastle.EditorTools
             archer.idle = idle;
             archer.attack = attack;
             archer.muzzleOffset = ArcherMuzzle * ArcherScale;   // 월드 좌표라 크기만큼 줄인다
+            archer.nockLead = ArcherNockLead * ArcherScale;      // 활 손잡이 → 화살촉 (12/16)
             return archer;
         }
 

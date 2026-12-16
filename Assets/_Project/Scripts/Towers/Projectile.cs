@@ -27,7 +27,8 @@ namespace DemonCastle
         // 해골 궁수 화살: 쏜 곳 → 대상(움직임)까지 정해진 시간에 날아가며 위로 살짝 솟는다
         float homeTime, homeT, homeLift;
 
-        public void Launch(HumanUnit t, int dmg, bool pierceArmor = false)
+        // lead > 0: 지금 자리(활 손잡이)에서 처음 날아갈 방향으로 화살촉을 lead만큼 내민 곳에서 출발 (해골 궁수, 12/16)
+        public void Launch(HumanUnit t, int dmg, bool pierceArmor = false, float lead = 0f)
         {
             target = t;
             golemTarget = null;   // 풀에서 다시 나온 화살: 예전 상태를 지운다
@@ -35,6 +36,12 @@ namespace DemonCastle
             damage = dmg;
             ignoreArmor = pierceArmor;
             lastTargetPosition = t.AimPoint;
+            if (lead > 0f)
+            {
+                Vector3 to = lastTargetPosition - transform.position;
+                Vector3 dir = to + Vector3.up * (0.08f + to.magnitude * 0.05f) * 4f;   // 아래 HomeTangent(0)과 같은 처음 방향
+                if (dir.sqrMagnitude > 1e-6f) transform.position += dir.normalized * lead;
+            }
             arcStart = transform.position;
             float dist = Vector3.Distance(arcStart, lastTargetPosition);
             homeTime = Mathf.Max(0.12f, dist / speed);

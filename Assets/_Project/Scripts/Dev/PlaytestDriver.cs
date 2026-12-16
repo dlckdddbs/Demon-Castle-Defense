@@ -28,6 +28,7 @@ namespace DemonCastle
         bool menuShotTaken;
         bool goldAdDone;
         bool adShotTaken, reviveShotTaken, shopShotTaken, waveShotTaken, arrowShotTaken;
+        int arrowCloseShots;   // 해골 궁수가 화살을 막 놓은 순간 가까이 (12/16 화살 크기·나가는 위치 확인)
         bool fightShotTaken, lootShotTaken;
         float lootSeenAt = -1f;
         int battleShots;   // 인간이 많이 올라와 있는 전투 사진 (크기 확인용, 웨이브 2 이상 1장 + 웨이브 5 1장)
@@ -1379,6 +1380,25 @@ namespace DemonCastle
             {
                 arrowShotTaken = true;
                 Capture(shot.Replace(".png", "_arrows.png"));
+            }
+
+            // 해골 궁수가 화살을 막 놓은 순간 망루를 가까이 (화살이 활에서 나가는지, 크기가 궁수에 맞는지). 오른쪽·왼쪽을 볼 때 한 장씩
+            if (shot != "" && arrowCloseShots < 2 && stage.State == StageState.Wave)
+            {
+                foreach (TowerArcher a in FindObjectsByType<TowerArcher>(FindObjectsSortMode.None))
+                {
+                    if ((arrowCloseShots == 0) == a.FacingLeft) continue;   // 첫 장은 오른쪽, 둘째 장은 왼쪽을 보는 궁수
+                    // 이 궁수가 이번 프레임에 막 놓은 화살 = 화살촉이 이 궁수의 활 손잡이에서 nockLead만큼 나가 있는 것
+                    Vector2 grip = a.BowGrip;
+                    Projectile fresh = FindObjectsByType<Projectile>(FindObjectsSortMode.None)
+                        .FirstOrDefault(p => Vector2.Distance(p.transform.position, grip) < a.nockLead + 0.01f);
+                    if (fresh == null) continue;
+                    arrowCloseShots++;
+                    Log("arrow close shot " + arrowCloseShots + " facingLeft=" + a.FacingLeft + " arrowPos=" + ((Vector2)fresh.transform.position).ToString("0.000")
+                        + " archerPos=" + ((Vector2)a.transform.position).ToString("0.000") + " scale=" + fresh.transform.lossyScale.x.ToString("0.000"));
+                    Capture(shot.Replace(".png", "_arrowclose" + arrowCloseShots + ".png"), null, 1280, 720, (Vector2)a.transform.position + Vector2.up * 0.2f, 0.45f);
+                    break;
+                }
             }
 
             if (defend && stage.State == StageState.Wave && Time.time >= nextHit)

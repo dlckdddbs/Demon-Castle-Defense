@@ -6,7 +6,7 @@ namespace DemonCastle
 {
     // 자주 생기고 사라지는 것(화살, 떠오르는 글자)을 지우지 않고 꺼 두었다가 다시 쓴다 (12/14).
     // 웹(WebGL)에서 만들고 지우기를 반복하면 가비지 수집으로 잠깐씩 멈추기 때문.
-    //   Get     : 꺼 둔 것이 있으면 켜서 돌려주고, 없으면 프리팹으로 새로 만든다
+    //   Get     : 꺼 둔 것이 있으면 켜서(위치·회전·크기를 새로 만든 것처럼 맞춰) 돌려주고, 없으면 프리팹으로 새로 만든다
     //   Release : 끄고 다음에 쓰게 둔다 (풀에서 나온 것이 아니면 그냥 지운다)
     // 씬이 바뀌면 꺼 둔 것도 함께 사라지므로 목록을 비운다.
     public static class ObjectPool
@@ -38,6 +38,8 @@ namespace DemonCastle
                     Component c = stack.Pop();
                     if (c == null) continue;
                     c.transform.SetPositionAndRotation(position, rotation);
+                    // 크기도 새로 만든 것처럼 프리팹 크기로 (해골 궁수가 줄여 쓴 화살이 인간 궁수에게 작은 채로 가지 않게)
+                    c.transform.localScale = prefab.transform.localScale;
                     c.gameObject.SetActive(true);
                     return (T)c;
                 }

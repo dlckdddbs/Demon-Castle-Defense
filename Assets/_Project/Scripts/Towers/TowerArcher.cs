@@ -12,6 +12,11 @@ namespace DemonCastle
         public SpriteAnimData attack;
         [Tooltip("그림이 오른쪽을 볼 때 화살이 나가는 위치 (발 기준, 칸)")]
         public Vector2 muzzleOffset = new Vector2(0.39f, 0.32f);
+        // 12/16 사용자: "화살이 활에서 나가게". muzzleOffset(당긴 화살촉 = 활 앞 끝)에서 이만큼 뒤가 활 손잡이(손).
+        //   화살은 손잡이에서 쏘는 방향으로 이만큼 화살촉을 내민 채 나간다 → 옆으로 쏘면 예전과 같은 자리, 위·아래로 쏴도 화살대가 활을 지난다
+        //   (예전에는 화살촉을 활 앞 끝에 고정해서 위로 쏘면 화살이 활 앞 허공에 매달린 것처럼 보였다).
+        [Tooltip("활 손잡이 → 화살촉 거리 (칸, 월드). 쏘기 그림 f10에서 손 가운데 x50 → 활 앞 끝 x55 = 5px x 0.9 / 128")]
+        [Min(0f)] public float nockLead = 0.035f;
 
         ArcherTower tower;
         HumanUnit target;
@@ -66,6 +71,8 @@ namespace DemonCastle
         }
 
         Vector2 Muzzle => (Vector2)transform.position + new Vector2(FacingLeft ? -muzzleOffset.x : muzzleOffset.x, muzzleOffset.y);
+        // 활 손잡이 = 활 앞 끝에서 nockLead만큼 등 쪽 (자동 테스트도 이 자리로 막 놓은 화살을 찾는다)
+        public Vector2 BowGrip => Muzzle - new Vector2(FacingLeft ? -nockLead : nockLead, 0f);
 
         void OnEventFrame(SpriteAnimData anim)
         {
@@ -74,7 +81,7 @@ namespace DemonCastle
             if (!tower.IsValidTarget(target, transform.position)) target = tower.FindTarget(transform.position);
             if (target == null) return;   // 쏠 대상이 사라지면 빈 시위만 당긴 셈
             Face(target.transform.position);
-            tower.Shoot(Muzzle, target);
+            tower.Shoot(BowGrip, target, nockLead);
         }
 
         void OnFinished(SpriteAnimData anim)
